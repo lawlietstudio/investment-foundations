@@ -34,7 +34,11 @@ const run = (f) => {
   try { vm.runInContext(readFileSync(join(root, f), 'utf8'), ctx, { filename: f }); }
   catch (e) { fail(`${f}: ${e.message}`); }
 };
-run('content/courses.js');
+// the outline scripts, in the order index.html loads them
+const html = readFileSync(join(root, 'index.html'), 'utf8');
+const outline = [...html.matchAll(/<script src="(content\/[^"]+)"/g)].map((m) => m[1]);
+if (!outline.length) fail('index.html loads no outline script from content/');
+outline.forEach(run);
 const COURSES = ctx.IF_COURSES;
 if (!Array.isArray(COURSES) || !COURSES.length) { fail('content/courses.js does not define IF_COURSES'); report(); }
 
@@ -81,12 +85,14 @@ const modIds = new Set();
 let lessons = 0, quiz = 0, terms = 0, bank = 0;
 for (const c of COURSES) {
   if (!c.id || !Number.isInteger(c.n) || !pair(c.title) || !Array.isArray(c.modules)) { fail(`course ${c.id}: id, n, title or modules missing`); continue; }
+  if (c.prog === 'l1' && (!c.code || !Array.isArray(c.weight) || c.weight.length !== 2 || !(c.weight[0] < c.weight[1]))) fail(`topic ${c.id}: code or exam weight missing`);
   c.modules.forEach((m, i) => {
     const w = `${c.id} module ${m.id}`;
     if (modIds.has(m.id)) fail(`${w}: duplicate module id`);
     modIds.add(m.id);
     if (m.n !== i + 1) fail(`${w}: n should be ${i + 1}`);
-    if (!pair(m.title) || !Number.isInteger(m.lessons) || m.lessons < 1) fail(`${w}: title or lesson count missing`);
+    if (!pair(m.title)) fail(`${w}: title missing`);
+    if (m.file ? !Number.isInteger(m.lessons) || m.lessons < 1 : m.lessons != null && !Number.isInteger(m.lessons)) fail(`${w}: lesson count missing or not a whole number`);
     if (!m.file) return;
     if (!existsSync(join(root, m.file))) return fail(`${w}: file ${m.file} not found`);
     run(m.file);
@@ -128,7 +134,6 @@ for (const [mid, qs] of Object.entries(ctx.IF.exam)) {
 }
 
 // 4. every file the site links to exists
-const html = readFileSync(join(root, 'index.html'), 'utf8');
 for (const m of html.matchAll(/(?:src|href)="([^"#:]+)"/g)) if (!existsSync(join(root, m[1]))) fail(`index.html links to missing ${m[1]}`);
 
 report();

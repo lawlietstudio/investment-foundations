@@ -1,10 +1,15 @@
 # 投資基礎學堂 · Investment Basics
 
-非官方的雙語（繁體中文／English）互動學習網站，按 CFA Institute Investment Foundations® 證書公開的課程大綱編排：5 個課程、23 個單元、118 課。
+非官方的雙語（繁體中文／English）互動學習網站，包括兩個課程：
 
-所有講解、例子、互動練習和測驗題目都是原創內容，並非 CFA Institute 的教材，與 CFA Institute 沒有任何關係。
+- **Investment Foundations**：按 CFA Institute Investment Foundations® 證書公開的課程大綱編排，5 個課程、23 個單元、118 課。
+- **CFA Level I**：按 CFA® Program Level I 2027 年課程大綱（適用於 2027 年 2 月起的考試）編排，10 個科目、102 個 learning modules，按官方次序撰寫中。
 
-An unofficial bilingual (Traditional Chinese / English) interactive study site organised along the public syllabus of the CFA Institute Investment Foundations® Certificate. All content is original and unaffiliated with CFA Institute.
+所有講解、例子、互動練習和測驗題目都是原創內容，並非 CFA Institute 的教材，與 CFA Institute 沒有任何關係。CFA® 和 Chartered Financial Analyst® 是 CFA Institute 擁有的商標。
+
+An unofficial bilingual (Traditional Chinese / English) interactive study site covering the CFA Institute Investment Foundations® Certificate syllabus and the CFA® Program Level I 2027 curriculum outline. All content is original and unaffiliated with CFA Institute.
+
+網上版本 · Live site：https://lawlietstudio.github.io/investment-foundations/
 
 ## 打開方法 · How to open
 
@@ -13,6 +18,24 @@ An unofficial bilingual (Traditional Chinese / English) interactive study site o
 - 字型由 Google Fonts 載入；離線時會自動改用電腦內的字型（Windows 上是 Microsoft JhengHei）。
 
 Double-click `index.html`, or serve the folder (`npx serve .`). No build step.
+
+## 部署與自動測試 · Deployment and CI
+
+`.github/workflows/pages.yml` 在每次 push 和 pull request 時執行：
+
+1. `node tests/validate.mjs`：檢查所有 JavaScript 語法、課程大綱、每個內容檔案、測驗和模擬考題目的格式、文字中的 HTML，以及正確選項是否明顯比其他選項長。
+2. `python tests/smoke.py`：用 Chromium 打開每一頁，確認沒有程式錯誤、所有單元測驗都可以作答、詞彙表完整、模擬考可以完成，以及 390 px 手機闊度下三種語言都沒有左右爆版。
+
+`main` 分支的測試通過後，會自動部署到 GitHub Pages（repo 的 Settings → Pages → Source 要選 GitHub Actions）。
+
+本地執行同樣的測試：
+
+```
+node tests/validate.mjs
+pip install playwright
+python -m playwright install chromium
+python tests/smoke.py
+```
 
 ## 進度 · Status
 
@@ -24,6 +47,19 @@ Double-click `index.html`, or serve the folder (`npx serve .`). No build step.
 | Course 4 投資分析的輸入與工具 | 4 | 25 | 已完成 |
 | Course 5 滿足客戶需要 | 4 | 21 | 已完成 |
 
+| CFA Level I 科目（2027） | LM | 考試比重 | 狀態 |
+|---|---|---|---|
+| QM 數量方法 Quantitative Methods | 11 | 11–14% | 撰寫中 |
+| EC 經濟學 Economics | 8 | 6–9% | 未開始 |
+| CF 公司金融 Corporate Finance | 7 | 6–9% | 未開始 |
+| FSA 財務報表分析 Financial Statement Analysis | 12 | 11–14% | 未開始 |
+| EQ 股票投資 Equities | 12 | 11–14% | 未開始 |
+| FI 固定收益 Fixed Income | 19 | 11–14% | 未開始 |
+| DR 衍生工具與風險管理 Derivatives and Risk Management | 10 | 6–9% | 未開始 |
+| AI 另類投資 Alternative Investments | 7 | 6–9% | 未開始 |
+| PC 投資組合建構 Portfolio Construction | 6 | 8–12% | 未開始 |
+| ET 道德與專業準則 Ethical and Professional Standards | 10 | 10–15% | 未開始 |
+
 ## 檔案結構 · Structure
 
 ```
@@ -32,11 +68,17 @@ assets/style.css      所有樣式；淺色和深色主題跟隨系統設定
 assets/app.js         路由、雙語切換、進度、測驗、詞彙表
 assets/widgets.js     互動元件：map、sort、steps、tabs，以及各課程的計算器（見下表）
 assets/exam.js        模擬考：抽題、計時、作答、成績分析和紀錄
-content/courses.js    5 個課程、23 個單元的大綱
+content/courses.js    Investment Foundations：5 個課程、23 個單元的大綱
 content/c1/m1.js …    每個單元一個檔案（講解、測驗、詞彙）
 content/exam/c1.js …  模擬考專用題庫，每個課程一個檔案（每單元 5 題）
+content/l1/topics.js  CFA Level I：10 個科目、102 個 learning modules 的大綱和考試比重
+content/l1/qm/m1.js … CFA Level I 每個 learning module 一個檔案，格式和上面相同
 extras/trs.html       延伸專題：TRS 由淺入深
+tests/                validate.mjs（內容檢查）和 smoke.py（瀏覽器測試）
+.github/workflows/    GitHub Actions：測試和部署
 ```
+
+CFA Level I 的科目在大綱裏是 `prog: 'l1'` 的「課程」，所以路由、進度和模擬考都共用同一套程式。網址例子：`#/qm`（科目）、`#/qm/m4`（LM 4）、`#/qm/m4/l2`（課）。
 
 網址用 hash 路由：`#/c1`（課程）、`#/c1/m2`（單元）、`#/c1/m2/l3`（課）、`#/c1/m2/quiz`（測驗）、`#/exam`（模擬考）、`#/exam/run`（作答中）、`#/exam/r/<id>`（成績）、`#/glossary`、`#/about`。
 
@@ -137,8 +179,8 @@ IF.addModule({
 
 - 題庫 = 各單元測驗的 184 題 + `content/exam/` 的 115 題模擬考專用題，共 299 題。題目 id 是 `c3m2.q5`（單元測驗第 6 題）或 `c3m2.x0`（模擬考專用第 1 題）。
 - 專用題庫的格式和單元測驗相同，每個檔案按單元呼叫 `IF.addExam('c3m2', [ ... ])`。
-- 可選 20、50 或 100 題，可選範圍（課程）和是否計時。計時按每題 84 秒（100 題 = 2 小時 20 分鐘）。
-- 抽題按各單元的課數比例分配（最大餘數法），每個單元內先抽做過次數最少的題目。
+- 先揀課程：Investment Foundations 可選 20、50 或 100 題，計時按每題 84 秒（100 題 = 2 小時 20 分鐘）；CFA Level I 可選 30、90（一節）或 180 題（完整），計時按每題 90 秒（90 題 = 135 分鐘）。
+- 抽題用最大餘數法：Investment Foundations 按各單元的課數比例；CFA Level I 按各科目 2027 年考試比重的中位數，再按科目內各 LM 的課數分配。每個單元內先抽做過次數最少的題目。Level I 只會用已完成科目的題目。
 - 每份試卷重新排列選項，正確答案平均分佈在 A、B、C，不會連續三題在同一位置。
 - 交卷後顯示得分、各課程和單元的表現、逐題解釋；可以重考同一份題目，或「練習弱項」（答錯的題目加同單元未做過的題目，最多 20 題）。
 - 70% 只是本網站的參考目標；CFA Institute 沒有公佈合格分數。

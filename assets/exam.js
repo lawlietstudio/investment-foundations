@@ -16,11 +16,16 @@
 
   const KEY = 'if-exam-v1';
   const CUR = 'if-exam-cur-v1';
-  const SECS = 84;     // seconds a question when timed: 2 h 20 min for 100
   const TARGET = 70;   // this site's reference mark; CFA Institute publishes no pass mark
   const KEEP = 20;     // results kept
-  const SIZES = [20, 50, 100];
   const ABC = 'ABC';
+  // Per programme: exam sizes, and seconds a question when timed
+  // (Investment Foundations: 2 h 20 min for 100; CFA Level I: 135 min for each 90-question session).
+  const PRESET = {
+    if: { sizes: [20, 50, 100], full: 100, secs: 84 },
+    l1: { sizes: [30, 90, 180], full: 180, secs: 90 }
+  };
+  const progName = (p) => (IF.app.PROGS.find((x) => x.id === p) || IF.app.PROGS[0]).name;
 
   /* ---------- storage ---------- */
   const read = (k) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v && typeof v === 'object' ? v : null; } catch (err) { return null; } };
@@ -98,7 +103,11 @@
     const groups = {};
     pool(scope).forEach((x) => { (groups[x.mid] = groups[x.mid] || []).push(x); });
     const mods = IF.app.flat().filter(({ m }) => groups[m.id]);
-    const want = quotas(mods.map(({ m }) => ({ key: m.id, w: m.lessons, cap: groups[m.id].length })), n);
+    // Investment Foundations: by lessons. CFA Level I: by the topic's exam weight, then by lessons within it.
+    const topicLessons = {};
+    mods.forEach(({ c, m }) => { topicLessons[c.id] = (topicLessons[c.id] || 0) + (m.lessons || 1); });
+    const weight = ({ c, m }) => (c.weight ? ((c.weight[0] + c.weight[1]) / 2) * (m.lessons || 1) / topicLessons[c.id] : m.lessons || 1);
+    const want = quotas(mods.map((x) => ({ key: x.m.id, w: weight(x), cap: groups[x.m.id].length })), n);
     let ids = [];
     mods.forEach(({ m }) => {
       const g = groups[m.id].map((x) => ({ id: x.id, s: (seen[x.id] || 0) + Math.random() * 0.9 }));
@@ -145,14 +154,15 @@
   const expired = (a) => !!a.timed && Date.now() >= deadline(a);
   function begin(ids, opt) {
     const now = Date.now();
-    saveCur({ v: 1, id: String(now), kind: opt.kind, scope: opt.scope, timed: !!opt.timed, limit: opt.timed ? ids.length * SECS : 0, start: now, ids, ord: orders(ids), ans: ids.map(() => -1), flag: ids.map(() => 0), i: 0 });
+    const prog = opt.prog || 'if';
+    saveCur({ v: 1, id: String(now), prog, kind: opt.kind, scope: opt.scope, timed: !!opt.timed, limit: opt.timed ? ids.length * PRESET[prog].secs : 0, start: now, ids, ord: orders(ids), ans: ids.map(() => -1), flag: ids.map(() => 0), i: 0 });
     location.hash = '#/exam/run';
   }
   function finish(a, timeout) {
     const d = db();
     const end = timeout ? deadline(a) : Date.now();
     const r = {
-      id: a.id, kind: a.kind, scope: a.scope, date: end, n: a.ids.length,
+      id: a.id, prog: a.prog || 'if', kind: a.kind, scope: a.scope, date: end, n: a.ids.length,
       ok: a.ids.filter((id, k) => correct(id, a.ans[k])).length,
       secs: Math.max(0, Math.round((end - a.start) / 1000)), timed: !!a.timed, limit: a.limit, timeout: !!timeout,
       ids: a.ids, ord: a.ord, ans: a.ans, flag: a.flag
@@ -164,13 +174,26 @@
     write(CUR, null);
     return r;
   }
-  function settings() {
+  // Settings are kept per programme: { prog, if: { n, scope, timed }, l1: { ... } }.
+  // An older flat { n, scope, timed } is read as the Investment Foundations settings.
+  function settings(want) {
     const c = db().cfg;
-    const all = IF.app.COURSES.map((x) => x.id);
-    const scope = Array.isArray(c.scope) ? all.filter((id) => c.scope.includes(id)) : [];
-    return { n: SIZES.includes(c.n) ? c.n : 100, scope: scope.length ? scope : all, timed: c.timed !== false };
+    const prog = want || (c.prog === 'l1' ? 'l1' : 'if');
+    const raw = c[prog] && typeof c[prog] === 'object' ? c[prog] : prog === 'if' && c.n ? c : {};
+    const P = PRESET[prog];
+    const all = IF.app.coursesOf(prog).map((x) => x.id);
+    const scope = Array.isArray(raw.scope) ? all.filter((id) => raw.scope.includes(id)) : [];
+    return { prog, n: P.sizes.includes(raw.n) ? raw.n : P.full, scope: scope.length ? scope : all, timed: raw.timed !== false };
   }
-  function saveSettings(s) { const d = db(); d.cfg = s; saveDb(d); }
+  function saveSettings(s) {
+    const d = db();
+    const c = d.cfg || {};
+    const out = { prog: s.prog, if: c.if || (c.n ? { n: c.n, scope: c.scope, timed: c.timed } : undefined), l1: c.l1 };
+    out[s.prog] = { n: s.n, scope: s.scope, timed: s.timed };
+    d.cfg = out;
+    saveDb(d);
+  }
+  const hasContent = (c) => c.modules.some((m) => IF.mods[m.id]);
 
   /* ---------- formatting ---------- */
   const two = (x) => String(x).padStart(2, '0');
@@ -212,12 +235,24 @@
       note = `<aside class="box warn"><b class="bl">${L(['時間已到', 'Time is up'])}</b>${B(`上一份模擬考的時間已經用完，系統已自動交卷。<a href="#/exam/r/${r.id}">查看成績</a>`, `Your last mock exam ran out of time and was submitted automatically. <a href="#/exam/r/${r.id}">See the result</a>`)}</aside>`;
     }
     const d = db();
-    const all = pool();
+    const s = settings();
+    const all = pool(A.coursesOf(s.prog).map((c) => c.id));
     const nQuiz = all.filter((x) => x.id.indexOf('.q') > 0).length;
     const seenN = all.filter((x) => d.seen[x.id]).length;
+    const progs = A.PROGS.map((p) => `<button type="button" data-x="prog" data-v="${p.id}" aria-pressed="${s.prog === p.id}">${L(p.name)}</button>`).join('');
     let h = A.crumbs([[null, ['模擬考', 'Mock exam']]]) + `<h1>${L(['模擬考', 'Mock exam'])}</h1>` + note;
-    h += B(`按正式評估的形式練習：CFA Institute 列明，Investment Foundations 證書最後要通過一個有 100 條選擇題的網上評估，可以考兩次。這裏的題目全部原創，並非官方試題。題庫共 ${all.length} 題（各單元測驗 ${nQuiz} 題，加上模擬考專用的 ${all.length - nQuiz} 題），按各課程的課數比例抽題，並優先抽出你未做過的題目；你已做過其中 ${seenN} 題。`,
-      `Practise in the format of the final assessment: CFA Institute says the Investment Foundations Certificate ends with an online assessment of 100 multiple-choice questions, with two attempts allowed. Every question here is original, not an official one. The bank holds ${all.length} questions (${nQuiz} from the module quizzes plus ${all.length - nQuiz} written for the mock exam), drawn in proportion to each course's lessons, with questions you haven't seen first; you have seen ${seenN} of them.`);
+    h += `<div class="seg xprog" role="group" aria-label="課程 Programme">${progs}</div>`;
+    if (s.prog === 'l1') {
+      const topics = A.coursesOf('l1');
+      const ready = topics.filter(hasContent).length;
+      h += all.length
+        ? B(`按正式考試的形式練習：CFA Level I 有 180 條選擇題，分兩節，每節 90 題、約 135 分鐘；每題三個選項，答錯不扣分。這裏的題目全部原創，並非官方試題，按 2027 年各科目的考試比重抽題，並優先抽出你未做過的題目。題庫現有 ${all.length} 題，只來自已完成的科目（${ready} / ${topics.length}）；其他科目完成後會自動加入。你已做過其中 ${seenN} 題。`,
+          `Practise in the format of the exam: CFA Level I has 180 multiple-choice questions in two sessions of 90, about 135 minutes each, with three options a question and no penalty for wrong answers. Every question here is original, not an official one, drawn by each topic's 2027 exam weight, with questions you haven't seen first. The bank holds ${all.length} questions, only from the topics written so far (${ready} of ${topics.length}); others join as they are finished. You have seen ${seenN} of them.`)
+        : B('CFA Level I 的內容正在撰寫中；第一個科目完成後，就可以在這裏做 Level I 模擬考。', 'CFA Level I is being written; once the first topic is finished, you can take a Level I mock exam here.');
+    } else {
+      h += B(`按正式評估的形式練習：CFA Institute 列明，Investment Foundations 證書最後要通過一個有 100 條選擇題的網上評估，可以考兩次。這裏的題目全部原創，並非官方試題。題庫共 ${all.length} 題（各單元測驗 ${nQuiz} 題，加上模擬考專用的 ${all.length - nQuiz} 題），按各課程的課數比例抽題，並優先抽出你未做過的題目；你已做過其中 ${seenN} 題。`,
+        `Practise in the format of the final assessment: CFA Institute says the Investment Foundations Certificate ends with an online assessment of 100 multiple-choice questions, with two attempts allowed. Every question here is original, not an official one. The bank holds ${all.length} questions (${nQuiz} from the module quizzes plus ${all.length - nQuiz} written for the mock exam), drawn in proportion to each course's lessons, with questions you haven't seen first; you have seen ${seenN} of them.`);
+    }
     if (a) h += resumeHtml(a);
     h += `<section class="xcard" id="xsetup">${setupHtml(!!a)}</section>`;
     h += historyHtml(d);
@@ -226,13 +261,17 @@
       '沒有把握的題目可以先「標記」，之後在「題目一覽」跳回去。',
       '鍵盤：1、2、3（或 A、B、C）選答案，← → 轉題，F 標記。',
       '進度會自動儲存在這個瀏覽器，離開後可以回來繼續；計時的話，時鐘不會暫停，時間到會自動交卷。',
-      `計時模式按每題約 ${SECS} 秒計算，100 題即 2 小時 20 分鐘。CFA Institute 學生版的報名頁在評估介紹旁列出這個時間，但沒有註明是否就是考試時限；官方亦沒有公佈合格分數，本網站以 ${TARGET}% 作參考目標。`
+      s.prog === 'l1'
+        ? `計時模式按每題 ${PRESET.l1.secs} 秒計算：90 題一節是 135 分鐘，180 題是 270 分鐘（正式考試分兩節，中間有休息；這裏不設休息）。CFA Institute 沒有公佈合格分數，本網站以 ${TARGET}% 作參考目標。`
+        : `計時模式按每題約 ${PRESET.if.secs} 秒計算，100 題即 2 小時 20 分鐘。CFA Institute 學生版的報名頁在評估介紹旁列出這個時間，但沒有註明是否就是考試時限；官方亦沒有公佈合格分數，本網站以 ${TARGET}% 作參考目標。`
     ], [
       'No answers are shown during the exam; after you submit you see your score, an explanation for every question and how you did by course and module.',
       'Flag questions you are unsure of and jump back to them from "All questions".',
       'Keyboard: 1, 2, 3 (or A, B, C) to answer, ← → to move, F to flag.',
       'Progress is saved in this browser, so you can leave and come back; when timed, the clock keeps running and the exam is submitted when time runs out.',
-      `Timed mode allows about ${SECS} seconds a question, which is 2 hours 20 minutes for 100. CFA Institute's student registration page lists that time beside the assessment description without saying it is the exam's limit; no pass mark is published, so this site uses ${TARGET}% as a reference target.`
+      s.prog === 'l1'
+        ? `Timed mode allows ${PRESET.l1.secs} seconds a question: 135 minutes for a 90-question session and 270 minutes for all 180 (the real exam has a break between its two sessions; there is none here). CFA Institute publishes no pass mark, so this site uses ${TARGET}% as a reference target.`
+        : `Timed mode allows about ${PRESET.if.secs} seconds a question, which is 2 hours 20 minutes for 100. CFA Institute's student registration page lists that time beside the assessment description without saying it is the exam's limit; no pass mark is published, so this site uses ${TARGET}% as a reference target.`
     ]);
     return { html: h };
   }
@@ -244,36 +283,41 @@
       ? L([`剩餘時間 ${clock((deadline(a) - Date.now()) / 1000)}`, `${clock((deadline(a) - Date.now()) / 1000)} left`])
       : L([`不計時，已用 ${clock((Date.now() - a.start) / 1000)}`, `untimed, ${clock((Date.now() - a.start) / 1000)} so far`]);
     return `<section class="xcard xres"><h2>${L(['繼續未完成的模擬考', 'Resume your unfinished exam'])}</h2>
-      <p>${L([`已答 ${done} / ${a.ids.length} 題`, `${done} of ${a.ids.length} answered`])} · ${t}</p>
+      <p>${L(progName(a.prog || 'if'))} · ${L([`已答 ${done} / ${a.ids.length} 題`, `${done} of ${a.ids.length} answered`])} · ${t}</p>
       <p class="acts"><a class="btn" href="#/exam/run">${L(['繼續作答', 'Resume'])} →</a> <button type="button" class="btn ghost" data-x="drop">${L(['放棄這份模擬考', 'Discard this exam'])}</button></p></section>`;
   }
 
   function setupHtml(hasCur) {
     const { L } = IF.h;
     const s = settings();
+    const P = PRESET[s.prog];
     const avail = pool(s.scope).length;
     const take = Math.min(s.n, avail);
-    const sizes = SIZES.map((v) => `<button type="button" data-x="size" data-v="${v}" aria-pressed="${s.n === v}">${L(v === 100 ? ['100 題（完整）', '100 (full exam)'] : [`${v} 題`, `${v} questions`])}</button>`).join('');
-    const courses = IF.app.COURSES.map((c) => `<button type="button" class="chip" data-x="scope" data-v="${c.id}" aria-pressed="${s.scope.includes(c.id)}"><b>Course ${c.n}</b> ${L(c.title)}</button>`).join('');
+    const sizeLabel = (v) => (v === P.full ? [`${v} 題（完整）`, `${v} (full exam)`] : s.prog === 'l1' && v === 90 ? ['90 題（一節）', '90 (one session)'] : [`${v} 題`, `${v} questions`]);
+    const sizes = P.sizes.map((v) => `<button type="button" data-x="size" data-v="${v}" aria-pressed="${s.n === v}">${L(sizeLabel(v))}</button>`).join('');
+    const courses = IF.app.coursesOf(s.prog).map((c) => {
+      const ok = hasContent(c);
+      return `<button type="button" class="chip" data-x="scope" data-v="${c.id}" aria-pressed="${ok && s.scope.includes(c.id)}"${ok ? '' : ' disabled'}><b>${IF.app.cLabel(c)}</b> ${L(c.title)}${ok ? '' : ` <small>${L(['（撰寫中）', '(being written)'])}</small>`}</button>`;
+    }).join('');
     const timing = `<button type="button" data-x="timed" data-v="1" aria-pressed="${s.timed}">${L(['計時', 'Timed'])}</button><button type="button" data-x="timed" data-v="0" aria-pressed="${!s.timed}">${L(['不計時', 'Untimed'])}</button>`;
     const short = take < s.n ? `<br>${L([`範圍內只有 ${avail} 題，所以這份模擬考會有 ${take} 題。`, `Only ${avail} questions are in range, so this exam will have ${take}.`])}` : '';
     return `<h2>${L(['開始新的模擬考', 'Start a new mock exam'])}</h2>
       <p class="xlab">${L(['題數', 'Questions'])}</p><div class="seg" role="group">${sizes}</div>
       <p class="xlab">${L(['範圍', 'Courses'])}</p><div class="chips xch" role="group">${courses}</div>
       <p class="xlab">${L(['時間', 'Timing'])}</p><div class="seg" role="group">${timing}</div>
-      <p class="xsu" id="xsu">${L([`共 ${take} 題`, `${take} questions`])} · ${s.timed ? L(['時限 ', 'time limit ']) + dur(take * SECS) : L(['不設時限', 'no time limit'])}${short}</p>
-      <p class="acts"><button type="button" class="btn" data-x="start">${hasCur ? L(['放棄未完成的一份，開始新的', 'Discard the unfinished one and start']) : L(['開始', 'Start'])} →</button></p>`;
+      <p class="xsu" id="xsu">${avail ? L([`共 ${take} 題`, `${take} questions`]) + ' · ' + (s.timed ? L(['時限 ', 'time limit ']) + dur(take * P.secs) : L(['不設時限', 'no time limit'])) + short : L(['這個課程暫時未有題目。', 'No questions are available for this programme yet.'])}</p>
+      <p class="acts"><button type="button" class="btn" data-x="start"${take ? '' : ' disabled'}>${hasCur ? L(['放棄未完成的一份，開始新的', 'Discard the unfinished one and start']) : L(['開始', 'Start'])} →</button></p>`;
   }
 
   function historyHtml(d) {
     const { L } = IF.h;
     let h = `<h2>${L(['過往成績', 'Past results'])}</h2>`;
     if (!d.hist.length) return h + `<p class="muted">${L(['完成第一份模擬考後，成績會在這裏顯示。', 'Your results will appear here after your first mock exam.'])}</p>`;
-    h += `<div class="tw"><table class="xh"><thead><tr><th>${L(['日期', 'Date'])}</th><th>${L(['題數', 'Questions'])}</th><th>${L(['得分', 'Score'])}</th><th>${L(['用時', 'Time'])}</th><th><span class="vh">${L(['成績', 'Result'])}</span></th></tr></thead><tbody>`;
+    h += `<div class="tw"><table class="xh"><thead><tr><th>${L(['日期', 'Date'])}</th><th>${L(['課程', 'Programme'])}</th><th>${L(['題數', 'Questions'])}</th><th>${L(['得分', 'Score'])}</th><th>${L(['用時', 'Time'])}</th><th><span class="vh">${L(['成績', 'Result'])}</span></th></tr></thead><tbody>`;
     h += d.hist.map((r) => {
       const p = pct(r.ok, r.n);
       const k = kindLabel(r.kind);
-      return `<tr><td>${when(r.date)}</td><td>${r.n}${k ? ` <small>${L(k)}</small>` : ''}</td><td class="${p >= TARGET ? 'pos' : 'neg'}"><b>${p}%</b> <small>(${r.ok}/${r.n})</small></td><td>${clock(r.secs)}${r.timeout ? ` <small>${L(['時間到', 'time up'])}</small>` : ''}</td><td><a href="#/exam/r/${r.id}">${L(['查看', 'View'])}</a></td></tr>`;
+      return `<tr><td>${when(r.date)}</td><td>${r.prog === 'l1' ? 'CFA L1' : 'IF'}</td><td>${r.n}${k ? ` <small>${L(k)}</small>` : ''}</td><td class="${p >= TARGET ? 'pos' : 'neg'}"><b>${p}%</b> <small>(${r.ok}/${r.n})</small></td><td>${clock(r.secs)}${r.timeout ? ` <small>${L(['時間到', 'time up'])}</small>` : ''}</td><td><a href="#/exam/r/${r.id}">${L(['查看', 'View'])}</a></td></tr>`;
     }).join('');
     return h + `</tbody></table></div><p><button type="button" class="btn ghost" data-x="clear">${L(['清除成績和已做題目紀錄', 'Clear results and question history'])}</button></p>`;
   }
@@ -437,16 +481,17 @@
     const mRows = Object.values(byM).sort((x, y) => x.ok / x.n - y.ok / y.n || y.n - x.n);
     const cell = (ok, n) => { const q = pct(ok, n); return `<td>${ok} / ${n}</td><td class="xpc ${q >= TARGET ? 'pos' : 'neg'}"><b>${q}%</b>${A.bar(ok, n)}</td>`; };
     const wrongN = rows.filter((y) => !y.ok).length;
-    let h = top + `<h1>${L(['模擬考成績', 'Mock exam result'])}</h1>`;
+    let h = top + `<p class="tag">${L(progName(r.prog || 'if'))}</p><h1>${L(['模擬考成績', 'Mock exam result'])}</h1>`;
     h += `<section class="xsum"><div class="xbig ${pass ? 'pos' : 'neg'}">${p}%</div><div>
       <p class="xsc"><b>${r.ok} / ${r.n}</b> ${L(['題答對', 'correct'])} <span class="xbadge ${pass ? 'pos' : 'neg'}">${pass ? L([`達到 ${TARGET}% 參考目標`, `Reached the ${TARGET}% target`]) : L([`未達 ${TARGET}% 參考目標`, `Below the ${TARGET}% target`])}</span></p>
       <p class="muted">${when(r.date)} · ${r.timed ? L([`用時 ${clock(r.secs)}（時限 ${clock(r.limit)}）`, `${clock(r.secs)} used of ${clock(r.limit)}`]) : L([`用時 ${clock(r.secs)}，不計時`, `${clock(r.secs)}, untimed`])}${blank ? ' · ' + L([`${blank} 題未答`, `${blank} left blank`]) : ''}</p>
       ${r.timeout ? `<p class="neg">${L(['時間到，系統已自動交卷。', 'Time ran out, so the exam was submitted automatically.'])}</p>` : ''}</div></section>`;
     h += B(`${TARGET}% 只是本網站的參考目標；CFA Institute 沒有公佈正式評估的合格分數。`, `${TARGET}% is only this site's reference target; CFA Institute does not publish a pass mark for the assessment.`);
-    h += `<h2>${L(['各課程表現', 'By course'])}</h2><div class="tw"><table class="xt"><thead><tr><th>${L(['課程', 'Course'])}</th><th>${L(['答對', 'Correct'])}</th><th>%</th></tr></thead><tbody>` +
-      cRows.map((x) => `<tr><td><a href="#/${x.c.id}">Course ${x.c.n}</a> ${L(x.c.title)}</td>${cell(x.ok, x.n)}</tr>`).join('') + '</tbody></table></div>';
-    h += `<h2>${L(['各單元表現（由弱至強）', 'By module, weakest first'])}</h2><div class="tw"><table class="xt"><thead><tr><th>${L(['單元', 'Module'])}</th><th>${L(['答對', 'Correct'])}</th><th>%</th></tr></thead><tbody>` +
-      mRows.map((x) => `<tr><td><a href="${A.base(x.c, x.m)}">C${x.c.n} · M${x.m.n}</a> ${L(x.m.title)}</td>${cell(x.ok, x.n)}</tr>`).join('') + '</tbody></table></div>';
+    const l1 = r.prog === 'l1';
+    h += `<h2>${l1 ? L(['各科目表現', 'By topic']) : L(['各課程表現', 'By course'])}</h2><div class="tw"><table class="xt"><thead><tr><th>${l1 ? L(['科目', 'Topic']) : L(['課程', 'Course'])}</th><th>${L(['答對', 'Correct'])}</th><th>%</th></tr></thead><tbody>` +
+      cRows.map((x) => `<tr><td><a href="#/${x.c.id}">${A.cLabel(x.c)}</a> ${L(x.c.title)}</td>${cell(x.ok, x.n)}</tr>`).join('') + '</tbody></table></div>';
+    h += `<h2>${l1 ? L(['各 learning module 表現（由弱至強）', 'By learning module, weakest first']) : L(['各單元表現（由弱至強）', 'By module, weakest first'])}</h2><div class="tw"><table class="xt"><thead><tr><th>${l1 ? 'LM' : L(['單元', 'Module'])}</th><th>${L(['答對', 'Correct'])}</th><th>%</th></tr></thead><tbody>` +
+      mRows.map((x) => `<tr><td><a href="${A.base(x.c, x.m)}">${l1 ? `${x.c.code} · LM${x.m.n}` : `C${x.c.n} · M${x.m.n}`}</a> ${L(x.m.title)}</td>${cell(x.ok, x.n)}</tr>`).join('') + '</tbody></table></div>';
     h += `<h2>${L(['下一步', 'Next steps'])}</h2><p class="acts xacts">
       <button type="button" class="btn" data-x="weak"${wrongN ? '' : ' disabled'}>${L(['練習弱項', 'Practise weak areas'])}</button>
       <button type="button" class="btn ghost" data-x="retry">${L(['用同一份題目重考', 'Retake the same questions'])}</button>
@@ -473,7 +518,7 @@
       const q = y.x.q;
       const ok = y.a === q[3];
       const state = ok ? `<b class="pos">${L(['答對', 'Correct'])}</b>` : `<b class="neg">${y.a < 0 ? L(['未答', 'Not answered']) : L(['答錯', 'Wrong'])}</b>`;
-      return `<li class="xr"><p class="xm">${L([`第 ${y.k + 1} 題`, `Question ${y.k + 1}`])} · ${state}${y.f ? ' · ' + L(['已標記', 'flagged']) : ''} · <a href="${IF.app.base(y.x.c, y.x.m)}">Course ${y.x.c.n} · Module ${y.x.m.n}</a></p>
+      return `<li class="xr"><p class="xm">${L([`第 ${y.k + 1} 題`, `Question ${y.k + 1}`])} · ${state}${y.f ? ' · ' + L(['已標記', 'flagged']) : ''} · <a href="${IF.app.base(y.x.c, y.x.m)}">${IF.app.mLabel(y.x.c, y.x.m)}</a></p>
         <h3>${L([q[0], q[1]])}</h3><div class="opts">${r.ord[y.k].map((j, p) => `<div class="opt xo${j === q[3] ? ' ok' : ''}${j === y.a && !ok ? ' no' : ''}"><b class="xl">${ABC[p]}</b><span>${L(q[2][j])}${j === q[3] ? ` <small class="xt2">✓ ${j === y.a ? L(['正確答案，你答對了', 'right answer, your choice']) : L(['正確答案', 'right answer'])}</small>` : j === y.a ? ` <small class="xt2">✗ ${L(['你的答案', 'your answer'])}</small>` : ''}</span></div>`).join('')}</div>
         <div class="fb">${B(q[4], q[5])}</div></li>`;
     }).join('') : `<li class="xr none">${L(['沒有符合的題目。', 'No questions match.'])}</li>`;
@@ -492,13 +537,19 @@
 
   /* ---------- events ---------- */
   function homeAction(act, b) {
+    if (act === 'prog') {
+      const s = settings(b.dataset.v === 'l1' ? 'l1' : 'if');
+      saveSettings(s);
+      IF.app.route();
+      return;
+    }
     if (act === 'size' || act === 'scope' || act === 'timed') {
       const s = settings();
       if (act === 'size') s.n = +b.dataset.v;
       else if (act === 'timed') s.timed = b.dataset.v === '1';
       else {
         const v = b.dataset.v;
-        if (!s.scope.includes(v)) s.scope = IF.app.COURSES.map((c) => c.id).filter((id) => id === v || s.scope.includes(id));
+        if (!s.scope.includes(v)) s.scope = IF.app.coursesOf(s.prog).map((c) => c.id).filter((id) => id === v || s.scope.includes(id));
         else if (s.scope.length > 1) s.scope = s.scope.filter((x) => x !== v);
       }
       saveSettings(s);
@@ -510,7 +561,7 @@
       if (getCur() && !armed(b, '再按一次確認：會放棄未完成的一份', 'Click again to confirm: the unfinished exam will be discarded')) return;
       const s = settings();
       const ids = draw(s.n, s.scope);
-      if (ids.length) begin(ids, { kind: 'new', scope: s.scope, timed: s.timed });
+      if (ids.length) begin(ids, { prog: s.prog, kind: 'new', scope: s.scope, timed: s.timed });
       return;
     }
     if (act === 'drop') {
@@ -541,15 +592,15 @@
     if (getCur() && !armed(b, '再按一次確認：會放棄未完成的一份', 'Click again: the unfinished exam will be discarded')) return;
     if (act === 'retry') {
       const ids = r.ids.filter((id) => byId(id));
-      if (ids.length) begin(ids, { kind: 'retry', scope: r.scope, timed: r.timed });
+      if (ids.length) begin(ids, { prog: r.prog || 'if', kind: 'retry', scope: r.scope, timed: r.timed });
     } else if (act === 'weak') {
       const ids = weakIds(r);
-      if (ids.length) begin(ids, { kind: 'weak', scope: r.scope, timed: r.timed });
+      if (ids.length) begin(ids, { prog: r.prog || 'if', kind: 'weak', scope: r.scope, timed: r.timed });
     }
   }
 
   const RUN_ACTS = ['pick', 'go', 'prev', 'next', 'flag', 'check', 'back', 'submit'];
-  const HOME_ACTS = ['size', 'scope', 'timed', 'start', 'drop', 'clear'];
+  const HOME_ACTS = ['prog', 'size', 'scope', 'timed', 'start', 'drop', 'clear'];
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-x]');
     const main = document.getElementById('main');
