@@ -394,3 +394,13 @@ svg.ch{display:block;width:100%;height:auto;background:var(--card);border-radius
 .seats{display:flex;flex-wrap:wrap;gap:6px}
 .seats i{width:20px;height:20px;border-radius:50%;border:2px solid var(--line);box-sizing:border-box}
 .seats i.on{background:var(--g);border-color:var(--g)}
+.w .tw.wrap td:first-child{white-space:normal;min-width:3em}
+.cmp2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:4px 0 0}
+.cmp2 .wr{margin-top:6px}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin:12px 0 0}
+.rcard{background:var(--card);border-radius:10px;padding:12px 14px}
+.rcard table{width:100%;border-collapse:collapse;font-size:14px}
+.rcard td{padding:5px 0;border-top:1px solid var(--line);vertical-align:top}
+.rcard tr:first-child td{border-top:0}
+.rcard td:last-child{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;padding-left:10px}
+.w p.chain{margin:12px 0 0;font-size:15px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
