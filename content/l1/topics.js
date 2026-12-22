@@ -18,14 +18,14 @@
   });
   const L1 = [
     topic(1, 'qm', 'QM', ['數量方法', 'Quantitative Methods'], [11, 14],
-      ['回報的計算與比較、貨幣時間價值、統計分佈、假設檢定、組合風險、模擬、迴歸，以及金融數據科學。', 'Measuring and comparing returns, the time value of money, distributions, hypothesis tests, portfolio risk, simulation, regression and financial data science.'],
+      ['回報的計算與比較、貨幣時間價值、統計分佈、假設檢驗、組合風險、模擬、迴歸，以及金融數據科學。', 'Measuring and comparing returns, the time value of money, distributions, hypothesis tests, portfolio risk, simulation, regression and financial data science.'],
       [['金融資產與工具的回報', 'Returns of Financial Assets and Instruments'],
        ['金融回報的類型', 'Types of Financial Returns'],
        ['回報的基準比較', 'Benchmarking Returns'],
        ['金融中的貨幣時間價值', 'The Time Value of Money in Finance'],
        ['資產回報的統計特徵', 'Statistical Characteristics of Asset Returns'],
        ['金融資產價格與回報的統計分佈', 'Statistical Distributions for Financial Asset Prices and Returns'],
-       ['估計與假設檢定', 'Estimation and Hypothesis Testing'],
+       ['估計與假設檢驗', 'Estimation and Hypothesis Testing'],
        ['投資組合的回報與風險', 'The Return and Risk of a Financial Portfolio'],
        ['金融資產價格與回報的模擬', 'Simulation of Financial Asset Prices and Returns'],
        ['簡單線性迴歸在金融上的應用', 'Applications of Simple Linear Regression in Finance'],
