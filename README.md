@@ -3,7 +3,7 @@
 非官方的雙語（繁體中文／English）互動學習網站，包括兩個課程：
 
 - **Investment Foundations**：按 CFA Institute Investment Foundations® 證書公開的課程大綱編排，5 個課程、23 個單元、118 課。
-- **CFA Level I**：按 CFA® Program Level I 2027 年課程大綱（適用於 2027 年 2 月起的考試）編排，10 個科目、102 個 learning modules，按官方次序撰寫中。
+- **CFA Level I**：按 CFA® Program Level I 2027 年課程大綱（適用於 2027 年 2 月起的考試）編排，10 個科目、102 個 learning modules、311 課，已全部完成。
 
 所有講解、例子、互動練習和測驗題目都是原創內容，並非 CFA Institute 的教材，與 CFA Institute 沒有任何關係。CFA® 和 Chartered Financial Analyst® 是 CFA Institute 擁有的商標。
 
@@ -52,13 +52,13 @@ python tests/smoke.py
 | QM 數量方法 Quantitative Methods | 11 | 11–14% | 已完成（43 課） |
 | EC 經濟學 Economics | 8 | 6–9% | 已完成（28 課） |
 | CF 公司金融 Corporate Finance | 7 | 6–9% | 已完成（22 課） |
-| FSA 財務報表分析 Financial Statement Analysis | 12 | 11–14% | 已完成（40 課） |
+| FSA 財務報表分析 Financial Statement Analysis | 12 | 11–14% | 已完成（39 課） |
 | EQ 股票投資 Equities | 12 | 11–14% | 已完成（37 課） |
 | FI 固定收益 Fixed Income | 19 | 11–14% | 已完成（54 課） |
 | DR 衍生工具與風險管理 Derivatives and Risk Management | 10 | 6–9% | 已完成（27 課） |
 | AI 另類投資 Alternative Investments | 7 | 6–9% | 已完成（21 課） |
 | PC 投資組合建構 Portfolio Construction | 6 | 8–12% | 已完成（18 課） |
-| ET 道德與專業準則 Ethical and Professional Standards | 10 | 10–15% | 未開始 |
+| ET 道德與專業準則 Ethical and Professional Standards | 10 | 10–15% | 已完成（22 課） |
 
 ## 檔案結構 · Structure
 
