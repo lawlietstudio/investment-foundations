@@ -274,6 +274,17 @@ svg.ch{display:block;width:100%;height:auto;background:var(--card);border-radius
 .hb .t i.s{background:var(--ink)}
 .hb .t i.n{background:color-mix(in srgb,var(--neg) 55%,transparent)}
 .hb b{text-align:right;font-variant-numeric:tabular-nums}
+.gm td{vertical-align:middle}
+.gm .gp{display:flex;flex-wrap:wrap;gap:6px 10px}
+.gm .gp label{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mute)}
+.gm .gp input{width:4.2em}
+.gm td.ne{outline:3px solid var(--g);outline-offset:-3px;border-radius:8px}
+.ck{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:15px}
+.ck input{width:18px;height:18px;accent-color:var(--g)}
+.cyc{background:var(--card);border-radius:12px;padding:12px 16px;margin-top:10px}
+.cyc ul{margin:6px 0 0;padding-left:1.2em}
+.cyc li{margin:3px 0}
+.wr strong.sm{font-size:16px;line-height:1.45}
 .lg{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--mute);margin:8px 0 0;line-height:1.5}
 .lg span{display:inline-flex;align-items:center;gap:7px}
 .lg i{flex:none;display:inline-block;width:20px;height:0;border-top:3px solid var(--ink)}
