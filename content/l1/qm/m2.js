@@ -1,0 +1,148 @@
+/* CFA Level I · Quantitative Methods · LM2 — Types of Financial Returns (original content) */
+IF.addModule({
+  id: 'qm2',
+  intro: [
+    `上一個單元說明了回報的意思，本單元集中計算。內容包括：把幾期回報連起來、用算術、幾何和調和平均數概括一連串回報或價格、把長短不同的回報年化、連續複利回報，以及扣費、稅後、實際和槓桿回報的計算。`,
+    `The last module explained what returns mean; this one is about calculating them. It covers linking returns over several periods, summarising a series of returns or prices with arithmetic, geometric and harmonic means, annualising returns of different lengths, continuously compounded returns, and computing net, after-tax, real and leveraged returns.`
+  ],
+  lessons: [
+    {
+      id: 'l1',
+      title: [`多期回報：把每期回報連起來`, `Returns over several periods`],
+      blocks: [
+        ['p', `投資持有多於一期時，每期的回報會在之前的基礎上複合。把每期的 (1 + 回報) 相乘再減 1，就得到整段期間的累積回報（cumulative return）。`,
+              `When an investment is held for more than one period, each period's return compounds on what came before. Multiply each period's (1 + return) together and subtract 1 to get the cumulative return over the whole span.`],
+        ['f', `1 + R₀,T = (1 + R₁)(1 + R₂)…(1 + R_T)`, `累積回報：把每期的增長倍數相乘`, `Cumulative return: multiply each period's growth factor`],
+        ['ex', `例子：一隻基金三年的回報`, `Example: a fund over three years`,
+              `一隻基金三年的回報分別是 +15%、−10% 和 +8%。累積回報 = 1.15 × 0.90 × 1.08 − 1 = 11.78%。把三個數字直接相加得到 13%，會高估實際結果。`,
+              `A fund returns +15%, −10% and +8% in three years. Cumulative return = 1.15 × 0.90 × 1.08 − 1 = 11.78%. Simply adding the three numbers gives 13%, which overstates the result.`],
+        ['p', `計算回報的方法同樣適用於不同的工具和指標。債券的持有期回報包括票息和價格變動：以 98 元買入、收到票息 5 元、以 101 元賣出，回報是 (101 − 98 + 5) ÷ 98 = 8.16%。股票指數由 1,250 點升至 1,300 點，價格回報是 4%；如果計及成份股的股息，就是總回報。`,
+              `The same method works for other instruments and for indicators. A bond's holding period return includes coupons and the price change: buy at 98, receive a 5 coupon and sell at 101, and the return is (101 − 98 + 5) ÷ 98 = 8.16%. A stock index rising from 1,250 to 1,300 has a 4% price return; including the dividends paid by its members gives its total return.`],
+        ['warn', `把多期回報直接相加。回報會複合，所以 +50% 之後再 −50%，最後不是打和，而是損失 25%：1.5 × 0.5 = 0.75。`,
+                 `Adding returns across periods. Returns compound, so +50% followed by −50% does not break even; it loses 25%: 1.5 × 0.5 = 0.75.`],
+        ['key', `多期回報要相乘，不能相加：1 + 累積回報 = 每期 (1 + 回報) 的乘積。`,
+                `Returns over several periods multiply rather than add: 1 + cumulative return = the product of each period's (1 + return).`]
+      ]
+    },
+    {
+      id: 'l2',
+      title: [`平均回報：算術、幾何和調和平均數`, `Average returns: arithmetic, geometric and harmonic means`],
+      blocks: [
+        ['p', `一連串回報可以用不同的平均數概括，各有用途。算術平均數（arithmetic mean）是回報的簡單平均，最適合估計「下一期」的回報；幾何平均數（geometric mean）是整段期間每期的複合增長率，最適合描述「過去實際賺了多少」。`,
+              `A series of returns can be summarised by different means, each with its own use. The arithmetic mean is the simple average of the returns and is the best estimate of next period's return. The geometric mean is the compound growth rate a period over the whole span and best describes what was actually earned.`],
+        ['f', `算術：R̄ = (R₁ + R₂ + … + R_T) ÷ T；幾何：R_G = [(1 + R₁)(1 + R₂)…(1 + R_T)]^(1/T) − 1`, `兩種平均回報`, `The two average returns`],
+        ['ex', `例子：+100% 再 −50%`, `Example: +100% then −50%`,
+              `第一年 +100%，第二年 −50%。算術平均數 = (100% − 50%) ÷ 2 = 25%，但兩年後資金剛好回到起點：2 × 0.5 = 1。幾何平均數 = (2 × 0.5)^(1/2) − 1 = 0%，才是真正的每年複合回報。`,
+              `Year 1 is +100% and year 2 is −50%. The arithmetic mean = (100% − 50%) ÷ 2 = 25%, yet after two years the money is exactly back where it started: 2 × 0.5 = 1. The geometric mean = (2 × 0.5)^(1/2) − 1 = 0%, the true compound return a year.`],
+        ['p', `除非每期回報都一樣，幾何平均數一定低於算術平均數；回報越波動，兩者差距越大。一個常用的近似是：幾何平均數 ≈ 算術平均數 − 方差 ÷ 2。`,
+              `Unless every period's return is the same, the geometric mean is below the arithmetic mean, and the more volatile the returns, the wider the gap. A handy approximation: geometric mean ≈ arithmetic mean − variance ÷ 2.`],
+        ['p', `回報中有極端值（outliers）時，可以用截尾平均數（trimmed mean）：先去掉兩端最大和最小的某個百分比，再計算平均；或用縮尾平均數（winsorized mean）：把兩端的極端值改為最接近的保留值，再計算平均。兩者都可以減少極端值的影響。`,
+              `When the returns contain outliers, a trimmed mean drops a stated percentage of the highest and lowest values before averaging, while a winsorized mean replaces those extreme values with the nearest values kept and then averages. Both reduce the influence of extremes.`],
+        ['w', 'means', { mode: 'ret', only: true, ret: [12, -8, 25, 4, -30, 18, 9, 3, 15, 41], cut: 20 }],
+        ['h3', `調和平均數與平均成本法`, `The harmonic mean and cost averaging`],
+        ['p', `調和平均數（harmonic mean）是倒數的平均數的倒數。它適用於「每次投入相同金額、在不同價格買入」的情況：平均每股成本就是各次買入價的調和平均數。`,
+              `The harmonic mean is the reciprocal of the average of reciprocals. It applies when the same amount of money is invested each time at different prices: the average cost a share is the harmonic mean of the purchase prices.`],
+        ['f', `X̄_H = n ÷ (1/X₁ + 1/X₂ + … + 1/X_n)`, `調和平均數`, `Harmonic mean`],
+        ['ex', `例子：每月投入 1,000 元`, `Example: $1,000 each month`,
+              `第一個月以每股 20 元買入，第二個月以每股 25 元買入，每次投入 1,000 元，共買入 50 + 40 = 90 股，總成本 2,000 元，平均每股成本 22.22 元，等於 20 和 25 的調和平均數 2 ÷ (1/20 + 1/25)，低於算術平均數 22.50 元。價低時買得多，價高時買得少，所以平均成本較低。`,
+              `You invest $1,000 at $20 a share in month 1 and $1,000 at $25 in month 2, buying 50 + 40 = 90 shares for $2,000: an average cost of $22.22 a share. That is the harmonic mean of 20 and 25, 2 ÷ (1/20 + 1/25), below the arithmetic mean of $22.50. You buy more shares when the price is low and fewer when it is high, so the average cost is lower.`],
+        ['w', 'means', { mode: 'px', only: true, px: [20, 25, 16, 32, 25], amt: 1000 }],
+        ['p', `對同一組正數，三種平均數的大小關係一定是：調和平均數 ≤ 幾何平均數 ≤ 算術平均數，只有所有數值相等時三者才相同。`,
+              `For any set of positive numbers the order is always harmonic mean ≤ geometric mean ≤ arithmetic mean, with equality only when all the values are the same.`],
+        ['key', `估計下一期回報用算術平均數；描述過去的複合增長用幾何平均數；定額買入的平均成本用調和平均數。`,
+                `Use the arithmetic mean to estimate next period's return, the geometric mean to describe past compound growth, and the harmonic mean for the average cost of fixed-amount purchases.`]
+      ]
+    },
+    {
+      id: 'l3',
+      title: [`年化回報與連續複利回報`, `Annualised and continuously compounded returns`],
+      blocks: [
+        ['p', `持有期長短不同的回報不能直接比較。年化（annualizing）就是假設同樣的回報在一年內不斷重複，換算成一年的複合回報。設一年有 c 個這樣的期間：`,
+              `Returns over holding periods of different lengths cannot be compared directly. Annualising assumes the same return repeats through the year and restates it as a compound return for one year. If a year holds c such periods:`],
+        ['f', `年化回報 = (1 + 期間回報)^c − 1`, `季度回報 c = 4；月回報 c = 12；週回報 c = 52；持有 d 日則 c = 365 ÷ d`, `For quarterly returns c = 4; monthly c = 12; weekly c = 52; for a holding of d days c = 365 ÷ d`],
+        ['ex', `例子：年化不同期間的回報`, `Example: annualising returns of different lengths`,
+              `三個月回報 2%：年化 = 1.02⁴ − 1 = 8.24%。十八個月回報 12%：年化 = 1.12^(12/18) − 1 = 7.85%。每週回報 0.2%：年化 = 1.002⁵² − 1 = 10.95%。`,
+              `A 2% three-month return annualises to 1.02⁴ − 1 = 8.24%. A 12% return over eighteen months annualises to 1.12^(12/18) − 1 = 7.85%. A 0.2% weekly return annualises to 1.002⁵² − 1 = 10.95%.`],
+        ['ex', `例子：哪一項投資較好？`, `Example: which investment did better?`,
+              `投資甲 100 日賺 2.5%，投資乙 270 日賺 6%。年化後，甲是 1.025^(365/100) − 1 = 9.43%，乙是 1.06^(365/270) − 1 = 8.20%。雖然乙的持有期回報較高，但按每年計算，甲的表現較好。`,
+              `Investment A earns 2.5% in 100 days; investment B earns 6% in 270 days. Annualised, A is 1.025^(365/100) − 1 = 9.43% and B is 1.06^(365/270) − 1 = 8.20%. B's holding period return is larger, but per year A did better.`],
+        ['warn', `把很短期的回報年化後當作可以重複的結果。一個月賺 5%，年化後是 79.6%，但市場不會每個月都給同樣的回報；年化只是方便比較，不是預測。`,
+                 `Treating an annualised short-term return as something that will repeat. A 5% month annualises to 79.6%, but markets do not hand out the same return every month; annualising is for comparison, not a forecast.`],
+        ['h3', `連續複利回報`, `Continuously compounded returns`],
+        ['p', `連續複利回報（continuously compounded return）是持有期回報的自然對數：r = ln(1 + R) = ln(P₁ ÷ P₀)。它假設回報在期內不斷複合，所以數值略低於持有期回報。最大的好處是可以相加：多期的連續複利回報，等於每期連續複利回報的總和。`,
+              `The continuously compounded return is the natural log of one plus the holding period return: r = ln(1 + R) = ln(P₁ ÷ P₀). It assumes compounding happens without a break through the period, so it is a little smaller than the holding period return. Its big advantage is that it adds: the continuously compounded return over several periods is the sum of each period's.`],
+        ['f', `r = ln(1 + R)；R = eʳ − 1；r₀,T = r₁ + r₂ + … + r_T`, `連續複利回報與持有期回報的換算`, `Converting between continuously compounded and holding period returns`],
+        ['ex', `例子：連續複利回報相加`, `Example: adding continuously compounded returns`,
+              `回報 +15%、−10%、+8% 的連續複利回報分別是 13.98%、−10.54% 和 7.70%，總和是 11.14%。換回持有期回報：e^0.1114 − 1 = 11.78%，與相乘的結果完全一樣。年化時，只要把每期的連續複利回報乘以一年的期數。`,
+              `Returns of +15%, −10% and +8% have continuously compounded returns of 13.98%, −10.54% and 7.70%, which sum to 11.14%. Converting back: e^0.1114 − 1 = 11.78%, exactly the result from multiplying. To annualise, just multiply a period's continuously compounded return by the number of periods in a year.`],
+        ['key', `年化回報 = (1 + 期間回報)^c − 1，方便比較長短不同的持有期；連續複利回報 ln(1 + R) 可以跨期相加。`,
+                `Annualised return = (1 + period return)^c − 1, for comparing holding periods of different lengths; continuously compounded returns, ln(1 + R), add across periods.`]
+      ]
+    },
+    {
+      id: 'l4',
+      title: [`扣費、稅後、實際和槓桿回報的計算`, `Calculating net, after-tax, real and leveraged returns`],
+      blocks: [
+        ['p', `投資者最後得到的回報，要扣除費用、稅項和通脹。把這些因素逐一計算，可以看到一個不錯的總回報，怎樣變成一個平凡的實際回報。`,
+              `The return an investor finally keeps is after fees, taxes and inflation. Working through each step shows how a healthy gross return can shrink into a modest real one.`],
+        ['ol', [`<b>扣費</b>：淨回報 ≈ 總回報 − 管理費和其他費用（以佔資產的百分比計）。`,
+                 `<b>扣稅</b>：股息、利息和已實現的資本增值通常按不同稅率徵稅，各部分分別扣稅後再相加。`,
+                 `<b>扣通脹</b>：實際回報 = (1 + 名義回報) ÷ (1 + 通脹) − 1。`,
+                 `<b>槓桿</b>：R_L = R + (V_B ÷ V_E)(R − r_D)，借款成本要按持有期計算。`],
+               [`<b>Fees</b>: net return ≈ gross return − management and other fees, as a percentage of assets.`,
+                `<b>Taxes</b>: dividends, interest and realised capital gains are often taxed at different rates, so tax each part and then add them up.`,
+                `<b>Inflation</b>: real return = (1 + nominal return) ÷ (1 + inflation) − 1.`,
+                `<b>Leverage</b>: R_L = R + (V_B ÷ V_E)(R − r_D), with the borrowing cost for the length of the holding period.`]],
+        ['ex', `例子：由總回報到實際回報`, `Example: from gross to real`,
+              `一隻債券基金一年的總回報是 8%，其中利息收入 5%、價格上升 3%。基金收取 1% 費用，淨回報約 7%；為簡化起見，假設費用全部從利息扣除，即利息淨收入 4%。利息稅率 40%，資本增值稅率 20%（年底賣出）：稅後回報 = 4% × 0.6 + 3% × 0.8 = 4.8%。通脹 2.5%：實際稅後回報 = 1.048 ÷ 1.025 − 1 = 2.24%。`,
+              `A bond fund's gross return for a year is 8%: 5% interest income and a 3% price gain. The fund charges 1% in fees, so the net return is about 7%; for simplicity assume the fee comes out of the interest, leaving 4% net interest. Interest is taxed at 40% and capital gains at 20% (sold at year-end): after-tax return = 4% × 0.6 + 3% × 0.8 = 4.8%. With 2.5% inflation, the real after-tax return = 1.048 ÷ 1.025 − 1 = 2.24%.`],
+        ['p', `以下計算器把同一項投資的回報用不同方式表達。試試把持有日數改短，看看年化回報怎樣放大；或把借款比例提高，看看槓桿怎樣同時放大收益和損失。`,
+              `The calculator below states one holding's return in several ways. Try shortening the days held to see annualising magnify the return, or raise the borrowed share to see leverage magnify gains and losses alike.`],
+        ['w', 'retconv', { p0: 50, p1: 54, inc: 1, days: 200, infl: 2.5, tax: 25, lev: 40, rd: 6 }],
+        ['ca', `加拿大的非登記帳戶中，加拿大公司的合資格股息享有股息稅收抵免，資本增值只有一部分需要計入應課稅收入，而利息收入則全數按邊際稅率徵稅。所以同樣 5% 的稅前回報，來自利息、股息還是資本增值，稅後結果可以相差很遠；TFSA 和 RRSP 等登記帳戶則可以免稅或延遲交稅。`,
+               `In a Canadian non-registered account, eligible dividends from Canadian companies get the dividend tax credit, only part of a capital gain is included in taxable income, and interest is taxed in full at the marginal rate. So the same 5% pre-tax return can leave very different after-tax results depending on whether it comes from interest, dividends or gains; registered accounts such as the TFSA and RRSP shelter or defer the tax.`],
+        ['key', `逐步扣除費用、稅項和通脹，才看到投資者真正得到的回報；槓桿會同時放大收益和損失。`,
+                `Take off fees, taxes and inflation step by step to see what the investor really earns; leverage magnifies gains and losses alike.`]
+      ]
+    }
+  ],
+  quiz: [
+    [`三年回報分別是 +20%、−10% 和 +5%。累積回報是多少？`, `Returns over three years are +20%, −10% and +5%. What is the cumulative return?`,
+      [[`15.0%`, `15.0%`], [`13.4%`, `13.4%`], [`4.3%`, `4.3%`]], 1,
+      `1.20 × 0.90 × 1.05 − 1 = 13.4%。`, `1.20 × 0.90 × 1.05 − 1 = 13.4%.`],
+    [`同一組回報的幾何平均每年回報最接近多少？`, `For the same returns, the geometric mean return a year is closest to…`,
+      [[`5.00%`, `5.00%`], [`13.40%`, `13.40%`], [`4.28%`, `4.28%`]], 2,
+      `1.134^(1/3) − 1 = 4.28%。`, `1.134^(1/3) − 1 = 4.28%.`],
+    [`一項投資第一年回報 +50%，第二年 −50%。兩個平均數是多少？`, `An investment returns +50% in year 1 and −50% in year 2. What are the two means?`,
+      [[`算術 0%，幾何 −13.4%`, `Arithmetic 0%, geometric −13.4%`], [`算術 0%，幾何 0%`, `Arithmetic 0%, geometric 0%`], [`算術 −13.4%，幾何 0%`, `Arithmetic −13.4%, geometric 0%`]], 0,
+      `(1.5 × 0.5)^(1/2) − 1 = −13.4%，因為 100 元兩年後只剩 75 元。`, `(1.5 × 0.5)^(1/2) − 1 = −13.4%, since $100 is down to $75 after two years.`],
+    [`連續三個月各投入相同金額買基金，單位價格分別是 10 元、12.5 元和 20 元。每單位平均成本是多少？`, `You invest the same amount in a fund in each of three months at unit prices of $10, $12.50 and $20. What is the average cost a unit?`,
+      [[`14.17 元`, `$14.17`], [`13.04 元`, `$13.04`], [`12.50 元`, `$12.50`]], 1,
+      `調和平均數：3 ÷ (1/10 + 1/12.5 + 1/20) = 13.04 元。`, `The harmonic mean: 3 ÷ (1/10 + 1/12.5 + 1/20) = $13.04.`],
+    [`一項投資三個月的回報是 3%。年化回報最接近多少？`, `An investment returns 3% in three months. Its annualised return is closest to…`,
+      [[`12.55%`, `12.55%`], [`12.00%`, `12.00%`], [`3.00%`, `3.00%`]], 0,
+      `1.03⁴ − 1 = 12.55%；12% 忽略了複利。`, `1.03⁴ − 1 = 12.55%; 12% ignores compounding.`],
+    [`持有期回報是 25%，對應的連續複利回報是多少？`, `A holding period return of 25% equals what continuously compounded return?`,
+      [[`25.00%`, `25.00%`], [`28.40%`, `28.40%`], [`22.31%`, `22.31%`]], 2,
+      `ln(1.25) = 22.31%；28.40% 是 e^0.25 − 1。`, `ln(1.25) = 22.31%; 28.40% is e^0.25 − 1.`],
+    [`連續複利回報為甚麼方便計算多期回報？`, `Why are continuously compounded returns convenient over several periods?`,
+      [[`它們一定高於持有期回報`, `They always exceed holding period returns`], [`它們可以跨期直接相加`, `They can simply be added across periods`], [`它們不受價格變動影響`, `They do not depend on price changes`]], 1,
+      `ln 把乘法變成加法：多期的連續複利回報等於每期的總和。`, `Logs turn multiplication into addition: the multi-period return is the sum of each period's.`],
+    [`債券基金一年收到 5% 利息，價格上升 2%。利息稅率 40%，資本增值稅率 20%，年底全部賣出。稅後回報是多少？`, `A bond fund earns 5% interest and a 2% price gain in a year. Interest is taxed at 40%, gains at 20%, and it is all sold at year-end. What is the after-tax return?`,
+      [[`4.6%`, `4.6%`], [`4.2%`, `4.2%`], [`5.6%`, `5.6%`]], 0,
+      `5% × 0.6 + 2% × 0.8 = 3.0% + 1.6% = 4.6%。`, `5% × 0.6 + 2% × 0.8 = 3.0% + 1.6% = 4.6%.`]
+  ],
+  terms: [
+    [`累積回報`, `Cumulative return`, `整段期間的總回報，由每期 (1 + 回報) 相乘再減 1 得出。`, `The return over a whole span: the product of each period's (1 + return), minus 1.`],
+    [`算術平均回報`, `Arithmetic mean return`, `各期回報的簡單平均。`, `The simple average of the period returns.`],
+    [`幾何平均回報`, `Geometric mean return`, `整段期間每期的複合增長率。`, `The compound growth rate a period over the whole span.`],
+    [`調和平均數`, `Harmonic mean`, `倒數平均數的倒數；定額買入的平均成本。`, `The reciprocal of the mean of reciprocals; the average cost of fixed-amount buys.`],
+    [`截尾平均數`, `Trimmed mean`, `去掉兩端某個百分比的數值後計算的平均數。`, `A mean computed after dropping a percentage of the highest and lowest values.`],
+    [`縮尾平均數`, `Winsorized mean`, `把兩端的極端值改為最接近的保留值後計算的平均數。`, `A mean computed after replacing extreme values with the nearest values kept.`],
+    [`極端值`, `Outlier`, `與其他數據相差很遠的數值。`, `A value far from the rest of the data.`],
+    [`平均成本法`, `Cost averaging`, `定期投入相同金額，價低時買得多、價高時買得少。`, `Investing a fixed amount regularly, so more is bought when prices are low.`],
+    [`年化回報`, `Annualized return`, `把某段期間的回報換算成一年的複合回報。`, `A return over some period restated as a compound return for one year.`],
+    [`連續複利回報`, `Continuously compounded return`, `持有期回報的自然對數 ln(1 + R)，可以跨期相加。`, `The natural log of 1 + the holding period return; it adds across periods.`],
+    [`稅後回報`, `After-tax return`, `扣除收入稅和資本增值稅後的回報。`, `The return after taxes on income and capital gains.`]
+  ]
+});

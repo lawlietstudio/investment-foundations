@@ -464,6 +464,7 @@
     (o.lines || []).forEach((ln) => { s += `<polyline class="${ln.c || 'l1'}" points="${P(ln.pts)}"/>`; });
     (o.dots || []).forEach((d) => { s += `<circle class="${d.c || 'dt'}" cx="${X(d.x).toFixed(1)}" cy="${Y(d.y).toFixed(1)}" r="${d.r || 5}"/>`; });
     s += `</g><line class="ax" x1="${l}" x2="${w - r}" y1="${hh - b}" y2="${hh - b}"/>`;
+    (o.txt || []).forEach((t) => { s += `<text class="tl" x="${(X(t.x) + (t.dx == null ? 8 : t.dx)).toFixed(1)}" y="${(Y(t.y) + (t.dy == null ? -8 : t.dy)).toFixed(1)}" text-anchor="${t.a || 'start'}">${t.t}</text>`; });
     return s + '</svg>';
   }
   const cw = (el) => { const c = el.querySelector('.chw'); return (c && c.clientWidth) || 560; };
@@ -621,7 +622,7 @@
     const cls = ['d2', 'd3'];
     el.innerHTML = head(L, p) +
       `<div class="wf wf1">${sets.map((s, k) => `<label for="${id}-${k}"><span>${L(s.n)}</span><input id="${id}-${k}" type="text" value="${s.d.join(', ')}" spellcheck="false" autocomplete="off"></label>`).join('')}</div>
-      <p class="note2">${L(['數字之間用逗號分隔，可以自行修改。', 'Separate the numbers with commas; edit them freely.'])}</p>
+      <p class="note2">${L(['數字之間用逗號分隔，可以自行修改。', 'Separate the numbers with commas; edit them freely.'])}${p.more ? ' ' + L(['四分位數用 (n + 1) × p 的位置並以線性插值計算；偏態和峰態用大樣本近似公式，與 Excel 的 SKEW、KURT 會略有不同。', 'Quartiles use the (n + 1) × p position with linear interpolation; skewness and kurtosis use the large-sample formulas, so they differ slightly from Excel’s SKEW and KURT.']) : ''}</p>
       <div class="chw"></div>${legend(L, sets.map((s, k) => [cls[k], s.n]).concat([['k1', ['平均數', 'Mean']]]))}
       <div class="tw"><table><thead><tr><th>${L(['統計量', 'Statistic'])}</th>${sets.map((s) => `<th>${L(s.n)}</th>`).join('')}</tr></thead><tbody data-st="1"></tbody></table></div>`;
     const parse = (s) => s.split(/[\s,，;；]+/).filter(Boolean).map(Number).filter(Number.isFinite);
@@ -633,7 +634,12 @@
       const med = n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2;
       const v = n > 1 ? a.reduce((x, y) => x + (y - mu) ** 2, 0) / (n - 1) : NaN;
       const geo = u === '%' && s[0] > -100 ? (Math.pow(a.reduce((x, y) => x * (1 + y / 100), 1), 1 / n) - 1) * 100 : NaN;
-      return { n, mu, med, geo, lo: s[0], hi: s[n - 1], mad: a.reduce((x, y) => x + Math.abs(y - mu), 0) / n, v, sd: Math.sqrt(v) };
+      const sd = Math.sqrt(v);
+      const q = (pc) => { const loc = (n + 1) * pc; if (loc <= 1) return s[0]; if (loc >= n) return s[n - 1]; const i = Math.floor(loc); return s[i - 1] + (loc - i) * (s[i] - s[i - 1]); };
+      const tg = p.target == null ? 0 : p.target;
+      const semi = n > 1 ? Math.sqrt(a.reduce((x, y) => x + (y < tg ? (y - tg) ** 2 : 0), 0) / (n - 1)) : NaN;
+      const m3 = a.reduce((x, y) => x + (y - mu) ** 3, 0) / n, m4 = a.reduce((x, y) => x + (y - mu) ** 4, 0) / n;
+      return { n, mu, med, geo, lo: s[0], hi: s[n - 1], mad: a.reduce((x, y) => x + Math.abs(y - mu), 0) / n, v, sd, q1: q(0.25), q3: q(0.75), semi, sk: sd > 0 ? m3 / sd ** 3 : NaN, ku: sd > 0 ? m4 / sd ** 4 - 3 : NaN };
     }
     function calc() {
       const data = sets.map((_, k) => parse(el.querySelector(`#${id}-${k}`).value));
@@ -648,7 +654,15 @@
         [['平均絕對偏差', 'Mean absolute deviation'], (r) => fmt(r.mad, 2) + u],
         [['方差（樣本）', 'Variance (sample)'], (r) => fmt(r.v, 2)],
         [['標準差（樣本）', 'Standard deviation (sample)'], (r) => fmt(r.sd, 2) + u],
-        [['變異係數（標準差 ÷ 平均數）', 'Coefficient of variation (SD ÷ mean)'], (r) => (r.mu > 0 ? fmt(r.sd / r.mu, 2) : '—')]
+        [['變異係數（標準差 ÷ 平均數）', 'Coefficient of variation (SD ÷ mean)'], (r) => (r.mu > 0 ? fmt(r.sd / r.mu, 2) : '—')],
+        ...(p.more ? [
+          [['第一四分位數 Q1', 'First quartile, Q1'], (r) => fmt(r.q1, 2) + u],
+          [['第三四分位數 Q3', 'Third quartile, Q3'], (r) => fmt(r.q3, 2) + u],
+          [['四分位距 Q3 − Q1', 'Interquartile range, Q3 − Q1'], (r) => fmt(r.q3 - r.q1, 2) + u],
+          [[`下行半標準差（目標 ${fmt(p.target || 0, 0)}${u}）`, `Target semideviation (target ${fmt(p.target || 0, 0)}${u})`], (r) => fmt(r.semi, 2) + u],
+          [['偏態', 'Skewness'], (r) => fmt(r.sk, 2)],
+          [['超額峰態', 'Excess kurtosis'], (r) => fmt(r.ku, 2)]
+        ] : [])
       ];
       el.querySelector('[data-st]').innerHTML = rows.map(([lab, f]) => `<tr><td>${L(lab)}</td>${cell(f)}</tr>`).join('');
       const all = data.flat();
@@ -1678,4 +1692,7 @@
     el.addEventListener('input', calc);
     calc();
   };
+
+  /* shared toolkit for the other widget files (Level I calculators) */
+  IF.wk = { fmt, sgn, tone, val, inp, fig, head, money, nice, chart, cw, onWidth, legend, segBtns, segClick, ncdf, kf, pf, whole };
 })();

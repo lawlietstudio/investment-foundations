@@ -44,7 +44,7 @@ if (!Array.isArray(COURSES) || !COURSES.length) { fail('content/courses.js does 
 
 const examSrc = readFileSync(join(root, 'assets/exam.js'), 'utf8');
 const examFiles = [...(examSrc.match(/IF\.examFiles = \[([^\]]*)\]/) || ['', ''])[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
-const widgetNames = new Set([...readFileSync(join(root, 'assets/widgets.js'), 'utf8').matchAll(/^\s*W\.([a-zA-Z0-9]+) = function/gm)].map((m) => m[1]));
+const widgetNames = new Set(readdirSync(join(root, 'assets')).filter((f) => /^widgets.*\.js$/.test(f)).flatMap((f) => [...readFileSync(join(root, 'assets', f), 'utf8').matchAll(/^\s*W\.([a-zA-Z0-9]+) = function/gm)].map((m) => m[1])));
 
 const pair = (p) => Array.isArray(p) && p.length === 2 && typeof p[0] === 'string' && typeof p[1] === 'string' && p[0].trim() && p[1].trim();
 const BLOCKS = new Set(['p', 'h3', 'ul', 'ol', 'key', 'warn', 'ca', 'dev', 'ex', 'f', 'tbl', 'w']);

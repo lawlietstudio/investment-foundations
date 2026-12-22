@@ -7,9 +7,14 @@
   `lessons` is filled in when its content file is written.
 */
 (function () {
+  // Lesson counts of the modules written so far. Their files are content/l1/<topic id>/m<n>.js.
+  const WRITTEN = { qm1: 4, qm2: 4, qm3: 4 };
   const topic = (n, id, code, title, weight, blurb, lms) => ({
     id, n, code, prog: 'l1', title, weight, blurb,
-    modules: lms.map((t, i) => ({ id: `${id}${i + 1}`, n: i + 1, lessons: null, file: null, title: t }))
+    modules: lms.map((t, i) => {
+      const mid = `${id}${i + 1}`, k = WRITTEN[mid];
+      return { id: mid, n: i + 1, lessons: k || null, file: k ? `content/l1/${id}/m${i + 1}.js` : null, title: t };
+    })
   });
   const L1 = [
     topic(1, 'qm', 'QM', ['數量方法', 'Quantitative Methods'], [11, 14],
