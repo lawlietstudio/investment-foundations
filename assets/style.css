@@ -389,3 +389,8 @@ svg.ch{display:block;width:100%;height:auto;background:var(--card);border-radius
 .cn.code{width:auto;min-width:28px;padding:0 7px;border-radius:14px;font-size:12px}
 .seg.gp{margin:4px 0 14px}
 .xprog{margin:0 0 4px}
+.seatw{display:grid;gap:8px;margin:12px 0 0}
+.seatr{display:grid;grid-template-columns:minmax(0,8em) 1fr;gap:10px;align-items:center;font-size:14px;color:var(--mute)}
+.seats{display:flex;flex-wrap:wrap;gap:6px}
+.seats i{width:20px;height:20px;border-radius:50%;border:2px solid var(--line);box-sizing:border-box}
+.seats i.on{background:var(--g);border-color:var(--g)}

@@ -51,7 +51,7 @@ python tests/smoke.py
 |---|---|---|---|
 | QM 數量方法 Quantitative Methods | 11 | 11–14% | 已完成（43 課） |
 | EC 經濟學 Economics | 8 | 6–9% | 已完成（28 課） |
-| CF 公司金融 Corporate Finance | 7 | 6–9% | 未開始 |
+| CF 公司金融 Corporate Finance | 7 | 6–9% | 已完成（22 課） |
 | FSA 財務報表分析 Financial Statement Analysis | 12 | 11–14% | 未開始 |
 | EQ 股票投資 Equities | 12 | 11–14% | 未開始 |
 | FI 固定收益 Fixed Income | 19 | 11–14% | 未開始 |
@@ -69,6 +69,7 @@ assets/app.js         路由、雙語切換、進度、測驗、詞彙表
 assets/widgets.js     互動元件：map、sort、steps、tabs，以及各課程的計算器（見下表）
 assets/widgets-qm.js  CFA Level I 數量方法的計算器（要求回報、平均數、遠期利率、二項式期權、迴歸、假設檢驗、有效前緣、蒙地卡羅等）
 assets/widgets-ec.js  CFA Level I 經濟學的計算器（成本曲線、定價博弈、HHI、財政乘數、關稅、經濟周期、遠期點數、實質匯率）
+assets/widgets-cf.js  CFA Level I 公司金融的計算器（雙重徵稅、索償權、累積投票、現金轉換週期、貿易信貸、ROIC、實物期權、WACC、MM 理論、客戶終身價值）
 assets/exam.js        模擬考：抽題、計時、作答、成績分析和紀錄
 content/courses.js    Investment Foundations：5 個課程、23 個單元的大綱
 content/c1/m1.js …    每個單元一個檔案（講解、測驗、詞彙）
