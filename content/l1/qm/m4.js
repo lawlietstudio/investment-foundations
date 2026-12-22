@@ -1,0 +1,168 @@
+/* CFA Level I · Quantitative Methods · LM4 — The Time Value of Money in Finance (original content) */
+IF.addModule({
+  id: 'qm4',
+  intro: [
+    `資產的價值等於它將來現金流的現值。本單元把貨幣時間價值用在三類工具上：先計算債券和股票的現值；再反過來，由市場價格推算債券的到期孳息率、股票的要求回報和隱含增長率；最後用現金流可加性和無套利原則，為遠期利率、遠期匯率和期權定價。`,
+    `An asset is worth the present value of its future cash flows. This module applies the time value of money three ways: first valuing bonds and shares; then working backwards from market prices to a bond's yield to maturity and a share's required return or implied growth; and finally using cash flow additivity and no-arbitrage to price forward rates, forward exchange rates and options.`
+  ],
+  lessons: [
+    {
+      id: 'l1',
+      title: [`債券的現值`, `The present value of a bond`],
+      blocks: [
+        ['p', `債券承諾在指定日期支付指定金額，所以它的價值就是這些現金流按市場貼現率（market discount rate）折現的總和。市場貼現率是投資者對同類風險要求的回報，常以到期孳息率（yield to maturity）表示。`,
+              `A bond promises set payments on set dates, so its value is the sum of those cash flows discounted at the market discount rate: the return investors require for that kind of risk, usually quoted as the yield to maturity.`],
+        ['f', `零息債券：PV = FV ÷ (1 + r)^N；附息債券：PV = PMT ÷ (1 + r) + PMT ÷ (1 + r)² + … + (PMT + FV) ÷ (1 + r)^N`, `PMT 是每期票息，FV 是面值，N 是期數`, `PMT is the coupon a period, FV the face value, N the number of periods`],
+        ['ex', `例子：零息債券`, `Example: a zero-coupon bond`,
+              `5 年後到期、面值 1,000 元的零息債券，市場貼現率 4%。價格 = 1,000 ÷ 1.04⁵ = 821.93 元。投資者今天付 821.93 元，5 年後收回 1,000 元，差額就是利息。`,
+              `A zero-coupon bond with a $1,000 face value matures in 5 years; the market discount rate is 4%. Price = 1,000 ÷ 1.04⁵ = $821.93. The investor pays $821.93 today and receives $1,000 in five years; the difference is the interest.`],
+        ['ex', `例子：附息債券`, `Example: a coupon bond`,
+              `3 年期、面值 1,000 元、每年付 6% 票息的債券，市場貼現率 5%。價格 = 60 ÷ 1.05 + 60 ÷ 1.05² + 1,060 ÷ 1.05³ = 1,027.23 元。票面利率高於市場貼現率，所以債券以溢價（premium）交易。`,
+              `A 3-year bond with a $1,000 face value pays a 6% annual coupon; the market discount rate is 5%. Price = 60 ÷ 1.05 + 60 ÷ 1.05² + 1,060 ÷ 1.05³ = $1,027.23. The coupon rate is above the market discount rate, so the bond trades at a premium.`],
+        ['tbl', {
+          head: [[`票面利率與市場貼現率`, `Coupon rate against market discount rate`], [`價格`, `Price`]],
+          rows: [
+            [[`票面利率高於市場貼現率`, `Coupon rate above the discount rate`], [`高於面值：溢價債券`, `Above par: a premium bond`]],
+            [[`票面利率等於市場貼現率`, `Coupon rate equal to the discount rate`], [`等於面值：平價債券`, `At par`]],
+            [[`票面利率低於市場貼現率`, `Coupon rate below the discount rate`], [`低於面值：折價債券`, `Below par: a discount bond`]]
+          ]
+        }],
+        ['w', 'bond', { face: 1000, coupon: 6, years: 3, ytm: 5, freq: 1 }],
+        ['p', `半年付息的債券，要把每年票息和孳息率都除以 2，期數乘以 2。沒有到期日、永遠付息的債券稱為永續債券（perpetual bond），它的價值是 PV = PMT ÷ r。`,
+              `For semi-annual coupons, halve both the annual coupon and the yield and double the number of periods. A bond with no maturity that pays coupons forever is a perpetual bond, worth PV = PMT ÷ r.`],
+        ['key', `債券價格 = 票息和面值按市場貼現率折現的總和；市場貼現率上升，價格下跌。`,
+                `Bond price = coupons and face value discounted at the market discount rate; when that rate rises, the price falls.`]
+      ]
+    },
+    {
+      id: 'l2',
+      title: [`股票的現值`, `The present value of a share`],
+      blocks: [
+        ['p', `股票的現金流是將來的股息，但股息沒有承諾，金額和時間都要估計。股息貼現模型（dividend discount model，DDM）把預期股息按投資者的要求回報 r 折現：`,
+              `A share's cash flows are its future dividends, but dividends are not promised, so their size and timing must be estimated. The dividend discount model (DDM) discounts expected dividends at the investor's required return r:`],
+        ['f', `V₀ = D₁ ÷ (1 + r) + D₂ ÷ (1 + r)² + D₃ ÷ (1 + r)³ + …`, `股息貼現模型`, `The dividend discount model`],
+        ['p', `<b>固定股息</b>：優先股通常每年派發固定股息、沒有到期日，可以當作永續年金：V₀ = D ÷ r。例如每年股息 5 元、要求回報 8%，價值 = 5 ÷ 0.08 = 62.50 元。`,
+              `<b>A fixed dividend</b>: a preferred share usually pays a fixed dividend with no maturity, so it is a perpetuity: V₀ = D ÷ r. With a $5 dividend and an 8% required return, it is worth 5 ÷ 0.08 = $62.50.`],
+        ['p', `<b>固定增長</b>：如果股息每年以固定比率 g 增長，而且 g 低於 r，所有股息的現值可以簡化為戈登增長模型（Gordon growth model）：`,
+              `<b>Constant growth</b>: if dividends grow at a constant rate g forever, with g below r, the present value of all of them simplifies to the Gordon growth model:`],
+        ['f', `V₀ = D₁ ÷ (r − g)，其中 D₁ = D₀ × (1 + g)`, `戈登增長模型`, `The Gordon growth model`],
+        ['ex', `例子：戈登增長模型`, `Example: the Gordon growth model`,
+              `剛派發的股息 D₀ = 2 元，預期每年增長 4%，要求回報 9%。D₁ = 2 × 1.04 = 2.08 元，V₀ = 2.08 ÷ (0.09 − 0.04) = 41.60 元。`,
+              `The dividend just paid is D₀ = $2, expected to grow 4% a year, with a 9% required return. D₁ = 2 × 1.04 = $2.08 and V₀ = 2.08 ÷ (0.09 − 0.04) = $41.60.`],
+        ['w', 'ddm', { d1: 2.08, r: 9, g: 4 }],
+        ['p', `<b>多階段增長</b>：很多公司會先經歷一段高增長期，再回落到可以長期維持的增長率。做法是：逐年折現高增長期的股息；在高增長期結束時，用戈登增長模型計算之後所有股息的價值（終值，terminal value），再把終值折現。`,
+              `<b>Several stages of growth</b>: many companies grow fast for a while before settling to a rate they can sustain. Discount each dividend in the fast-growth years one by one; at the end of that period, use the Gordon model to value all later dividends (the terminal value), then discount the terminal value too.`],
+        ['ex', `例子：兩階段股息貼現模型`, `Example: a two-stage DDM`,
+              `D₀ = 1.00 元，未來 3 年股息每年增長 15%，之後每年增長 4%，要求回報 10%。D₁ = 1.15、D₂ = 1.3225、D₃ = 1.5209 元，三者的現值合共 3.28 元。第 3 年底的終值 = D₄ ÷ (r − g) = 1.5817 ÷ 0.06 = 26.36 元，現值 = 26.36 ÷ 1.10³ = 19.81 元。股票價值 = 3.28 + 19.81 = 23.09 元。`,
+              `D₀ = $1.00; dividends grow 15% a year for 3 years and 4% a year after that; the required return is 10%. D₁ = 1.15, D₂ = 1.3225 and D₃ = 1.5209, whose present values total $3.28. The terminal value at the end of year 3 = D₄ ÷ (r − g) = 1.5817 ÷ 0.06 = $26.36, worth 26.36 ÷ 1.10³ = $19.81 today. The share is worth 3.28 + 19.81 = $23.09.`],
+        ['warn', `增長率 g 必須低於要求回報 r，而且要是可以永遠維持的比率。r − g 很小時，估值對假設極度敏感：r − g 由 5% 收窄到 4%，戈登模型的價值就上升 25%。`,
+                 `The growth rate g must be below the required return r and sustainable forever. When r − g is small the value is extremely sensitive: narrowing r − g from 5% to 4% raises the Gordon value by 25%.`],
+        ['key', `股票價值 = 預期股息的現值。固定股息用 D ÷ r；固定增長用 D₁ ÷ (r − g)；增長率會改變時，分階段計算再加上終值。`,
+                `A share is worth the present value of expected dividends: D ÷ r for a fixed dividend, D₁ ÷ (r − g) for constant growth, and stages plus a terminal value when growth changes.`]
+      ]
+    },
+    {
+      id: 'l3',
+      title: [`由價格推算回報和增長`, `Returns and growth implied by prices`],
+      blocks: [
+        ['p', `上一課由現金流和要求回報計算價值。在市場上，價格是已知的，可以反過來求出價格隱含的回報。這個回報就是以現價買入後，投資者可以預期賺取的回報。`,
+              `The last lesson found a value from cash flows and a required return. In markets the price is known, so we can work backwards to the return the price implies: what an investor buying at today's price can expect to earn.`],
+        ['p', `<b>債券的到期孳息率</b>：令債券現金流的現值剛好等於市場價格的貼現率。它等於買入後持有至到期的內部回報率，前提是發行人沒有違約，而且所有票息都能以同一孳息率再投資。`,
+              `<b>A bond's yield to maturity</b>: the discount rate that makes the present value of the bond's cash flows equal its market price. It is the IRR of buying and holding to maturity, provided the issuer does not default and every coupon is reinvested at that same yield.`],
+        ['ex', `例子：債券的到期孳息率`, `Example: a bond's yield to maturity`,
+              `5 年期、每年付 4% 票息的債券，市價 95 元（每 100 元面值）。解 95 = 4 ÷ (1 + y) + … + 104 ÷ (1 + y)⁵，得 y ≈ 5.16%。價格低於面值，所以孳息率高於票面利率。`,
+              `A 5-year bond paying a 4% annual coupon trades at 95 per 100 of face value. Solving 95 = 4 ÷ (1 + y) + … + 104 ÷ (1 + y)⁵ gives y ≈ 5.16%. The price is below par, so the yield is above the coupon rate.`],
+        ['p', `<b>股票的隱含回報和增長</b>：把戈登增長模型重新排列，可以由股價求出要求回報，或在已知要求回報時，求出價格隱含的增長率：`,
+              `<b>A share's implied return and growth</b>: rearranging the Gordon model gives the required return implied by the price, or, with a known required return, the growth rate the price implies:`],
+        ['f', `r = D₁ ÷ P₀ + g；g = r − D₁ ÷ P₀`, `要求回報 = 股息率 + 增長率`, `Required return = dividend yield + growth`],
+        ['ex', `例子：股價隱含的回報和增長`, `Example: what a share price implies`,
+              `股價 40 元，下一年股息 2 元（股息率 5%）。如果預期股息每年增長 5%，隱含的要求回報 = 5% + 5% = 10%。如果投資者要求 9% 回報，現價隱含的增長率 = 9% − 5% = 4%。分析員預期增長率高於 4% 的話，就會認為股票被低估。`,
+              `The share costs $40 and next year's dividend is $2, a 5% dividend yield. If dividends are expected to grow 5% a year, the implied required return = 5% + 5% = 10%. If investors require 9%, the growth implied by today's price = 9% − 5% = 4%. An analyst who expects growth above 4% would see the share as undervalued.`],
+        ['w', 'impl', { tab: 'ytm', price: 95, cpn: 4, years: 5, freq: 1, sp: 40, d1: 2, g: 5, r: 9 }],
+        ['key', `由價格可以推算隱含回報：債券是到期孳息率，股票是股息率加增長率；比較隱含增長率和自己的預測，可以判斷股票是否被錯誤定價。`,
+                `Prices imply returns: the yield to maturity for a bond, dividend yield plus growth for a share. Comparing the implied growth with your own forecast shows whether a share looks mispriced.`]
+      ]
+    },
+    {
+      id: 'l4',
+      title: [`現金流可加性與無套利定價`, `Cash flow additivity and no-arbitrage pricing`],
+      blocks: [
+        ['p', `現金流可加性原則（cash flow additivity principle）指出：一連串現金流的現值，等於每筆現金流現值的總和；在同一日期發生的現金流可以直接相加。由此推出無套利原則（no-arbitrage principle）：將來現金流完全相同的兩個組合，今天的價格必須相同，否則買入便宜的、賣出昂貴的，就可以不冒風險地賺錢。`,
+              `The cash flow additivity principle says the present value of a series of cash flows is the sum of the present values of each one, and cash flows on the same date can simply be added. It leads to the no-arbitrage principle: two portfolios with identical future cash flows must cost the same today, or buying the cheap one and selling the dear one would make money without risk.`],
+        ['h3', `遠期利率`, `Forward interest rates`],
+        ['p', `投資 2 年，可以直接以 2 年期即期利率 S₂ 投資；也可以先以 1 年期即期利率 S₁ 投資，再鎖定 1 年後起計的 1 年期遠期利率 F₁,₁。兩條路的結果必須相同：`,
+              `To invest for 2 years you can lock in the 2-year spot rate S₂, or invest at the 1-year spot rate S₁ and lock in the 1-year rate starting in one year, the forward rate F₁,₁. Both routes must end in the same place:`],
+        ['f', `(1 + S₂)² = (1 + S₁) × (1 + F₁,₁)`, `由即期利率推算遠期利率`, `Forward rate implied by spot rates`],
+        ['ex', `例子：隱含遠期利率`, `Example: an implied forward rate`,
+              `1 年期即期利率 3%，2 年期即期利率 4%。F₁,₁ = 1.04² ÷ 1.03 − 1 = 5.01%。如果有人願意以 5.5% 在 1 年後借出 1 年期資金，就出現套利機會，計算器會顯示做法和利潤。`,
+              `The 1-year spot rate is 3% and the 2-year spot rate 4%. F₁,₁ = 1.04² ÷ 1.03 − 1 = 5.01%. If someone quotes 5.5% for that future one-year period, there is an arbitrage; the calculator shows how to capture it and the profit.`],
+        ['w', 'fwdrate', { s1: 3, s2: 4, q: 5.5, amt: 1000000 }],
+        ['h3', `遠期匯率`, `Forward exchange rates`],
+        ['p', `同樣的道理用在外匯：把資金換成外幣存一年再鎖定遠期匯率換回，結果必須等於直接在本地存款一年。這就是有拋補的利率平價（covered interest rate parity）。利率較高的貨幣，遠期匯率會以折讓報價，抵銷較高的利息。`,
+              `The same logic applies to currencies: converting money, depositing it abroad for a year and locking in the forward rate to convert back must match depositing at home for a year. This is covered interest rate parity. The currency with the higher interest rate trades at a forward discount that offsets its extra interest.`],
+        ['f', `F = S × (1 + i_報價貨幣) ÷ (1 + i_基準貨幣)`, `S 和 F 以每單位基準貨幣兌多少報價貨幣表示（一年期）`, `S and F are in units of the price currency per unit of the base currency (one year)`],
+        ['ex', `例子：美元兌加元的遠期匯率`, `Example: a USD/CAD forward`,
+              `即期 USD/CAD 是 1.37，加元一年利率 3%，美元一年利率 4%。一年期遠期 = 1.37 × 1.03 ÷ 1.04 = 1.3568。美元利率較高，所以美元以遠期折讓報價。`,
+              `Spot USD/CAD is 1.37, the one-year Canadian dollar rate 3% and the US dollar rate 4%. The one-year forward = 1.37 × 1.03 ÷ 1.04 = 1.3568. US rates are higher, so the US dollar trades at a forward discount.`],
+        ['w', 'fxfwd', { spot: 1.37, rp: 3, rb: 4, months: 12 }],
+        ['h3', `期權：用複製組合定價`, `Options: pricing by replication`],
+        ['p', `在一期二項模型中，股價一期後只會上升到 S⁺ 或下跌到 S⁻。買入 Δ 股股票並借入適量資金，可以令組合在兩種情況下的價值都剛好等於期權的收益。既然現金流相同，期權的價值就等於這個複製組合（replicating portfolio）今天的成本。`,
+              `In a one-period binomial model, the share price ends the period either up at S⁺ or down at S⁻. Buying Δ shares and borrowing the right amount makes a portfolio worth exactly the option's payoff in both cases. With identical cash flows, the option must be worth what that replicating portfolio costs today.`],
+        ['f', `Δ = (c⁺ − c⁻) ÷ (S⁺ − S⁻)；q = (1 + r − d) ÷ (u − d)；c₀ = [q c⁺ + (1 − q) c⁻] ÷ (1 + r)`, `對沖比率、風險中性機率和期權價值；u、d 是上升和下跌後的倍數`, `Hedge ratio, risk-neutral probability and option value; u and d are the up and down growth factors`],
+        ['ex', `例子：一期二項模型的認購期權`, `Example: a call in a one-period binomial model`,
+              `股價 50 元，一期後會上升 20% 到 60 元，或下跌 15% 到 42.50 元；期內無風險利率 3%；行使價 50 元。期權收益是 10 元或 0 元。Δ = 10 ÷ 17.5 = 0.5714 股；複製組合是買入 0.5714 股並借入 23.58 元，成本 = 0.5714 × 50 − 23.58 = 4.99 元。用風險中性機率 q = (1.03 − 0.85) ÷ (1.20 − 0.85) = 0.5143 計算，結果相同：0.5143 × 10 ÷ 1.03 = 4.99 元。`,
+              `The share is $50 and will end the period up 20% at $60 or down 15% at $42.50; the period's risk-free rate is 3%; the exercise price is $50. The option pays $10 or $0. Δ = 10 ÷ 17.5 = 0.5714 shares; the replicating portfolio buys 0.5714 shares and borrows $23.58, costing 0.5714 × 50 − 23.58 = $4.99. The risk-neutral probability q = (1.03 − 0.85) ÷ (1.20 − 0.85) = 0.5143 gives the same answer: 0.5143 × 10 ÷ 1.03 = $4.99.`],
+        ['w', 'binom', { type: 'call', s0: 50, up: 20, dn: 15, r: 3, k: 50 }],
+        ['p', `注意定價時完全不需要知道股價上升的真實機率，也不需要知道投資者的風險偏好：只要能夠複製現金流，價格就由無套利原則決定。風險中性機率 q 只是一個計算工具，不是對未來的預測。`,
+              `Notice that pricing needs neither the true probability of an up move nor investors' attitudes to risk: once the cash flows can be replicated, no-arbitrage fixes the price. The risk-neutral probability q is a calculating device, not a forecast.`],
+        ['key', `現金流相同，價格就必須相同。遠期利率、遠期匯率和期權價值，都可以由這個無套利原則推算出來。`,
+                `Identical cash flows must have identical prices. Forward rates, forward exchange rates and option values all follow from this no-arbitrage principle.`]
+      ]
+    }
+  ],
+  quiz: [
+    [`5 年後到期、面值 1,000 元的零息債券，市場貼現率 4%，價格是多少？`, `A 5-year zero-coupon bond with a $1,000 face value and a 4% market discount rate costs…`,
+      [[`821.93 元`, `$821.93`], [`800.00 元`, `$800.00`], [`961.54 元`, `$961.54`]], 0,
+      `1,000 ÷ 1.04⁵ = 821.93 元。`, `1,000 ÷ 1.04⁵ = $821.93.`],
+    [`債券的票面利率高於市場貼現率，債券會怎樣交易？`, `A bond's coupon rate is above the market discount rate. How does it trade?`,
+      [[`以折價交易`, `At a discount to par`], [`以平價交易`, `At par`], [`以溢價交易`, `At a premium to par`]], 2,
+      `票息比市場要求的多，投資者願意付高於面值的價格。`, `It pays more than the market requires, so investors pay above par.`],
+    [`優先股每年永遠派發 3 元股息，要求回報 6%，價值是多少？`, `A preferred share pays $3 a year forever and the required return is 6%. What is it worth?`,
+      [[`18.00 元`, `$18.00`], [`50.00 元`, `$50.00`], [`53.00 元`, `$53.00`]], 1,
+      `永續年金：3 ÷ 0.06 = 50 元。`, `A perpetuity: 3 ÷ 0.06 = $50.`],
+    [`D₀ = 1.50 元，股息每年增長 5%，要求回報 10%。按戈登增長模型，股票價值是多少？`, `D₀ = $1.50, dividends grow 5% a year and the required return is 10%. What is the Gordon growth value?`,
+      [[`30.00 元`, `$30.00`], [`15.75 元`, `$15.75`], [`31.50 元`, `$31.50`]], 2,
+      `D₁ = 1.575 元，1.575 ÷ (0.10 − 0.05) = 31.50 元；30 元錯用了 D₀。`, `D₁ = $1.575 and 1.575 ÷ (0.10 − 0.05) = $31.50; $30 wrongly uses D₀.`],
+    [`股價 50 元，下一年股息 1.50 元，投資者要求 8% 回報。現價隱含的長期增長率是多少？`, `A share costs $50, next year's dividend is $1.50 and investors require 8%. What growth does the price imply?`,
+      [[`5.0%`, `5.0%`], [`3.0%`, `3.0%`], [`11.0%`, `11.0%`]], 0,
+      `g = r − D₁ ÷ P₀ = 8% − 3% = 5%。`, `g = r − D₁ ÷ P₀ = 8% − 3% = 5%.`],
+    [`1 年期即期利率 2%，2 年期即期利率 3%。1 年後起計的 1 年期遠期利率最接近多少？`, `The 1-year spot rate is 2% and the 2-year spot rate 3%. The one-year forward rate starting in one year is closest to…`,
+      [[`2.50%`, `2.50%`], [`4.01%`, `4.01%`], [`3.00%`, `3.00%`]], 1,
+      `1.03² ÷ 1.02 − 1 = 4.01%。`, `1.03² ÷ 1.02 − 1 = 4.01%.`],
+    [`即期 USD/CAD 是 1.35，美元一年利率 5%，加元一年利率 3%。一年期遠期 USD/CAD 是多少？`, `Spot USD/CAD is 1.35, the one-year US rate 5% and the Canadian rate 3%. What is the one-year forward USD/CAD?`,
+      [[`1.3243`, `1.3243`], [`1.3762`, `1.3762`], [`1.3500`, `1.3500`]], 0,
+      `1.35 × 1.03 ÷ 1.05 = 1.3243；美元利率較高，以遠期折讓報價。`, `1.35 × 1.03 ÷ 1.05 = 1.3243; the higher-rate US dollar trades at a forward discount.`],
+    [`在一期二項模型中，為甚麼不需要知道股價上升的真實機率也可以為期權定價？`, `Why can a one-period binomial model price an option without the true probability of an up move?`,
+      [[`股票和借款的組合可以複製期權收益`, `Shares plus borrowing replicate the payoff`], [`股價上升的機率永遠是 50%`, `The chance of a rise is always 50%`], [`期權只按內在價值定價`, `Options are priced at intrinsic value`]], 0,
+      `收益可以被複製，價格就由無套利原則決定，與真實機率無關。`, `Once the payoff can be replicated, no-arbitrage sets the price regardless of the true probability.`]
+  ],
+  terms: [
+    [`市場貼現率`, `Market discount rate`, `投資者對某類風險要求的回報，用來折現債券現金流。`, `The return investors require for a given risk, used to discount a bond's cash flows.`],
+    [`零息債券`, `Zero-coupon bond`, `不付票息、以折價發行、到期支付面值的債券。`, `A bond that pays no coupons, is sold at a discount and repays face value at maturity.`],
+    [`溢價債券`, `Premium bond`, `價格高於面值的債券，票面利率高於市場貼現率。`, `A bond priced above par because its coupon rate exceeds the market discount rate.`],
+    [`折價債券`, `Discount bond`, `價格低於面值的債券，票面利率低於市場貼現率。`, `A bond priced below par because its coupon rate is below the market discount rate.`],
+    [`永續債券`, `Perpetual bond`, `沒有到期日、永遠付息的債券，價值 = 票息 ÷ r。`, `A bond with no maturity that pays coupons forever; value = coupon ÷ r.`],
+    [`股息貼現模型`, `Dividend discount model (DDM)`, `把預期股息按要求回報折現來估值。`, `Valuing a share by discounting expected dividends at the required return.`],
+    [`戈登增長模型`, `Gordon growth model`, `股息以固定比率增長時的股息貼現模型：V₀ = D₁ ÷ (r − g)。`, `The DDM with constant dividend growth: V₀ = D₁ ÷ (r − g).`],
+    [`終值`, `Terminal value`, `某一時點之後所有現金流在該時點的價值。`, `The value at a point in time of all cash flows after it.`],
+    [`隱含增長率`, `Implied growth rate`, `由股價和要求回報推算出的股息增長率。`, `The dividend growth rate implied by the share price and the required return.`],
+    [`現金流可加性原則`, `Cash flow additivity principle`, `現金流的現值可以逐筆計算再相加，同日的現金流可以合併。`, `Present values of cash flows can be computed one by one and added; same-date flows combine.`],
+    [`無套利原則`, `No-arbitrage principle`, `將來現金流相同的資產或組合，今天價格必須相同。`, `Assets or portfolios with the same future cash flows must have the same price today.`],
+    [`即期利率`, `Spot rate`, `由今天開始計算的某一年期利率。`, `The interest rate for a period starting today.`],
+    [`遠期利率`, `Forward rate`, `今天鎖定、在將來某一日開始的利率。`, `A rate agreed today for a period starting at a future date.`],
+    [`有拋補的利率平價`, `Covered interest rate parity`, `遠期匯率令有對沖的外幣存款與本地存款回報相同。`, `The forward rate that makes a hedged foreign deposit earn the same as a domestic one.`],
+    [`複製組合`, `Replicating portfolio`, `現金流與另一項資產完全相同的組合。`, `A portfolio whose cash flows exactly match another asset's.`],
+    [`對沖比率`, `Hedge ratio`, `複製一份期權所需的股票數目 Δ。`, `The number of shares, Δ, needed to replicate one option.`],
+    [`風險中性機率`, `Risk-neutral probability`, `令預期收益以無風險利率折現後等於價格的機率，用作計算工具。`, `The probability that makes expected payoffs discounted at the risk-free rate equal the price; a calculating device.`]
+  ]
+});

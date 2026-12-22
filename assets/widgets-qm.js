@@ -542,7 +542,7 @@
   W.bayes = function (el, p, h) {
     const { L } = h;
     const id = nid();
-    const la = p.la || ['事前機率：公司削減股息 %', 'Prior: the company cuts its dividend %'];
+    const la = p.la || ['先驗機率：公司削減股息 %', 'Prior: the company cuts its dividend %'];
     const lh = p.lh || ['會削減股息時，分析員下調評級的機率 %', 'Chance of a downgrade if it will cut %'];
     const lf = p.lf || ['不會削減股息時，仍然下調評級的機率 %', 'Chance of a downgrade if it will not cut %'];
     const cats = p.cats || [['會削減，有下調', 'Cut, downgraded'], ['會削減，沒有下調', 'Cut, no downgrade'], ['不會削減，有下調', 'No cut, downgraded'], ['不會削減，沒有下調', 'No cut, no downgrade']];
