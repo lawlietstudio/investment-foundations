@@ -26,7 +26,7 @@ Double-click `index.html`, or serve the folder (`npx serve .`). No build step.
 1. `node tests/validate.mjs`：檢查所有 JavaScript 語法、課程大綱、每個內容檔案、測驗和模擬考題目的格式、文字中的 HTML，以及正確選項是否明顯比其他選項長。
 2. `python tests/smoke.py`：用 Chromium 打開每一頁，確認沒有程式錯誤、所有單元測驗都可以作答、詞彙表完整、模擬考可以完成，以及 390 px 手機闊度下三種語言都沒有左右爆版。
 
-`main` 分支的測試通過後，會自動部署到 GitHub Pages（repo 的 Settings → Pages → Source 要選 GitHub Actions）。
+`main` 分支的測試通過後，`build` job 把網站檔案打包上載，`deploy` job 再部署到 GitHub Pages（repo 的 Settings → Pages → Source 要選 GitHub Actions）。
 
 本地執行同樣的測試：
 

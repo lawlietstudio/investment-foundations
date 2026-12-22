@@ -1,4 +1,4 @@
-# Tests every push and pull request; deploys main to GitHub Pages when the tests pass.
+# Tests every push and pull request; on main, packs the site and deploys it to GitHub Pages when the tests pass.
 name: Test and deploy
 
 on:
@@ -40,7 +40,7 @@ jobs:
       - name: Browser smoke test
         run: python tests/smoke.py
 
-  deploy:
+  build:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: test
     runs-on: ubuntu-latest
@@ -48,13 +48,6 @@ jobs:
     permissions:
       contents: read
       pages: write
-      id-token: write
-    concurrency:
-      group: pages
-      cancel-in-progress: false
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
 
@@ -65,9 +58,24 @@ jobs:
           mkdir _site
           cp -r index.html assets content extras _site/
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
 
+  # Deploying in its own job, after the upload job has finished, is what deploy-pages recommends.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v5
