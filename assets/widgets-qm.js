@@ -370,19 +370,19 @@
 
   /* pairs: covariance and correlation of two series, or a simple linear regression of Y on X
      with ANOVA, a forecast and its prediction interval.
-     params: { mode: 'corr' | 'reg', x: [], y: [], xn, yn: [zh,en] labels, unit ('%' default), x0, capm (label b0 as alpha, b1 as beta) } */
+     params: { mode: 'corr' | 'reg', x: [], y: [], xn, yn: [zh,en] labels, unit ('%' default), x0, capm (label b0 as alpha, b1 as beta), view: 'fit' | 'res' } */
   W.pairs = function (el, p, h) {
     const { L } = h;
     const id = nid();
     const reg = p.mode === 'reg';
     const u = p.unit == null ? '%' : p.unit;
     const xn = p.xn || ['X', 'X'], yn = p.yn || ['Y', 'Y'];
-    let view = 'fit';
+    let view = p.view || 'fit';
     el.innerHTML = head(L, p) +
       `<div class="wf wf1">${textIn(L, id + '-x', xn, p.x)}${textIn(L, id + '-y', yn, p.y)}</div>` +
       (reg ? `<div class="wf">${inp(L, id + '-x0', ['用來預測的 X 值', 'X value for the forecast'], d(p.x0, 0), '0.5')}</div>` : '') +
       `<p class="note2">${L(['兩行要有同樣數目的數字，用逗號分隔；可以自行修改。', 'Both lines need the same count of numbers, separated by commas; edit them freely.'])}</p>` +
-      (reg ? segBtns(L, 'vw', [['fit', ['散點圖與迴歸線', 'Scatter and fitted line']], ['res', ['殘差圖', 'Residual plot']]], 'fit') : '') +
+      (reg ? segBtns(L, 'vw', [['fit', ['散點圖與迴歸線', 'Scatter and fitted line']], ['res', ['殘差圖', 'Residual plot']]], view) : '') +
       `<div class="chw"></div><div data-lg></div><div class="wr" aria-live="polite"></div>` +
       (reg ? `<div class="tw"><table><thead><tr><th>ANOVA</th><th>${L(['自由度', 'df'])}</th><th>${L(['平方和', 'Sum of squares'])}</th><th>${L(['均方', 'Mean square'])}</th></tr></thead><tbody data-av="1"></tbody></table></div>` : '');
     if (reg) segClick(el, 'vw', (k) => { view = k; calc(); });
@@ -873,4 +873,40 @@
     calc();
     onWidth(el, calc);
   };
+
+  /* hvar: one-day value at risk and expected shortfall by historical simulation.
+     params: { v (portfolio value), conf (90 | 95 | 99), hist: [past daily returns, %] } */
+  W.hvar = function (el, p, h) {
+    const { L } = h;
+    const id = nid();
+    let conf = String(d(p.conf, 95));
+    const hist = p.hist || [0.4, -1.2, 0.3, -0.6, 1.1, -2.4, 0.8, 0.2, -0.3, 1.5];
+    el.innerHTML = head(L, p) + segBtns(L, 'cf', [['90', ['90% 置信水平', '90% confidence']], ['95', ['95%', '95%']], ['99', ['99%', '99%']]], conf) +
+      `<div class="wf">${inp(L, id + '-v', ['組合今天的價值', 'Portfolio value today'], d(p.v, 10000000), '100000', 'min="0"')}</div>
+      <div class="wf wf1">${textIn(L, id + '-h', ['過去的每日回報 %（示例數據，可以修改）', 'Past daily returns % (illustrative, editable)'], hist)}</div>
+      <div class="wr" aria-live="polite"></div><div class="chw"></div>` +
+      legend(L, [['a3', ['計入風險值的最差情景', 'Worst scenarios, inside the VaR tail']], ['a2', ['其餘情景', 'The other scenarios']]]) +
+      `<p class="note2">${L(['每一條柱代表把一日的歷史回報套用在今天的組合上，由最差排到最好。風險值取第 k 差的結果，k = 情景數目 × (1 − 置信水平)；預期虧損是這 k 個結果的平均。', 'Each bar applies one past day’s return to today’s portfolio, sorted from worst to best. VaR takes the k-th worst result, with k = number of scenarios × (1 − confidence level); expected shortfall averages those k results.'])}</p>`;
+    segClick(el, 'cf', (k) => { conf = k; calc(); });
+    function calc() {
+      const v = Math.max(0, val(el, id + '-v')), r = parse(el.querySelector(`#${id}-h`).value), n = r.length;
+      const box = el.querySelector('.wr'), cb = el.querySelector('.chw');
+      if (n < 2) { box.innerHTML = fig(L, ['數據太少', 'Too little data'], '—'); cb.innerHTML = ''; h.tag(el); return; }
+      const s = r.slice().sort((a, b) => a - b);
+      const k = Math.max(1, Math.round(n * (100 - +conf) / 100));
+      const cut = s[k - 1], es = mean(s.slice(0, k));
+      box.innerHTML =
+        fig(L, ['情景數目', 'Scenarios'], String(n)) +
+        fig(L, [`第 ${k} 差的每日回報`, `The ${k}${k === 1 ? 'st' : k === 2 ? 'nd' : k === 3 ? 'rd' : 'th'} worst daily return`], spc(cut)) +
+        fig(L, [`一日 ${conf}% 風險值`, `One-day ${conf}% VaR`], money(Math.max(0, -cut) * v / 100), 'neg') +
+        fig(L, ['預期虧損（最差 k 個結果的平均）', 'Expected shortfall (mean of the worst k)'], money(Math.max(0, -es) * v / 100), 'neg');
+      const yy = nice(Math.min(0, s[0]), Math.max(0, s[n - 1]), 4);
+      cb.innerHTML = chart({ w: cw(el), x: [0.5, n + 0.5], y: [yy.lo, yy.hi], yt: yy.t, yf: pf1, xt: iticks(1, n, 10), zero: true, areas: s.map((x, i) => ({ pts: rect(i + 0.55, i + 1.45, 0, x), c: i < k ? 'a3' : 'a2' })), hy: [{ y: cut, c: 'vx3' }] });
+      h.tag(el);
+    }
+    el.addEventListener('input', calc);
+    calc();
+    onWidth(el, calc);
+  };
+
 })();
