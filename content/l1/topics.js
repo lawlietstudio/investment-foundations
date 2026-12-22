@@ -8,7 +8,7 @@
 */
 (function () {
   // Lesson counts of the modules written so far. Their files are content/l1/<topic id>/m<n>.js.
-  const WRITTEN = { qm1: 4, qm2: 4, qm3: 4, qm4: 4, qm5: 4, qm6: 4, qm7: 4, qm8: 4, qm9: 3, qm10: 5, qm11: 3, ec1: 4, ec2: 4, ec3: 3, ec4: 4, ec5: 4, ec6: 3, ec7: 4, ec8: 2, cf1: 3, cf2: 3, cf3: 3, cf4: 3, cf5: 4, cf6: 4, cf7: 2, fsa1: 3, fsa2: 4, fsa3: 3, fsa4: 3, fsa5: 3, fsa6: 3, fsa7: 4, fsa8: 3, fsa9: 3, fsa10: 3, fsa11: 4, fsa12: 3, eq1: 3, eq2: 3, eq3: 4, eq4: 3, eq5: 3, eq6: 4, eq7: 3, eq8: 3, eq9: 3, eq10: 3, eq11: 2, eq12: 3, fi1: 2, fi2: 4, fi3: 3, fi4: 3, fi5: 2, fi6: 3, fi7: 3, fi8: 2, fi9: 3, fi10: 3, fi11: 3, fi12: 3, fi13: 3, fi14: 3, fi15: 2, fi16: 3, fi17: 3, fi18: 3, fi19: 3, dr1: 2, dr2: 3, dr3: 3, dr4: 3, dr5: 3, dr6: 2, dr7: 3, dr8: 3, dr9: 2, dr10: 3 };
+  const WRITTEN = { qm1: 4, qm2: 4, qm3: 4, qm4: 4, qm5: 4, qm6: 4, qm7: 4, qm8: 4, qm9: 3, qm10: 5, qm11: 3, ec1: 4, ec2: 4, ec3: 3, ec4: 4, ec5: 4, ec6: 3, ec7: 4, ec8: 2, cf1: 3, cf2: 3, cf3: 3, cf4: 3, cf5: 4, cf6: 4, cf7: 2, fsa1: 3, fsa2: 4, fsa3: 3, fsa4: 3, fsa5: 3, fsa6: 3, fsa7: 4, fsa8: 3, fsa9: 3, fsa10: 3, fsa11: 4, fsa12: 3, eq1: 3, eq2: 3, eq3: 4, eq4: 3, eq5: 3, eq6: 4, eq7: 3, eq8: 3, eq9: 3, eq10: 3, eq11: 2, eq12: 3, fi1: 2, fi2: 4, fi3: 3, fi4: 3, fi5: 2, fi6: 3, fi7: 3, fi8: 2, fi9: 3, fi10: 3, fi11: 3, fi12: 3, fi13: 3, fi14: 3, fi15: 2, fi16: 3, fi17: 3, fi18: 3, fi19: 3, dr1: 2, dr2: 3, dr3: 3, dr4: 3, dr5: 3, dr6: 2, dr7: 3, dr8: 3, dr9: 2, dr10: 3, ai1: 3, ai2: 3, ai3: 3, ai4: 3, ai5: 3, ai6: 3, ai7: 3 };
   const topic = (n, id, code, title, weight, blurb, lms) => ({
     id, n, code, prog: 'l1', title, weight, blurb,
     modules: lms.map((t, i) => {
