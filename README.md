@@ -49,7 +49,7 @@ python tests/smoke.py
 
 | CFA Level I 科目（2027） | LM | 考試比重 | 狀態 |
 |---|---|---|---|
-| QM 數量方法 Quantitative Methods | 11 | 11–14% | 撰寫中 |
+| QM 數量方法 Quantitative Methods | 11 | 11–14% | 已完成（43 課） |
 | EC 經濟學 Economics | 8 | 6–9% | 未開始 |
 | CF 公司金融 Corporate Finance | 7 | 6–9% | 未開始 |
 | FSA 財務報表分析 Financial Statement Analysis | 12 | 11–14% | 未開始 |
@@ -67,6 +67,7 @@ index.html            頁面外殼（頂部、目錄、主內容）
 assets/style.css      所有樣式；淺色和深色主題跟隨系統設定
 assets/app.js         路由、雙語切換、進度、測驗、詞彙表
 assets/widgets.js     互動元件：map、sort、steps、tabs，以及各課程的計算器（見下表）
+assets/widgets-qm.js  CFA Level I 數量方法的計算器（要求回報、平均數、遠期利率、二項式期權、迴歸、假設檢驗、有效前緣、蒙地卡羅等）
 assets/exam.js        模擬考：抽題、計時、作答、成績分析和紀錄
 content/courses.js    Investment Foundations：5 個課程、23 個單元的大綱
 content/c1/m1.js …    每個單元一個檔案（講解、測驗、詞彙）

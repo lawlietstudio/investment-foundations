@@ -136,7 +136,7 @@ IF.addModule({
       blocks: [
         ['p', `資本資產定價模型（CAPM）指出：E(Rᵢ) = R_f + βᵢ[E(R_M) − R_f]。β 量度資產對市場變動的敏感度，即系統性風險。要估計 β，可以把股票的超額回報對市場的超額回報作迴歸：`,
               `The capital asset pricing model (CAPM) says E(Rᵢ) = R_f + βᵢ[E(R_M) − R_f]. Beta measures an asset's sensitivity to market moves, its systematic risk. To estimate it, regress the stock's excess returns on the market's excess returns:`],
-        ['f', `(Rᵢ − R_f)ₜ = αᵢ + βᵢ(R_M − R_f)ₜ + εₜ`, `斜率是 β；截距是詹森 α（Jensen's alpha），即經風險調整後的超額表現`, `The slope is beta; the intercept is Jensen's alpha, the risk-adjusted excess performance`],
+        ['f', `(Rᵢ − R_f)ₜ = αᵢ + βᵢ(R_M − R_f)ₜ + εₜ`, `斜率是 β；截距是詹森阿爾法（Jensen's alpha），即經風險調整後的超額表現`, `The slope is beta; the intercept is Jensen's alpha, the risk-adjusted excess performance`],
         ['p', `實務上常用 5 年的月回報（60 個觀察值），以寬基指數（例如 S&amp;P/TSX 綜合指數的總回報）代表市場，以國庫券孳息率代表無風險利率。R² 是股票回報變異中來自市場的比例（系統性風險）；1 − R² 是公司特有、可以分散的部分。`,
               `In practice, five years of monthly returns (60 observations) are common, with a broad index such as the S&amp;P/TSX Composite total return for the market and the Treasury bill yield for the risk-free rate. R² is the share of the stock's return variation that comes from the market (systematic risk); 1 − R² is the firm-specific part that can be diversified away.`],
         ['ex', `例子：12 個月的 β 估計`, `Example: a beta from 12 months`,
@@ -147,7 +147,7 @@ IF.addModule({
               `With beta estimated, the required return follows: with a 3% risk-free rate and a 5% market risk premium, required return = 3% + 1.224 × 5% = 9.1%.`],
         ['warn', `把 β 估計當作精確數字。它取決於所用的指數、期間和數據頻率（日、週或月），而且會隨公司的業務和槓桿變化。上例 β 的 95% 置信區間約為 0.58 至 1.86，不確定性很大。`,
                  `Treating a beta estimate as precise. It depends on the index, the period and the data frequency (daily, weekly or monthly), and it changes as the business and its leverage change. The beta above has a 95% confidence interval of roughly 0.58 to 1.86: a lot of uncertainty.`],
-        ['key', `把股票超額回報對市場超額回報作迴歸：斜率是 β，截距是詹森 α，R² 是系統性風險佔總風險的比例。`,
+        ['key', `把股票超額回報對市場超額回報作迴歸：斜率是 β，截距是詹森阿爾法，R² 是系統性風險佔總風險的比例。`,
                 `Regress the stock's excess returns on the market's: the slope is beta, the intercept Jensen's alpha, and R² the share of total risk that is systematic.`]
       ]
     }
@@ -175,8 +175,8 @@ IF.addModule({
       [[`X 增加 1 時 Y 的絕對變動`, `The absolute change in Y per unit of X`], [`Y 對 X 的彈性`, `The elasticity of Y with respect to X`], [`X 增加 1 時 Y 的相對變動`, `The relative change in Y per unit of X`]], 2,
       `ln Y 的變動約等於 Y 的百分比變動；彈性是雙對數模型的斜率。`, `A change in ln Y is roughly a percentage change in Y; the elasticity is the log-log slope.`],
     [`把股票超額回報對市場超額回報作迴歸，得到斜率 1.25、截距每月 0.1%。這代表甚麼？`, `Regressing a stock's excess returns on the market's gives a slope of 1.25 and an intercept of 0.1% a month. What does that mean?`,
-      [[`α 是 1.25，β 是每月 0.1%`, `Alpha is 1.25 and beta is 0.1% a month`], [`β 是 1.25，詹森 α 是每月 0.1%`, `Beta is 1.25 and Jensen's alpha 0.1% a month`], [`R² 是 1.25，表示完全擬合`, `R² is 1.25, so the fit is perfect`]], 1,
-      `斜率是 β，截距是詹森 α。`, `The slope is beta and the intercept Jensen's alpha.`]
+      [[`α 是 1.25，β 是每月 0.1%`, `Alpha is 1.25 and beta is 0.1% a month`], [`β 是 1.25，詹森阿爾法 是每月 0.1%`, `Beta is 1.25 and Jensen's alpha 0.1% a month`], [`R² 是 1.25，表示完全擬合`, `R² is 1.25, so the fit is perfect`]], 1,
+      `斜率是 β，截距是詹森阿爾法。`, `The slope is beta and the intercept Jensen's alpha.`]
   ],
   terms: [
     [`簡單線性迴歸`, `Simple linear regression`, `用一個自變數以直線解釋一個因變數。`, `Explaining a dependent variable with one independent variable by a straight line.`],
@@ -196,6 +196,6 @@ IF.addModule({
     [`預測區間`, `Prediction interval`, `預測值 ± 臨界值 × 預測的標準誤。`, `Forecast ± critical value × the forecast's standard error.`],
     [`對數線性模型`, `Log-lin model`, `ln Y 對 X 的迴歸，斜率是相對變動。`, `A regression of ln Y on X; the slope is a relative change.`],
     [`雙對數模型`, `Log-log model`, `ln Y 對 ln X 的迴歸，斜率是彈性。`, `A regression of ln Y on ln X; the slope is an elasticity.`],
-    [`詹森 α`, `Jensen's alpha`, `超額回報迴歸的截距，經風險調整後的超額表現。`, `The intercept of the excess-return regression: risk-adjusted excess performance.`]
+    [`詹森阿爾法`, `Jensen's alpha`, `超額回報迴歸的截距，經風險調整後的超額表現。`, `The intercept of the excess-return regression: risk-adjusted excess performance.`]
   ]
 });

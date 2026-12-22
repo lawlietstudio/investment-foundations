@@ -20,10 +20,10 @@ IF.addModule({
                 `Apply each day's returns or risk-factor moves to today's holdings and compute the portfolio's gain or loss.`,
                 `Sort all the scenario results from worst to best.`,
                 `Read off the statistic you need, such as the 5th-percentile loss.`]],
-        ['p', `最常見的用途是計算風險值（value at risk，VaR）：在指定的置信水平下，一段期間內的最大預期虧損。例如 500 個情景中，95% 的一日風險值就是第 25 差的結果。預期虧損（expected shortfall）則是比風險值更差的那些結果的平均，告訴我們出事時平均會虧多少。`,
+        ['p', `最常見的用途是計算風險值（value at risk，VaR）：在指定的置信水平下，一段期間內的最大預期尾部損失。例如 500 個情景中，95% 的一日風險值就是第 25 差的結果。預期尾部損失（expected shortfall）則是比風險值更差的那些結果的平均，告訴我們出事時平均會虧多少。`,
               `Its most common use is value at risk (VaR): the largest loss expected over a period at a given confidence level. With 500 scenarios, the one-day 95% VaR is the 25th worst result. Expected shortfall averages the results beyond the VaR, telling us how much we lose on average when things go wrong.`],
         ['ex', `例子：100 日數據的風險值`, `Example: VaR from 100 days of data`,
-              `一個 1,000 萬元的組合，用過去 100 日的回報做歷史模擬。95% 置信水平下，k = 100 × 5% = 5，第 5 差的日回報是 −1.82%，一日風險值 = 182,000 元。最差 5 日的平均回報是 −2.43%，預期虧損 = 243,000 元。99% 置信水平只看最差的 1 日（−3.53%），風險值是 353,000 元；只有 100 個情景時，這個數字非常依賴單一一日。`,
+              `一個 1,000 萬元的組合，用過去 100 日的回報做歷史模擬。95% 置信水平下，k = 100 × 5% = 5，第 5 差的日回報是 −1.82%，一日風險值 = 182,000 元。最差 5 日的平均回報是 −2.43%，預期尾部損失 = 243,000 元。99% 置信水平只看最差的 1 日（−3.53%），風險值是 353,000 元；只有 100 個情景時，這個數字非常依賴單一一日。`,
               `A $10 million portfolio is run through the last 100 days of returns. At 95% confidence, k = 100 × 5% = 5; the fifth-worst daily return is −1.82%, so the one-day VaR = $182,000. The worst five days average −2.43%, an expected shortfall of $243,000. At 99% only the single worst day counts (−3.53%), a VaR of $353,000; with only 100 scenarios that figure rests on one day.`],
         ['w', 'hvar', { v: 10000000, conf: 95, hist: [0.14, -1.21, -0.21, -0.9, -0.14, 1.29, -0.95, 0.47, -0.05, 0.86, 0.55, -0.46, 1.56, 0.99, 1.97, -2.32, 0.23, -0.63, -1.56, -0.11, 0.41, 0.78, 0.27, -0.96, -0.54, -0.05, 0.11, 1.11, -1.04, 0.41, 1.2, -1.09, 0.52, 1.41, 0.66, 0.11, 1.51, -0.29, 1.79, 0.27, -0.54, -1.26, 2.52, 2.12, -0.19, 0.88, 0.05, -3.53, 0.79, -1.79, -0.26, -1.91, -1.82, 0.28, 0.24, 1.23, 0.15, 0.6, -0.55, -0.01, 0.12, -1.73, -0.29, -0.25, 0.37, 0.03, 1.48, -0.11, 0.67, 0.51, 0.61, 0.63, 0.13, 0.71, 0.89, -0.59, 0.39, 0.26, 0.63, -0.68, -0.36, 0.72, 1.1, 3.17, -0.97, 1.27, -0.85, 0.94, -0.3, -1.4, 0.96, 0.53, -0.27, -0.11, 1.0, -0.77, -2.57, 1.66, 0.88, 1.03] }],
         ['tbl', {
@@ -135,8 +135,8 @@ IF.addModule({
   terms: [
     [`模擬`, `Simulation`, `產生大量可能情景，研究結果分佈的方法。`, `Generating many possible scenarios to study the distribution of outcomes.`],
     [`歷史模擬`, `Historical simulation`, `把過去真實的變動套用在今天的組合上。`, `Applying real past changes to today's portfolio.`],
-    [`風險值`, `Value at risk (VaR)`, `在指定置信水平下，一段期間內的最大預期虧損。`, `The largest loss expected over a period at a given confidence level.`],
-    [`預期虧損`, `Expected shortfall`, `比風險值更差的結果的平均虧損。`, `The average loss in outcomes worse than the VaR.`],
+    [`風險值`, `Value at risk (VaR)`, `在指定置信水平下，一段期間內的最大預期尾部損失。`, `The largest loss expected over a period at a given confidence level.`],
+    [`預期尾部損失`, `Expected shortfall`, `比風險值更差的結果的平均虧損。`, `The average loss in outcomes worse than the VaR.`],
     [`回測`, `Backtesting`, `用歷史數據測試策略過去的表現。`, `Testing how a strategy would have performed on historical data.`],
     [`壓力測試`, `Stress testing`, `用極端但可能發生的情景測試組合。`, `Testing a portfolio against extreme but plausible scenarios.`],
     [`自助法`, `Bootstrap`, `從樣本有放回地重抽，估計統計量的分佈。`, `Resampling the sample with replacement to estimate a statistic's distribution.`],

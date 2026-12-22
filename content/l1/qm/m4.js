@@ -98,7 +98,7 @@ IF.addModule({
               `The 1-year spot rate is 3% and the 2-year spot rate 4%. F₁,₁ = 1.04² ÷ 1.03 − 1 = 5.01%. If someone quotes 5.5% for that future one-year period, there is an arbitrage; the calculator shows how to capture it and the profit.`],
         ['w', 'fwdrate', { s1: 3, s2: 4, q: 5.5, amt: 1000000 }],
         ['h3', `遠期匯率`, `Forward exchange rates`],
-        ['p', `同樣的道理用在外匯：把資金換成外幣存一年再鎖定遠期匯率換回，結果必須等於直接在本地存款一年。這就是有拋補的利率平價（covered interest rate parity）。利率較高的貨幣，遠期匯率會以折讓報價，抵銷較高的利息。`,
+        ['p', `同樣的道理用在外匯：把資金換成外幣存一年再鎖定遠期匯率換回，結果必須等於直接在本地存款一年。這就是拋補利率平價（covered interest rate parity）。利率較高的貨幣，遠期匯率會以折讓報價，抵銷較高的利息。`,
               `The same logic applies to currencies: converting money, depositing it abroad for a year and locking in the forward rate to convert back must match depositing at home for a year. This is covered interest rate parity. The currency with the higher interest rate trades at a forward discount that offsets its extra interest.`],
         ['f', `F = S × (1 + i_報價貨幣) ÷ (1 + i_基準貨幣)`, `S 和 F 以每單位基準貨幣兌多少報價貨幣表示（一年期）`, `S and F are in units of the price currency per unit of the base currency (one year)`],
         ['ex', `例子：美元兌加元的遠期匯率`, `Example: a USD/CAD forward`,
@@ -160,7 +160,7 @@ IF.addModule({
     [`無套利原則`, `No-arbitrage principle`, `將來現金流相同的資產或組合，今天價格必須相同。`, `Assets or portfolios with the same future cash flows must have the same price today.`],
     [`即期利率`, `Spot rate`, `由今天開始計算的某一年期利率。`, `The interest rate for a period starting today.`],
     [`遠期利率`, `Forward rate`, `今天鎖定、在將來某一日開始的利率。`, `A rate agreed today for a period starting at a future date.`],
-    [`有拋補的利率平價`, `Covered interest rate parity`, `遠期匯率令有對沖的外幣存款與本地存款回報相同。`, `The forward rate that makes a hedged foreign deposit earn the same as a domestic one.`],
+    [`拋補利率平價`, `Covered interest rate parity`, `遠期匯率令有對沖的外幣存款與本地存款回報相同。`, `The forward rate that makes a hedged foreign deposit earn the same as a domestic one.`],
     [`複製組合`, `Replicating portfolio`, `現金流與另一項資產完全相同的組合。`, `A portfolio whose cash flows exactly match another asset's.`],
     [`對沖比率`, `Hedge ratio`, `複製一份期權所需的股票數目 Δ。`, `The number of shares, Δ, needed to replicate one option.`],
     [`風險中性機率`, `Risk-neutral probability`, `令預期收益以無風險利率折現後等於價格的機率，用作計算工具。`, `The probability that makes expected payoffs discounted at the risk-free rate equal the price; a calculating device.`]

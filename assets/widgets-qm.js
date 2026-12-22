@@ -93,7 +93,7 @@
       junk: [['低評級、少交易的企業債券', 'Low-rated, thinly traded corporate bond'], 4, 1.5, 1]
     };
     const F = [
-      ['rr', ['實際無風險利率 %', 'Real risk-free rate %'], d(p.rr, 1.5)],
+      ['rr', ['實質無風險利率 %', 'Real risk-free rate %'], d(p.rr, 1.5)],
       ['inf', ['預期通脹（通脹溢價）%', 'Expected inflation (inflation premium) %'], d(p.inf, 2.5)],
       ['dp', ['違約風險溢價 %', 'Default risk premium %'], d(p.dp, 1)],
       ['lp', ['流動性溢價 %', 'Liquidity premium %'], d(p.lp, 0.3)],
@@ -101,7 +101,7 @@
     ];
     el.innerHTML = head(L, p) + segBtns(L, 'pre', Object.keys(PRE).map((k) => [k, PRE[k][0]]), p.pre || 'corp') +
       `<div class="wf">${F.map(([k, lab, v]) => inp(L, `${id}-${k}`, lab, v, '0.1')).join('')}</div><div class="wr" aria-live="polite"></div><div class="hbs"></div>
-      <p class="note2">${L(['按鍵只會改變三項風險溢價；實際無風險利率和通脹可以自行輸入。', 'The buttons set only the three risk premiums; type your own real rate and inflation.'])}</p>`;
+      <p class="note2">${L(['按鍵只會改變三項風險溢價；實質無風險利率和通脹可以自行輸入。', 'The buttons set only the three risk premiums; type your own real rate and inflation.'])}</p>`;
     segClick(el, 'pre', (k) => {
       const [, dp, lp, mp] = PRE[k];
       el.querySelector(`#${id}-dp`).value = dp;
@@ -120,7 +120,7 @@
         fig(L, ['風險溢價合計', 'Risk premiums in total'], pc(prem)) +
         fig(L, ['要求回報', 'Required return'], pc(req));
       const rows = [
-        [['實際無風險利率', 'Real risk-free rate'], 0, v.rr],
+        [['實質無風險利率', 'Real risk-free rate'], 0, v.rr],
         [['＋ 通脹溢價', '+ Inflation premium'], v.rr, v.inf],
         [['＝ 名義無風險利率', '= Nominal risk-free rate'], 0, nomA, 1],
         [['＋ 違約風險溢價', '+ Default risk premium'], nomA, v.dp],
@@ -233,7 +233,7 @@
         fig(L, [`年化回報（${fmt(days, 0)} 日 → 1 年）`, `Annualised return (${fmt(days, 0)} days → 1 year)`], P(ann), tone(ann)) +
         fig(L, ['連續複利回報 ln(1 + R)', 'Continuously compounded, ln(1 + R)'], P(cc), tone(cc)) +
         fig(L, ['稅後持有期回報', 'After-tax holding period return'], P(at), tone(at)) +
-        fig(L, ['實際年化回報（扣除通脹）', 'Real annualised return (after inflation)'], P(real), tone(real)) +
+        fig(L, ['實質年化回報（扣除通脹）', 'Real annualised return (after inflation)'], P(real), tone(real)) +
         fig(L, ['槓桿後的持有期回報', 'Leveraged holding period return'], P(lev), tone(lev));
       h.tag(el);
     }
@@ -344,7 +344,7 @@
         const y = (lo + hi) / 2;
         box.innerHTML =
           fig(L, ['到期孳息率（年率）', 'Yield to maturity (stated annual rate)'], pc(y * 100, 3)) +
-          fig(L, ['實際年回報（計及每年付息次數）', 'Effective annual return'], pc((Math.pow(1 + y / f, f) - 1) * 100, 3)) +
+          fig(L, ['實際年利率（計及每年付息次數）', 'Effective annual return'], pc((Math.pow(1 + y / f, f) - 1) * 100, 3)) +
           fig(L, ['當期孳息率（票息 ÷ 價格）', 'Current yield (coupon ÷ price)'], pc(c / P * 100, 3)) +
           fig(L, [P < 100 ? '折價債券：孳息率高於票面利率' : P > 100 ? '溢價債券：孳息率低於票面利率' : '平價債券：孳息率等於票面利率', P < 100 ? 'Discount bond: yield above the coupon rate' : P > 100 ? 'Premium bond: yield below the coupon rate' : 'Par bond: yield equals the coupon rate'], fmt(P, 2));
       } else if (tab === 'r') {
@@ -886,7 +886,7 @@
       <div class="wf wf1">${textIn(L, id + '-h', ['過去的每日回報 %（示例數據，可以修改）', 'Past daily returns % (illustrative, editable)'], hist)}</div>
       <div class="wr" aria-live="polite"></div><div class="chw"></div>` +
       legend(L, [['a3', ['計入風險值的最差情景', 'Worst scenarios, inside the VaR tail']], ['a2', ['其餘情景', 'The other scenarios']]]) +
-      `<p class="note2">${L(['每一條柱代表把一日的歷史回報套用在今天的組合上，由最差排到最好。風險值取第 k 差的結果，k = 情景數目 × (1 − 置信水平)；預期虧損是這 k 個結果的平均。', 'Each bar applies one past day’s return to today’s portfolio, sorted from worst to best. VaR takes the k-th worst result, with k = number of scenarios × (1 − confidence level); expected shortfall averages those k results.'])}</p>`;
+      `<p class="note2">${L(['每一條柱代表把一日的歷史回報套用在今天的組合上，由最差排到最好。風險值取第 k 差的結果，k = 情景數目 × (1 − 置信水平)；預期尾部損失是這 k 個結果的平均。', 'Each bar applies one past day’s return to today’s portfolio, sorted from worst to best. VaR takes the k-th worst result, with k = number of scenarios × (1 − confidence level); expected shortfall averages those k results.'])}</p>`;
     segClick(el, 'cf', (k) => { conf = k; calc(); });
     function calc() {
       const v = Math.max(0, val(el, id + '-v')), r = parse(el.querySelector(`#${id}-h`).value), n = r.length;
@@ -899,7 +899,7 @@
         fig(L, ['情景數目', 'Scenarios'], String(n)) +
         fig(L, [`第 ${k} 差的每日回報`, `The ${k}${k === 1 ? 'st' : k === 2 ? 'nd' : k === 3 ? 'rd' : 'th'} worst daily return`], spc(cut)) +
         fig(L, [`一日 ${conf}% 風險值`, `One-day ${conf}% VaR`], money(Math.max(0, -cut) * v / 100), 'neg') +
-        fig(L, ['預期虧損（最差 k 個結果的平均）', 'Expected shortfall (mean of the worst k)'], money(Math.max(0, -es) * v / 100), 'neg');
+        fig(L, ['預期尾部損失（最差 k 個結果的平均）', 'Expected shortfall (mean of the worst k)'], money(Math.max(0, -es) * v / 100), 'neg');
       const yy = nice(Math.min(0, s[0]), Math.max(0, s[n - 1]), 4);
       cb.innerHTML = chart({ w: cw(el), x: [0.5, n + 0.5], y: [yy.lo, yy.hi], yt: yy.t, yf: pf1, xt: iticks(1, n, 10), zero: true, areas: s.map((x, i) => ({ pts: rect(i + 0.55, i + 1.45, 0, x), c: i < k ? 'a3' : 'a2' })), hy: [{ y: cut, c: 'vx3' }] });
       h.tag(el);

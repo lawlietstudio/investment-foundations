@@ -2,24 +2,24 @@
 IF.addModule({
   id: 'qm3',
   intro: [
-    `要判斷投資表現好不好，需要合適的量度方法和比較對象。本單元比較資金加權回報和時間加權回報：前者反映投資者自己的現金流時機，後者排除這個影響，適合評估基金經理。然後看市場指數怎樣建構：不同的權重方法會令同一組股票得出不同的指數回報。`,
+    `要判斷投資表現好不好，需要合適的量度方法和比較對象。本單元比較金額加權回報和時間加權回報：前者反映投資者自己的現金流時機，後者排除這個影響，適合評估基金經理。然後看市場指數怎樣建構：不同的權重方法會令同一組股票得出不同的指數回報。`,
     `Judging performance needs the right measure and the right yardstick. This module compares the money-weighted return, which reflects the timing of the investor's own cash flows, with the time-weighted return, which strips that out and suits judging a manager. It then looks at how market indexes are built: different weighting methods give the same stocks different index returns.`
   ],
   lessons: [
     {
       id: 'l1',
-      title: [`資金加權回報`, `The money-weighted return`],
+      title: [`金額加權回報`, `The money-weighted return`],
       blocks: [
-        ['p', `資金加權回報（money-weighted return，MWR）就是投資者所有現金流的內部回報率（internal rate of return，IRR）：令投入的資金、提取的資金和期末價值的淨現值等於零的貼現率。投入記作負數，收回（包括期末價值）記作正數。`,
+        ['p', `金額加權回報（money-weighted return，MWR）就是投資者所有現金流的內部回報率（internal rate of return，IRR）：令投入的資金、提取的資金和期末價值的淨現值等於零的貼現率。投入記作負數，收回（包括期末價值）記作正數。`,
               `The money-weighted return (MWR) is the internal rate of return (IRR) on all the investor's cash flows: the discount rate that makes the net present value of money put in, money taken out and the ending value equal zero. Money put in counts as negative; money received, including the ending value, as positive.`],
-        ['f', `CF₀ + CF₁ ÷ (1 + MWR) + CF₂ ÷ (1 + MWR)² + … + CF_T ÷ (1 + MWR)^T = 0`, `資金加權回報：令淨現值等於零的貼現率`, `Money-weighted return: the rate that sets the NPV to zero`],
+        ['f', `CF₀ + CF₁ ÷ (1 + MWR) + CF₂ ÷ (1 + MWR)² + … + CF_T ÷ (1 + MWR)^T = 0`, `金額加權回報：令淨現值等於零的貼現率`, `Money-weighted return: the rate that sets the NPV to zero`],
         ['ex', `例子：兩年內加倉一次`, `Example: adding to a position once in two years`,
               `第 0 年以每股 50 元買入 100 股（−5,000 元）。第 1 年股價 55 元，收到每股 1 元股息（+100 元），再以 55 元加買 100 股（−5,500 元），淨現金流 −5,400 元。第 2 年收到 200 股的股息 200 元，並以每股 52 元全部賣出（10,400 元），現金流 +10,600 元。解 −5,000 − 5,400 ÷ (1 + r) + 10,600 ÷ (1 + r)² = 0，得 MWR ≈ 1.29% 一年。`,
               `In year 0 you buy 100 shares at $50 (−$5,000). In year 1 the price is $55, you receive a $1 dividend a share (+$100) and buy 100 more at $55 (−$5,500): a net flow of −$5,400. In year 2 you receive $200 of dividends on 200 shares and sell them all at $52 ($10,400): a flow of +$10,600. Solving −5,000 − 5,400 ÷ (1 + r) + 10,600 ÷ (1 + r)² = 0 gives an MWR of about 1.29% a year.`],
         ['w', 'npv', { rate: 5, cfs: [-5000, -5400, 10600] }],
-        ['p', `計算器中的內部回報率就是資金加權回報。資金加權回報反映投資者自己決定的投入時機和金額：在表現好的期間之前加碼，資金加權回報就會較高；在表現差的期間之前加碼，就會較低。所以它適合衡量投資者本身的實際經驗，或者衡量控制現金流時機的經理，例如私募股權基金決定何時向投資者催繳資本。`,
+        ['p', `計算器中的內部回報率就是金額加權回報。金額加權回報反映投資者自己決定的投入時機和金額：在表現好的期間之前加碼，金額加權回報就會較高；在表現差的期間之前加碼，就會較低。所以它適合衡量投資者本身的實際經驗，或者衡量控制現金流時機的經理，例如私募股權基金決定何時向投資者催繳資本。`,
               `The calculator's IRR is the money-weighted return. It reflects the timing and size of flows the investor chose: adding money before a strong period raises it, and adding before a weak period lowers it. That makes it the right measure of the investor's own experience, or of a manager who controls the timing of flows, such as a private equity fund deciding when to call capital from investors.`],
-        ['key', `資金加權回報 = 投資者現金流的內部回報率；投入的時機和金額都會影響它。`,
+        ['key', `金額加權回報 = 投資者現金流的內部回報率；投入的時機和金額都會影響它。`,
                 `Money-weighted return = the IRR of the investor's cash flows; both the timing and the size of flows affect it.`]
       ]
     },
@@ -39,11 +39,11 @@ IF.addModule({
                 `If the span is longer than a year, annualise with the geometric mean.`]],
         ['f', `1 + TWR = (1 + R₁)(1 + R₂)…(1 + R_N)；年化 = (1 + TWR)^(1/年數) − 1`, `時間加權回報`, `Time-weighted return`],
         ['ex', `例子：同一個投資者的時間加權回報`, `Example: the same investor's time-weighted return`,
-              `第 1 年：(55 − 50 + 1) ÷ 50 = 12%。第 2 年：(52 − 55 + 1) ÷ 55 = −3.64%。兩年的時間加權回報 = (1.12 × 0.9636)^(1/2) − 1 = 3.89% 一年。資金加權回報只有 1.29%，因為投資者在較差的第 2 年之前把投資加倍。`,
+              `第 1 年：(55 − 50 + 1) ÷ 50 = 12%。第 2 年：(52 − 55 + 1) ÷ 55 = −3.64%。兩年的時間加權回報 = (1.12 × 0.9636)^(1/2) − 1 = 3.89% 一年。金額加權回報只有 1.29%，因為投資者在較差的第 2 年之前把投資加倍。`,
               `Year 1: (55 − 50 + 1) ÷ 50 = 12%. Year 2: (52 − 55 + 1) ÷ 55 = −3.64%. The two-year time-weighted return = (1.12 × 0.9636)^(1/2) − 1 = 3.89% a year. The money-weighted return is only 1.29% because the investor doubled the position just before the weaker second year.`],
         ['w', 'twr', { v0: 100000, r1: 12, cf: 100000, r2: -4 }],
         ['tbl', {
-          head: [[``, ``], [`資金加權回報`, `Money-weighted return`], [`時間加權回報`, `Time-weighted return`]],
+          head: [[``, ``], [`金額加權回報`, `Money-weighted return`], [`時間加權回報`, `Time-weighted return`]],
           rows: [
             [[`計算方法`, `How it is computed`], [`所有現金流的內部回報率`, `IRR of all the cash flows`], [`子期間回報的幾何連結`, `Geometric link of sub-period returns`]],
             [[`受現金流時機影響`, `Affected by the timing of flows`], [`會`, `Yes`], [`不會`, `No`]],
@@ -53,7 +53,7 @@ IF.addModule({
         }],
         ['dev', `組合系統計算時間加權回報時，需要每筆現金流發生當日的估值。如果只有月底估值，常用 Modified Dietz 方法近似：把期內現金流按留在組合內的時間加權，當作期初資金的一部分。逐日估值再連結的做法最準確，也是業界標準越來越常用的方法。`,
                `A portfolio system computing a time-weighted return needs a valuation on the date of every cash flow. With only month-end values, the Modified Dietz method is a common approximation: it weights each flow by how long it stayed in the portfolio and treats it as part of the starting capital. Daily valuation with linking is the most accurate and is increasingly the industry norm.`],
-        ['warn', `用資金加權回報比較不同的基金經理。如果現金流由客戶決定，資金加權回報反映的是客戶的時機，而不是經理的能力。`,
+        ['warn', `用金額加權回報比較不同的基金經理。如果現金流由客戶決定，金額加權回報反映的是客戶的時機，而不是經理的能力。`,
                  `Comparing managers on money-weighted returns. When clients decide the flows, the money-weighted return reflects the clients' timing, not the manager's skill.`],
         ['key', `時間加權回報不受投入和提取時機影響，是評估基金經理的標準量度。`,
                 `The time-weighted return ignores the timing of additions and withdrawals, so it is the standard measure for judging fund managers.`]
@@ -114,18 +114,18 @@ IF.addModule({
     }
   ],
   quiz: [
-    [`資金加權回報等於甚麼？`, `The money-weighted return equals…`,
+    [`金額加權回報等於甚麼？`, `The money-weighted return equals…`,
       [[`投資者現金流的內部回報率`, `the IRR of the investor's cash flows`], [`子期間回報的幾何平均數`, `the geometric mean of sub-period returns`], [`每年回報的算術平均數`, `the arithmetic mean of yearly returns`]], 0,
       `它是令所有投入、提取和期末價值的淨現值等於零的貼現率。`, `It is the discount rate that makes the NPV of all flows and the ending value zero.`],
     [`哪一種回報不受客戶投入和提取資金的時機影響？`, `Which return is unaffected by when clients add or withdraw money?`,
-      [[`資金加權回報`, `The money-weighted return`], [`時間加權回報`, `The time-weighted return`], [`內部回報率`, `The internal rate of return`]], 1,
+      [[`金額加權回報`, `The money-weighted return`], [`時間加權回報`, `The time-weighted return`], [`內部回報率`, `The internal rate of return`]], 1,
       `時間加權回報在每筆現金流發生時切開期間，排除了時機的影響。`, `It splits the span at each flow, removing the effect of timing.`],
     [`兩年的子期間回報是 +10% 和 −5%。年化的時間加權回報是多少？`, `Sub-period returns over two years are +10% and −5%. What is the annualised time-weighted return?`,
       [[`2.23%`, `2.23%`], [`2.50%`, `2.50%`], [`4.50%`, `4.50%`]], 0,
       `(1.10 × 0.95)^(1/2) − 1 = 2.23%。`, `(1.10 × 0.95)^(1/2) − 1 = 2.23%.`],
-    [`投資者在表現很好的一年之前大幅加碼。資金加權回報和時間加權回報比較會怎樣？`, `An investor adds a large sum just before a very strong year. How does the MWR compare with the TWR?`,
-      [[`兩者一定相等`, `They must be equal`], [`資金加權回報較低`, `The MWR is lower`], [`資金加權回報較高`, `The MWR is higher`]], 2,
-      `較多資金賺取了較高的回報，所以資金加權回報較高。`, `More money earned the higher return, so the MWR is higher.`],
+    [`投資者在表現很好的一年之前大幅加碼。金額加權回報和時間加權回報比較會怎樣？`, `An investor adds a large sum just before a very strong year. How does the MWR compare with the TWR?`,
+      [[`兩者一定相等`, `They must be equal`], [`金額加權回報較低`, `The MWR is lower`], [`金額加權回報較高`, `The MWR is higher`]], 2,
+      `較多資金賺取了較高的回報，所以金額加權回報較高。`, `More money earned the higher return, so the MWR is higher.`],
     [`在價格加權指數中，哪一隻股票的權重最大？`, `In a price-weighted index, which stock has the largest weight?`,
       [[`每股價格最高的股票`, `The one with the highest share price`], [`市值最大的股票`, `The one with the largest market value`], [`發行股數最多的股票`, `The one with the most shares in issue`]], 0,
       `價格加權只看每股價格，與公司大小無關。`, `Price weighting looks only at the share price, not company size.`],
@@ -140,7 +140,7 @@ IF.addModule({
       `500 × (1 + 4% + 1.5%) = 527.5；520 只計了價格回報。`, `500 × (1 + 4% + 1.5%) = 527.5; 520 counts only the price return.`]
   ],
   terms: [
-    [`資金加權回報`, `Money-weighted return (MWR)`, `投資者所有現金流的內部回報率。`, `The internal rate of return on all the investor's cash flows.`],
+    [`金額加權回報`, `Money-weighted return (MWR)`, `投資者所有現金流的內部回報率。`, `The internal rate of return on all the investor's cash flows.`],
     [`內部回報率`, `Internal rate of return (IRR)`, `令一連串現金流的淨現值等於零的貼現率。`, `The discount rate that makes the NPV of a series of cash flows zero.`],
     [`時間加權回報`, `Time-weighted return (TWR)`, `把子期間回報幾何連結的回報，不受現金流時機影響。`, `A return that links sub-period returns geometrically, unaffected by the timing of flows.`],
     [`證券市場指數`, `Security market index`, `用一組證券代表一個市場或市場一部分的指標。`, `A measure that uses a group of securities to represent a market or part of one.`],

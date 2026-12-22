@@ -2,7 +2,7 @@
 IF.addModule({
   id: 'qm2',
   intro: [
-    `上一個單元說明了回報的意思，本單元集中計算。內容包括：把幾期回報連起來、用算術、幾何和調和平均數概括一連串回報或價格、把長短不同的回報年化、連續複利回報，以及扣費、稅後、實際和槓桿回報的計算。`,
+    `上一個單元說明了回報的意思，本單元集中計算。內容包括：把幾期回報連起來、用算術、幾何和調和平均數概括一連串回報或價格、把長短不同的回報年化、連續複利回報，以及扣費、稅後、實質和槓桿回報的計算。`,
     `The last module explained what returns mean; this one is about calculating them. It covers linking returns over several periods, summarising a series of returns or prices with arithmetic, geometric and harmonic means, annualising returns of different lengths, continuously compounded returns, and computing net, after-tax, real and leveraged returns.`
   ],
   lessons: [
@@ -81,20 +81,20 @@ IF.addModule({
     },
     {
       id: 'l4',
-      title: [`扣費、稅後、實際和槓桿回報的計算`, `Calculating net, after-tax, real and leveraged returns`],
+      title: [`扣費、稅後、實質和槓桿回報的計算`, `Calculating net, after-tax, real and leveraged returns`],
       blocks: [
-        ['p', `投資者最後得到的回報，要扣除費用、稅項和通脹。把這些因素逐一計算，可以看到一個不錯的總回報，怎樣變成一個平凡的實際回報。`,
+        ['p', `投資者最後得到的回報，要扣除費用、稅項和通脹。把這些因素逐一計算，可以看到一個不錯的總回報，怎樣變成一個平凡的實質回報。`,
               `The return an investor finally keeps is after fees, taxes and inflation. Working through each step shows how a healthy gross return can shrink into a modest real one.`],
         ['ol', [`<b>扣費</b>：淨回報 ≈ 總回報 − 管理費和其他費用（以佔資產的百分比計）。`,
                  `<b>扣稅</b>：股息、利息和已實現的資本增值通常按不同稅率徵稅，各部分分別扣稅後再相加。`,
-                 `<b>扣通脹</b>：實際回報 = (1 + 名義回報) ÷ (1 + 通脹) − 1。`,
+                 `<b>扣通脹</b>：實質回報 = (1 + 名義回報) ÷ (1 + 通脹) − 1。`,
                  `<b>槓桿</b>：R_L = R + (V_B ÷ V_E)(R − r_D)，借款成本要按持有期計算。`],
                [`<b>Fees</b>: net return ≈ gross return − management and other fees, as a percentage of assets.`,
                 `<b>Taxes</b>: dividends, interest and realised capital gains are often taxed at different rates, so tax each part and then add them up.`,
                 `<b>Inflation</b>: real return = (1 + nominal return) ÷ (1 + inflation) − 1.`,
                 `<b>Leverage</b>: R_L = R + (V_B ÷ V_E)(R − r_D), with the borrowing cost for the length of the holding period.`]],
-        ['ex', `例子：由總回報到實際回報`, `Example: from gross to real`,
-              `一隻債券基金一年的總回報是 8%，其中利息收入 5%、價格上升 3%。基金收取 1% 費用，淨回報約 7%；為簡化起見，假設費用全部從利息扣除，即利息淨收入 4%。利息稅率 40%，資本增值稅率 20%（年底賣出）：稅後回報 = 4% × 0.6 + 3% × 0.8 = 4.8%。通脹 2.5%：實際稅後回報 = 1.048 ÷ 1.025 − 1 = 2.24%。`,
+        ['ex', `例子：由總回報到實質回報`, `Example: from gross to real`,
+              `一隻債券基金一年的總回報是 8%，其中利息收入 5%、價格上升 3%。基金收取 1% 費用，淨回報約 7%；為簡化起見，假設費用全部從利息扣除，即利息淨收入 4%。利息稅率 40%，資本增值稅率 20%（年底賣出）：稅後回報 = 4% × 0.6 + 3% × 0.8 = 4.8%。通脹 2.5%：實質稅後回報 = 1.048 ÷ 1.025 − 1 = 2.24%。`,
               `A bond fund's gross return for a year is 8%: 5% interest income and a 3% price gain. The fund charges 1% in fees, so the net return is about 7%; for simplicity assume the fee comes out of the interest, leaving 4% net interest. Interest is taxed at 40% and capital gains at 20% (sold at year-end): after-tax return = 4% × 0.6 + 3% × 0.8 = 4.8%. With 2.5% inflation, the real after-tax return = 1.048 ÷ 1.025 − 1 = 2.24%.`],
         ['p', `以下計算器把同一項投資的回報用不同方式表達。試試把持有日數改短，看看年化回報怎樣放大；或把借款比例提高，看看槓桿怎樣同時放大收益和損失。`,
               `The calculator below states one holding's return in several ways. Try shortening the days held to see annualising magnify the return, or raise the borrowed share to see leverage magnify gains and losses alike.`],
