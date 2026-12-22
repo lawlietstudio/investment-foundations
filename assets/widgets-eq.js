@@ -28,7 +28,7 @@
     const vols = p.vols || [1.8, 2.4, 1.2, 3.0, 1.6];
     el.innerHTML = head(L, p) +
       `<div class="wf">${inp(L, id + '-s', ['已發行股數（百萬）', 'Shares outstanding (millions)'], d(p.so, 500), '10', 'min="0"')}${inp(L, id + '-i', ['內部人士和策略股東持有 %', 'Held by insiders and strategic holders %'], d(p.ins, 30), '1', 'min="0" max="100"')}${inp(L, id + '-g', ['政府持有或禁售中 %', 'Held by governments or locked up %'], d(p.lock, 10), '1', 'min="0" max="100"')}${inp(L, id + '-p', ['想買入的股數（百萬）', 'Position to buy (millions of shares)'], d(p.pos, 4), '0.5', 'min="0"')}${inp(L, id + '-r', ['每日最多佔成交量 %', 'Most of daily volume to trade %'], d(p.part, 20), '1', 'min="1" max="100"')}</div>
-      <div class="tw"><table>${ths(L, [['交易日', 'Trading day'], ...vols.map((_, i) => [`${i + 1}`, `${i + 1}`])])}<tbody><tr><td>${L(['成交量（百萬股）', 'Volume (m shares)'])}</td>${vols.map((v, i) => `<td><input id="${id}-v${i}" type="number" value="${v}" step="0.1" min="0" inputmode="decimal" aria-label="${T(['成交量', 'Volume'])} ${i + 1}"></td>`).join('')}</tr></tbody></table></div>
+      <div class="tw"><table>${ths(L, [['交易日', 'Trading day'], ['成交量（百萬股，可改）', 'Volume (m shares, edit)']])}<tbody>${vols.map((v, i) => `<tr><td>${i + 1}</td><td><input id="${id}-v${i}" type="number" value="${v}" step="0.1" min="0" inputmode="decimal" aria-label="${T(['成交量', 'Volume'])} ${i + 1}"></td></tr>`).join('')}</tbody></table></div>
       <div class="wr" aria-live="polite"></div>
       <p class="note2">${L(['自由流通量 = 已發行股數 − 內部人士、策略股東、政府持有和禁售中的股份。很多指數以自由流通市值加權。', 'Free float = shares outstanding − shares held by insiders, strategic holders and governments or locked up. Many indexes weight constituents by float-adjusted market cap.'])}</p>`;
     function calc() {
@@ -129,7 +129,7 @@
       const v = {}; [...f, ...m].forEach(([k]) => { v[k] = val(el, `${id}-${k}`); });
       const sh = Math.max(1e-9, v.sh), ev = v.ebitda * v.eve, eqv = ev - v.debt + v.cash;
       const rows = [[['市盈率 × 每股盈利', 'P/E × EPS'], v.pe * v.eps], [['市帳率 × 每股帳面值', 'P/B × book value per share'], v.pb * v.bvps], [['市銷率 × 每股收入', 'P/S × sales per share'], v.ps * v.sps], [['市現率 × 每股現金流', 'P/CF × cash flow per share'], v.pcf * v.cfps], [['EV/EBITDA → 每股股權價值', 'EV/EBITDA → equity per share'], eqv / sh]];
-      el.querySelector('[data-o]').innerHTML = hb(L, rows.map(([lab, x]) => [lab, x, 's']), (x) => fmt(x, 2));
+      el.querySelector('[data-o]').innerHTML = hb(L, rows.map(([lab, x]) => [lab, x, '']), (x) => fmt(x, 2));
       const xs = rows.map((r) => r[1]).sort((a, b) => a - b), med = xs[2];
       el.querySelector('.wr').innerHTML =
         fig(L, ['隱含企業價值（百萬）', 'Implied enterprise value (millions)'], fmt(ev, 0)) +
