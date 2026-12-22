@@ -45,7 +45,12 @@ OVERFLOW_JS = """() => {
     const r = el.getBoundingClientRect();
     if (r.width && r.right > W + 1 && !el.closest('.tw')) bad.push(el.tagName + '.' + el.className);
   });
-  return document.documentElement.scrollWidth > W || bad.length ? bad.slice(0, 3).join(', ') || 'page wider than screen' : '';
+  if (!(document.documentElement.scrollWidth > W || bad.length)) return '';
+  if (bad.length) return bad.slice(0, 3).join(', ');
+  // nothing outside a scrolling table sticks out: name the widest element anyway, to help find the cause
+  let wide = null;
+  document.querySelectorAll('body *').forEach((el) => { const r = el.getBoundingClientRect(); if (r.width && (!wide || r.right > wide[1])) wide = [el.tagName + '.' + el.className, Math.round(r.right)]; });
+  return `page wider than screen (scrollWidth ${document.documentElement.scrollWidth}, width ${W}${wide ? `, widest ${wide[0]} to ${wide[1]}` : ''})`;
 }"""
 
 RENDER_JS = """() => {
