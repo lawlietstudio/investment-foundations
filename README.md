@@ -55,7 +55,7 @@ python tests/smoke.py
 | FSA 財務報表分析 Financial Statement Analysis | 12 | 11–14% | 已完成（40 課） |
 | EQ 股票投資 Equities | 12 | 11–14% | 已完成（37 課） |
 | FI 固定收益 Fixed Income | 19 | 11–14% | 已完成（54 課） |
-| DR 衍生工具與風險管理 Derivatives and Risk Management | 10 | 6–9% | 未開始 |
+| DR 衍生工具與風險管理 Derivatives and Risk Management | 10 | 6–9% | 已完成（27 課） |
 | AI 另類投資 Alternative Investments | 7 | 6–9% | 未開始 |
 | PC 投資組合建構 Portfolio Construction | 6 | 8–12% | 未開始 |
 | ET 道德與專業準則 Ethical and Professional Standards | 10 | 10–15% | 未開始 |
@@ -73,6 +73,7 @@ assets/widgets-cf.js  CFA Level I 公司金融的計算器（雙重徵稅、索�
 assets/widgets-fsa.js CFA Level I 財務報表分析的計算器（收入分配、攤薄每股盈利、直接法和間接法現金流、自由現金流、存貨成本方法、折舊、減值、租賃、應付債券、遞延稅項、比率、杜邦分析、預測模型）
 assets/widgets-eq.js  CFA Level I 股票投資的計算器（自由流通量和成交量、回購、總回報、兩階段股息折現、倍數估值、DCF 估值、多因子模型）
 assets/widgets-fi.js  CFA Level I 固定收益的計算器（應計利息、矩陣定價、最差孳息率、複利換算、G 和 I 息差、回購、浮息票據、貨幣市場孳息率、即期／平價／遠期曲線、存續期和凸性、持有期回報、組合存續期、有效存續期、預期損失、信用分層、提早還款、信貸比率）
+assets/widgets-dr.js  CFA Level I 衍生工具的計算器（持有成本和套利、遠期合約價值、FRA、利率掉期、期權價值的影響因素、認沽認購平價）
 assets/exam.js        模擬考：抽題、計時、作答、成績分析和紀錄
 content/courses.js    Investment Foundations：5 個課程、23 個單元的大綱
 content/c1/m1.js …    每個單元一個檔案（講解、測驗、詞彙）
