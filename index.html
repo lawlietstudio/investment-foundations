@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>投資基礎學堂</title>
+<meta name="description" content="非官方雙語（繁體中文／English）互動學習網站，按 CFA Institute Investment Foundations 證書的公開課程大綱編排。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Noto+Sans+TC:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-l="zh">
+<a class="skip" href="#main">跳到內容 · Skip to content</a>
+<header class="top" id="top">
+  <div class="bar">
+    <button type="button" class="menu" id="menuBtn" aria-controls="side" aria-expanded="false"><span class="z">目錄</span><span class="e">Contents</span></button>
+    <a class="brand" href="#/"><span class="z">投資基礎學堂</span><span class="e">Investment Basics</span></a>
+    <span class="unoff"><span class="z">非官方</span><span class="e">Unofficial</span></span>
+    <nav class="links" aria-label="網站 Site">
+      <a href="#/exam"><span class="z">模擬考</span><span class="e">Mock exam</span></a>
+      <a href="#/glossary"><span class="z">詞彙表</span><span class="e">Glossary</span></a>
+      <a href="#/about"><span class="z">關於</span><span class="e">About</span></a>
+    </nav>
+    <div class="lang" role="group" aria-label="語言 Language">
+      <button type="button" data-lang="zh" aria-pressed="true">中</button><button type="button" data-lang="en" aria-pressed="false">EN</button><button type="button" data-lang="both" aria-pressed="false">中英</button>
+    </div>
+  </div>
+</header>
+<div class="layout">
+  <aside class="side" id="side" aria-label="課程目錄 Course contents"></aside>
+  <div class="scrim" id="scrim" hidden></div>
+  <main id="main" tabindex="-1"><p class="muted">載入中… Loading…</p></main>
+</div>
+<script src="content/courses.js"></script>
+<script src="assets/widgets.js"></script>
+<script src="assets/exam.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

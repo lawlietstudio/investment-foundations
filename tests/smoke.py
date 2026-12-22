@@ -1,0 +1,146 @@
+"""Browser smoke test for the whole site.
+
+Serves the repository over HTTP, then checks in Chromium that every page renders without
+script errors, every module quiz can be answered, the glossary is complete, a mock exam can be
+taken and submitted, and no page scrolls sideways on a 390 px phone in any language.
+
+Usage:
+  pip install playwright && python -m playwright install chromium
+  python tests/smoke.py
+Set CHROME_PATH to use an installed Chrome instead of Playwright's Chromium.
+"""
+import functools
+import http.server
+import os
+import socketserver
+import sys
+import threading
+
+from playwright.sync_api import sync_playwright
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+problems, errors = [], []
+
+
+def check(name, ok, detail=""):
+    if not ok:
+        problems.append(f"{name}: {str(detail)[:300]}")
+
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+def serve():
+    handler = functools.partial(Quiet, directory=ROOT)
+    httpd = socketserver.TCPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    return httpd, f"http://127.0.0.1:{httpd.server_address[1]}/"
+
+
+OVERFLOW_JS = """() => {
+  const W = document.documentElement.clientWidth, bad = [];
+  document.querySelectorAll('main *, header *').forEach((el) => {
+    const r = el.getBoundingClientRect();
+    if (r.width && r.right > W + 1 && !el.closest('.tw')) bad.push(el.tagName + '.' + el.className);
+  });
+  return document.documentElement.scrollWidth > W || bad.length ? bad.slice(0, 3).join(', ') || 'page wider than screen' : '';
+}"""
+
+RENDER_JS = """() => {
+  const m = document.querySelector('#main'), h1 = m.querySelector('h1');
+  const empty = [...m.querySelectorAll('.w')].filter((w) => !w.children.length).length;
+  return { h1: h1 ? h1.innerText : '', empty, bad: /Widget error|undefined|NaN|Infinity/.test(m.innerText) };
+}"""
+
+
+def main():
+    httpd, url = serve()
+    with sync_playwright() as p:
+        exe = os.environ.get("CHROME_PATH")
+        browser = p.chromium.launch(executable_path=exe, args=["--no-sandbox"]) if exe else p.chromium.launch()
+
+        def page(width, height=900):
+            pg = browser.new_page(viewport={"width": width, "height": height})
+            pg.route("**/fonts.googleapis.com/**", lambda r: r.abort())
+            pg.route("**/fonts.gstatic.com/**", lambda r: r.abort())
+            pg.on("pageerror", lambda e: errors.append(f"{width}px: {e}"))
+            pg.on("console", lambda m: errors.append(f"{width}px console: {m.text}")
+                  if m.type == "error" and "net::ERR_FAILED" not in m.text else None)
+            pg.goto(url)
+            pg.wait_for_function("document.querySelector('#main h1') !== null")
+            return pg
+
+        def go(pg, route, wait=40):
+            pg.evaluate("(r) => { location.hash = r; }", route)
+            pg.wait_for_timeout(wait)
+
+        pg = page(1280)
+        info = pg.evaluate("""() => ({
+          routes: IF_COURSES.flatMap((c) => ['#/' + c.id].concat(c.modules.filter((m) => m.file).flatMap((m) =>
+            ['#/' + c.id + '/m' + m.n].concat(IF.mods[m.id].lessons.map((l) => '#/' + c.id + '/m' + m.n + '/' + l.id), ['#/' + c.id + '/m' + m.n + '/quiz'])))),
+          quizzes: IF_COURSES.flatMap((c) => c.modules.filter((m) => m.file).map((m) => ['#/' + c.id + '/m' + m.n + '/quiz', IF.mods[m.id].quiz.map((q) => q[3])])),
+          terms: Object.values(IF.mods).reduce((s, m) => s + m.terms.length, 0)
+        })""")
+        routes = ["#/", "#/glossary", "#/about", "#/exam"] + info["routes"]
+
+        # every page renders
+        for r in routes:
+            go(pg, r)
+            res = pg.evaluate(RENDER_JS)
+            check(f"render {r}", res["h1"] and "找不到" not in res["h1"] and not res["empty"] and not res["bad"], res)
+        go(pg, "#/no-such-page")
+        check("unknown page", "找不到" in pg.inner_text("#main h1"))
+
+        # every module quiz
+        for r, answers in info["quizzes"]:
+            go(pg, r)
+            for i, a in enumerate(answers):
+                pg.click(f".opt[data-q='{i}'][data-o='{a}']")
+            n = len(answers)
+            check(f"quiz {r}", f"{n} / {n}" in pg.inner_text("#qs"), pg.inner_text("#qs"))
+
+        # glossary
+        go(pg, "#/glossary")
+        check("glossary count", f"{info['terms']} / {info['terms']}" in pg.inner_text("#gn"), pg.inner_text("#gn"))
+
+        # mock exam: 20 questions, all right
+        go(pg, "#/exam", 80)
+        pg.click("[data-x=size][data-v='20']")
+        pg.click("[data-x=start]")
+        pg.wait_for_selector("#xq .xo")
+        right = pg.evaluate("""() => { const a = JSON.parse(localStorage.getItem('if-exam-cur-v1'));
+          return a.ids.map((id) => { const [mid, t] = id.split('.'); const q = t[0] === 'q' ? IF.mods[mid].quiz[+t.slice(1)] : IF.exam[mid][+t.slice(1)]; return q[3]; }); }""")
+        for k, j in enumerate(right):
+            pg.click(f"#xq .xo[data-j='{j}']")
+            pg.click("[data-x=next]")
+        pg.click("[data-x=submit]")
+        pg.wait_for_function("location.hash.startsWith('#/exam/r/')")
+        pg.wait_for_timeout(80)
+        check("mock exam result", "100%" in pg.inner_text(".xsum") and "20 / 20" in pg.inner_text(".xsum"), pg.inner_text(".xsum"))
+        pg.close()
+
+        # phones: nothing scrolls sideways, in any language
+        mp = page(390, 800)
+        for r in routes:
+            go(mp, r, 30)
+            for lang in ("zh", "both", "en"):
+                mp.click(f".lang button[data-lang='{lang}']")
+                bad = mp.evaluate(OVERFLOW_JS)
+                check(f"390px {r} {lang}", not bad, bad)
+        mp.close()
+        browser.close()
+    httpd.shutdown()
+
+    for e in errors:
+        problems.append("script error: " + e)
+    if problems:
+        print("\n".join("✗ " + p for p in problems[:60]))
+        print(f"\n{len(problems)} problem(s) on {len(routes)} pages")
+        sys.exit(1)
+    print(f"✓ Smoke test passed: {len(routes)} pages, {len(info['quizzes'])} quizzes, {info['terms']} terms, mock exam, 390 px in 3 languages")
+
+
+if __name__ == "__main__":
+    main()

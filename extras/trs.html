@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TRS 由淺入深</title>
+<meta name="claude:search" content="A bilingual Traditional Chinese and English interactive course on total return swaps, from swap basics to booking a trade. Readers switch between Chinese, English or side-by-side text, drag a price slider to watch the cash flows, use a cash-flow calculator with a payoff chart, compare resetting and non-resetting notionals, step through the trade lifecycle, explore a sample trade ticket and take a quiz. Clean white and signal-green study-guide layout; also a TRS primer, equity swap tutorial or derivatives course.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Noto+Sans+TC:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#07130d);--ink:light-dark(#0b0b10,#e4f1e9);--band:light-dark(#00a862,#0c3d27);--bink:light-dark(#0b0b10,#eafaf2);--mist:light-dark(#eafaf2,#0d2118);--card:light-dark(#fff,#0b1912);--line:light-dark(#c9dfd2,#22412f);--mute:light-dark(#46574e,#9fbaab);--pos:light-dark(#00754a,#45d99c);--neg:light-dark(#c3352b,#ff8b7c);--g:#00a862}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 Inter,"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk","Noto Sans TC","PingFang TC",sans-serif;font-weight:500;margin:0 0 .5em}
+h1,h2{line-height:1.05}h2{font-size:clamp(32px,4vw,44px)}h3{font-size:20px;line-height:1.25}
+a{color:inherit}p{margin:0 0 .9em}
+.band{padding-block:clamp(36px,5vw,72px);padding-inline:max(5vw,16px)}.in{max-width:1240px;margin-inline:auto}.alt{background:var(--mist)}
+body[data-l=zh] .e,body[data-l=en] .z{display:none}
+body[data-l=both] span.z+span.e::before{content:" / ";opacity:.55}
+body[data-l=both] :is(h1,h2,h3) .e{display:block;font-size:.6em;margin-top:.3em;opacity:.8}body[data-l=both] :is(h1,h2,h3) span.z+span.e::before{content:none}
+.bi{display:grid;column-gap:32px}body[data-l=both] .bi{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}body[data-l=both] .bi>.e{opacity:.78}
+button,input,select{font:inherit;font-size:16px;color:inherit}button{min-height:44px;padding:8px 16px;border-radius:999px;border:1.5px solid currentColor;background:none;cursor:pointer}
+:focus-visible{outline:3px solid var(--g);outline-offset:2px}.num{font-variant-numeric:tabular-nums}.scroll{overflow-x:auto}.pos{color:var(--pos)}.neg{color:var(--neg)}
+.smp{font-size:13px;color:var(--mute);margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-l="zh">
+
+<style>
+.top{background:var(--bg);border-bottom:1px solid var(--line);padding-inline:max(5vw,16px)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding-block:10px}
+.brand{font:700 19px/1.2 "Space Grotesk","Noto Sans TC",sans-serif;text-decoration:none;margin-right:auto}
+.prog{color:var(--mute);font-size:14px}
+.lang{display:flex;border:1.5px solid var(--ink);border-radius:999px;padding:2px}
+.lang button{border:0;min-width:52px;padding:6px 14px}
+.lang button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.nav{display:flex;gap:2px;padding-bottom:8px;scrollbar-width:thin}
+.nav a{flex:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 12px;border-radius:999px;text-decoration:none;font-size:15px;white-space:nowrap}
+.nav a:hover{background:var(--mist)}
+.nav i{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--g)}.nav a.ok i{background:var(--g)}
+.nav .sep{flex:none;width:1px;background:var(--line);margin:10px 6px}
+@media(min-width:900px){.top{position:sticky;top:0;z-index:9}html{scroll-padding-top:124px}}
+</style>
+<header class="top">
+<div class="in bar">
+<a class="brand" href="#hero"><span class="z">TRS 由淺入深</span><span class="e">TRS from the ground up</span></a>
+<span class="prog"><span class="z">已完成 <b class="pd">0</b> / 8 章</span><span class="e"><b class="pd">0</b> of 8 chapters done</span></span>
+<div class="lang" role="group" aria-label="語言 Language"><button type="button" data-lang="zh" aria-pressed="true">中</button><button type="button" data-lang="en" aria-pressed="false">EN</button><button type="button" data-lang="both" aria-pressed="false">中英</button></div>
+</div>
+<nav class="in nav scroll" aria-label="章節 Chapters">
+<a href="#swap"><i></i><span><span class="z">Swap 是甚麼</span><span class="e">Swap basics</span></span></a>
+<a href="#rates"><i></i><span><span class="z">利率與天數</span><span class="e">Rates and days</span></span></a>
+<span class="sep"></span>
+<a href="#anatomy"><i></i><span><span class="z">TRS 結構</span><span class="e">TRS anatomy</span></span></a>
+<a href="#calc"><i></i><span><span class="z">現金流計算</span><span class="e">Cash flows</span></span></a>
+<span class="sep"></span>
+<a href="#life"><i></i><span><span class="z">生命週期</span><span class="e">Lifecycle</span></span></a>
+<a href="#why"><i></i><span><span class="z">為何用 TRS</span><span class="e">Why TRS</span></span></a>
+<span class="sep"></span>
+<a href="#risk"><i></i><span><span class="z">風險與保證金</span><span class="e">Risk and margin</span></span></a>
+<a href="#ticket"><i></i><span>Trade ticket</span></a>
+<span class="sep"></span>
+<a href="#quiz"><span><span class="z">測驗</span><span class="e">Quiz</span></span></a>
+<a href="#glossary"><span><span class="z">詞彙表</span><span class="e">Glossary</span></span></a>
+<a href="#reading"><span><span class="z">延伸閱讀</span><span class="e">Reading</span></span></a>
+</nav>
+</header>
+
+<style>
+.hero{background:var(--band);color:var(--bink)}
+.hero .in{display:grid;gap:clamp(24px,4vw,56px);align-items:center}
+@media(min-width:900px){.hero .in{grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr)}}
+.hero h1{font-size:clamp(38px,5.6vw,52px)}
+.lead{font-size:18px;max-width:36em}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.cta a{display:inline-block;line-height:1.3;padding:11px 20px;border-radius:999px;border:1.5px solid currentColor;text-decoration:none;font-weight:600}
+.cta a:first-child{background:var(--bink);color:var(--band);border-color:var(--bink)}
+.mech{background:var(--card);color:var(--ink);border-radius:22px;padding:clamp(16px,3vw,30px);box-shadow:0 24px 48px -28px rgb(0 0 0/.55)}
+.flow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.8fr) minmax(0,1fr);align-items:center;gap:6px}
+.node{display:grid;justify-items:center;text-align:center;gap:2px}
+.node svg{width:46px;height:46px}
+.node b{font-size:17px;line-height:1.3}.node small{font-size:13px;color:var(--mute);line-height:1.35}
+.legs{display:grid;gap:22px}
+.leg{text-align:center;font-size:14px;line-height:1.35}
+.leg b{display:block;font:700 19px/1.3 "Space Grotesk",sans-serif}
+.ln{display:block;height:2.5px;background:currentColor;position:relative;margin:8px 10px 0}
+.ln::after{content:"";position:absolute;top:-5px;border-block:6px solid transparent}
+.toR .ln::after{right:-9px;border-left:11px solid currentColor}.toL .ln::after{left:-9px;border-right:11px solid currentColor}
+.leg.tr{color:var(--pos)}.leg.tr.out,.leg.fd{color:var(--neg)}
+.hedge{text-align:right;font-size:13px;color:var(--mute);margin:10px 0 0}
+.sl{margin-top:18px}.sl label{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;font-weight:600;font-size:16px}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--g)}
+.net{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;border-top:1px solid var(--line);margin-top:6px;padding-top:14px}
+.net strong{font:700 clamp(30px,4vw,42px)/1 "Space Grotesk",sans-serif}
+.be{margin:10px 0 6px}
+</style>
+<section class="band hero" id="hero">
+<div class="in">
+<div>
+<h1><span class="z">Total Return Swap<br>由淺入深</span><span class="e">Total return swaps, from the ground up</span></h1>
+<div class="bi lead"><p class="z">寫給開發交易系統的人：由 swap 的基本概念開始，一步步走到現金流計算和交易生命週期，最後逐一看懂 booking 系統上的每個欄位。</p><p class="e">For people who build trading systems: start with what a swap is, work up to cash flows and the trade lifecycle, and finish by reading every field on the booking ticket.</p></div>
+<div class="cta"><a href="#swap"><span class="z">由入門開始</span><span class="e">Start with the basics</span></a><a href="#calc"><span class="z">直接用計算器</span><span class="e">Go to the calculator</span></a></div>
+</div>
+<div class="mech">
+<div class="flow">
+<div class="node"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M16 13V9.5A2.5 2.5 0 0 1 18.5 7h7A2.5 2.5 0 0 1 28 9.5V13" fill="none" stroke="currentColor" stroke-width="3"/><rect x="5" y="13" width="34" height="24" rx="4" fill="currentColor"/><rect x="5" y="22" width="34" height="3" fill="var(--card)"/><rect x="18.5" y="19.5" width="7" height="8" rx="1.5" fill="currentColor" stroke="var(--card)" stroke-width="2"/></svg><b><span class="z">客戶</span><span class="e">Client</span></b><small><span class="z">總回報收取方</span><span class="e">TR receiver</span></small></div>
+<div class="legs">
+<div class="leg tr toL" id="h_trl"><span id="h_trn"><span class="z">總回報</span><span class="e">Total return</span></span><b class="num" id="h_tr">$240,000</b><i class="ln"></i></div>
+<div class="leg fd toR"><span class="z">融資</span><span class="e">Funding</span><b class="num">$46,747</b><i class="ln"></i></div>
+</div>
+<div class="node"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M22 4 4 13h36z" fill="currentColor"/><rect x="6" y="15" width="32" height="3" fill="currentColor"/><rect x="8" y="20" width="4" height="12" fill="currentColor"/><rect x="15.3" y="20" width="4" height="12" fill="currentColor"/><rect x="24.7" y="20" width="4" height="12" fill="currentColor"/><rect x="32" y="20" width="4" height="12" fill="currentColor"/><rect x="4" y="34" width="36" height="5" fill="currentColor"/></svg><b><span class="z">銀行</span><span class="e">Bank</span></b><small><span class="z">總回報支付方</span><span class="e">TR payer</span></small></div>
+</div>
+<p class="hedge"><span class="z">銀行持有 100,000 股作對沖</span><span class="e">The bank holds 100,000 shares as a hedge</span></p>
+<div class="sl"><label for="h_pct"><span><span class="z">期末股價變動</span><span class="e">Price change by period end</span></span><output id="h_pv" class="num" for="h_pct">+4.0% → $52.00</output></label><input type="range" id="h_pct" min="-20" max="20" step="0.5" value="4"></div>
+<div class="net" aria-live="polite"><span><span class="z">本期淨額</span><span class="e">Net this period</span></span><strong class="num pos" id="h_net">+$193,253</strong><span id="h_dir"><span class="z">銀行付給客戶</span><span class="e">bank pays client</span></span></div>
+<p class="be"><span class="z">股價要升超過 0.13%，客戶才開始賺錢。</span><span class="e">The client only comes out ahead if the price rises more than 0.13%.</span></p>
+<p class="smp"><span class="z">示例數字：100,000 股、起始價 $50、CORRA 3.00% + 75 bps、91 天、每股股息 $0.40</span><span class="e">Sample figures: 100,000 shares at $50, CORRA 3.00% + 75 bps, 91 days, $0.40 dividend per share</span></p>
+</div>
+</div>
+</section>
+
+<style>
+.lvl{display:inline-block;font-size:14px;font-weight:600;line-height:1.5;padding:3px 12px;border-radius:999px;background:var(--g);color:#0b0b10;margin:0 0 14px}
+.cols{display:grid;gap:clamp(24px,4vw,56px);align-items:start}
+@media(min-width:900px){.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.txt{font-size:17px}
+.fig{background:var(--mist);border-radius:18px;padding:clamp(16px,2.5vw,26px)}.alt .fig{background:var(--card)}
+.dev{margin-top:28px;border-radius:16px;padding:18px 22px;background:light-dark(#0b0b10,#13291e);color:light-dark(#f2f7f4,#e4f1e9)}
+.dev>b{display:block;margin-bottom:6px;color:#3fd99a}.dev p{margin:0}
+.done{margin-top:24px;font-weight:600}
+.done[aria-pressed=true]{background:var(--g);border-color:var(--g);color:#0b0b10}
+.done .on,.done[aria-pressed=true] .off{display:none}.done[aria-pressed=true] .on{display:inline}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cap{font-size:14px;color:var(--mute);margin:16px 0 0}
+</style>
+<section class="band" id="swap">
+<div class="in">
+<p class="lvl"><span class="z">入門</span><span class="e">Basics</span></p>
+<h2><span class="z">Swap 是甚麼？</span><span class="e">What is a swap?</span></h2>
+<div class="cols">
+<div class="txt">
+<div class="bi"><p class="z">Swap（掉期）是一份合約：雙方約定在一段時間內，按事先定好的規則互相支付現金流。每一方支付的那一串現金流，稱為一個「端」（leg）。</p><p class="e">A swap is a contract in which two parties agree to pay each other cash flows over a period of time, following rules set in advance. Each party's stream of payments is called a leg.</p></div>
+<div class="bi"><p class="z">金額按「名義本金」（notional）計算。在大部分 swap 裏，名義本金只是計算的基數，本身不會易手。</p><p class="e">Payments are calculated on a notional amount. In most swaps the notional is only the base for the calculation; it never changes hands.</p></div>
+<div class="bi"><p class="z">最經典的例子是利率掉期（IRS）：一方付固定利率，另一方付浮動利率。總回報掉期（TRS）用的是同一個框架，只是其中一端換成了某項資產的「總回報」。按旁邊的按鈕比較兩者。</p><p class="e">The classic example is an interest rate swap (IRS): one side pays a fixed rate, the other a floating rate. A total return swap (TRS) uses the same framework, but one leg is replaced by the total return of an asset. Use the buttons alongside to compare them.</p></div>
+</div>
+<div class="fig">
+<div class="seg" role="group" aria-label="比較 Compare"><button type="button" id="sw_irs" aria-pressed="true"><span class="z">利率掉期</span><span class="e">Interest rate swap</span></button><button type="button" id="sw_trs" aria-pressed="false"><span class="z">總回報掉期</span><span class="e">Total return swap</span></button></div>
+<div class="flow">
+<div class="node"><b id="sw_a"><span class="z">甲方</span><span class="e">Party A</span></b></div>
+<div class="legs">
+<div class="leg toR"><span id="sw_t"><span class="z">固定 3.20% × 名義本金</span><span class="e">Fixed 3.20% × notional</span></span><i class="ln"></i></div>
+<div class="leg toL"><span id="sw_u"><span class="z">CORRA × 名義本金</span><span class="e">CORRA × notional</span></span><i class="ln"></i></div>
+</div>
+<div class="node"><b id="sw_b"><span class="z">乙方</span><span class="e">Party B</span></b></div>
+</div>
+<p class="cap"><span class="z">骨架一樣：兩個端、一個名義本金、定期交換。</span><span class="e">Same skeleton: two legs, one notional, regular exchanges.</span></p>
+</div>
+</div>
+<aside class="dev"><b><span class="z">開發者筆記</span><span class="e">Dev note</span></b><div class="bi"><p class="z">在系統裏，一筆 swap 通常建模為「一筆交易 + 多個 leg」，每個 leg 有自己的現金流時間表（schedule）。</p><p class="e">In a booking system a swap is usually modelled as one trade with several legs, each carrying its own cash-flow schedule.</p></div></aside>
+<button type="button" class="done" data-done="swap" aria-pressed="false"><span class="off"><span class="z">完成本章</span><span class="e">Mark chapter as done</span></span><span class="on"><span class="z">已完成本章</span><span class="e">Chapter done</span></span></button>
+</div>
+</section>
+
+<style>
+label{display:grid;gap:4px;font-size:14px;font-weight:600;align-content:start}
+input[type=number],input[type=search],select{width:100%;min-height:44px;padding:8px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg)}
+.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:12px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));margin-top:18px;border-block:1px solid var(--line)}
+.figs>div{padding:14px 0}.figs>div+div{border-left:1px solid var(--line);padding-left:18px}
+@media(max-width:520px){.figs>div+div{border-left:0;padding-left:0;border-top:1px solid var(--line)}}
+.figs .k{display:block;font-size:14px;color:var(--mute)}
+.figs strong{font:700 clamp(24px,3vw,32px)/1.2 "Space Grotesk",sans-serif}
+.res{margin:14px 0 8px}
+</style>
+<section class="band alt" id="rates">
+<div class="in">
+<p class="lvl"><span class="z">入門</span><span class="e">Basics</span></p>
+<h2><span class="z">浮動利率、bps 與計息天數</span><span class="e">Floating rates, bps and day counts</span></h2>
+<div class="cols">
+<div class="txt">
+<div class="bi"><p class="z">TRS 的融資端通常參考一個隔夜基準利率：加元交易用 CORRA（加拿大隔夜回購利率平均值，由加拿大央行管理），美元交易用 SOFR（由紐約聯儲公佈）。</p><p class="e">The funding leg of a TRS usually references an overnight benchmark: CORRA (the Canadian Overnight Repo Rate Average, administered by the Bank of Canada) for CAD trades, and SOFR (published by the New York Fed) for USD trades.</p></div>
+<div class="bi"><p class="z">基準利率之上會加一個利差（spread），以基點（bp）報價：1 bp = 0.01%，100 bps = 1%。利差反映客戶的信用、為資產融資的成本，以及銀行的利潤。</p><p class="e">A spread is added on top, quoted in basis points: 1 bp = 0.01%, and 100 bps = 1%. The spread reflects the client's credit, the cost of financing the asset, and the bank's margin.</p></div>
+<div class="bi"><p class="z">利息 = 名義本金 × 年利率 × 天數 ÷ 年基數。CORRA 的慣例是 ACT/365F，SOFR 是 ACT/360。同一個利率，ACT/360 計出來的利息會多一點。</p><p class="e">Interest = notional × annual rate × days ÷ year basis. CORRA conventionally uses ACT/365F and SOFR uses ACT/360, so for the same rate ACT/360 gives slightly more interest.</p></div>
+<div class="bi"><p class="z">實務上，CORRA 和 SOFR 多數以「後置複利」（compounded in arrears）計算：每天的利率在計息期內逐日複利，期末才知道確實金額。本網站的計算器為了易明，用一個固定年利率代替。</p><p class="e">In practice CORRA and SOFR are usually compounded in arrears: each day's rate compounds through the period, so the exact amount is only known at the end. To keep things clear, the calculators on this site use a single annual rate instead.</p></div>
+</div>
+<div class="fig">
+<div class="grid4">
+<label for="m_n"><span><span class="z">名義本金</span><span class="e">Notional</span></span><input id="m_n" type="number" value="10000000" step="100000" min="0" inputmode="decimal"></label>
+<label for="m_r"><span><span class="z">基準利率 %</span><span class="e">Benchmark %</span></span><input id="m_r" type="number" value="3.00" step="0.05" inputmode="decimal"></label>
+<label for="m_s"><span><span class="z">利差 bps</span><span class="e">Spread bps</span></span><input id="m_s" type="number" value="75" step="5" inputmode="decimal"></label>
+<label for="m_d"><span><span class="z">天數</span><span class="e">Days</span></span><input id="m_d" type="number" value="91" step="1" min="0" inputmode="numeric"></label>
+</div>
+<div class="figs num" aria-live="polite">
+<div><span class="k">ACT/365F <span class="z">CORRA 慣例</span><span class="e">CORRA convention</span></span><strong id="m_365">$93,493.15</strong></div>
+<div><span class="k">ACT/360 <span class="z">SOFR 慣例</span><span class="e">SOFR convention</span></span><strong id="m_360">$94,791.67</strong></div>
+</div>
+<p class="res" id="m_diff"><span class="z">ACT/360 比 ACT/365F 多 $1,298.52；總利率 3.75%（3.00% + 75 bps）。</span><span class="e">ACT/360 gives $1,298.52 more than ACT/365F; all-in rate 3.75% (3.00% + 75 bps).</span></p>
+<p class="smp"><span class="z">示例數字，可自行修改</span><span class="e">Sample figures, edit freely</span></p>
+</div>
+</div>
+<aside class="dev"><b><span class="z">開發者筆記</span><span class="e">Dev note</span></b><div class="bi"><p class="z">計息天數慣例和假期日曆，是現金流對不上的常見原因。一個欄位設錯，之後每一期的金額都會錯。</p><p class="e">Day count conventions and holiday calendars are classic causes of cash-flow breaks. Set one field wrong and every period after it is off.</p></div></aside>
+<button type="button" class="done" data-done="rates" aria-pressed="false"><span class="off"><span class="z">完成本章</span><span class="e">Mark chapter as done</span></span><span class="on"><span class="z">已完成本章</span><span class="e">Chapter done</span></span></button>
+</div>
+</section>
+
+<style>
+.vs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:8px 32px}
+.vs h3{font-size:22px;padding-bottom:8px;border-bottom:2.5px solid var(--ink)}
+.vs dl{margin:0}.vs dt{font-size:14px;color:var(--mute);margin-top:10px}.vs dd{margin:0;padding-bottom:10px;border-bottom:1px solid var(--line)}
+</style>
+<section class="band" id="anatomy">
+<div class="in">
+<p class="lvl"><span class="z">核心</span><span class="e">Core</span></p>
+<h2><span class="z">TRS 的結構</span><span class="e">Anatomy of a TRS</span></h2>
+<div class="cols">
+<div class="txt">
+<div class="bi"><p class="z">TRS 有兩方：總回報收取方（receiver）和總回報支付方（payer）。兩者各自收甚麼、付甚麼，見旁邊的對照。</p><p class="e">A TRS has two sides: the total return receiver and the total return payer. What each side receives and pays is set out alongside.</p></div>
+<div class="bi"><p class="z">總回報 = 價格變動 + 期內收益（股票的股息、債券的票息）。價格下跌時總回報是負數，收取方反而要付錢給支付方。</p><p class="e">Total return = price change + income over the period (dividends on a stock, coupons on a bond). If the price falls, the total return is negative and the receiver pays the payer instead.</p></div>
+<div class="bi"><p class="z">參考資產可以是單一股票、一籃子股票、指數、債券或貸款。這個網站以單一股票為例。</p><p class="e">The reference asset can be a single stock, a basket, an index, a bond or a loan. This site uses a single stock throughout.</p></div>
+<div class="bi"><p class="z">經濟效果上，收取方等同「借錢買入資產」：賺取全部回報，同時支付利息，但毋須真正持有資產。支付方（通常是銀行）多數會在市場買入相同數量的股票作對沖，所以對股價升跌大致中性，主要賺取利差。</p><p class="e">Economically, the receiver is as if it had borrowed money to buy the asset: it earns the full return and pays interest, without owning the asset. The payer, usually a bank, typically buys the same number of shares as a hedge, so it is broadly neutral to price moves and earns the spread.</p></div>
+</div>
+<div class="vs">
+<div><h3><span class="z">收取方</span><span class="e">Receiver</span></h3><dl>
+<dt><span class="z">收取</span><span class="e">Receives</span></dt><dd><span class="z">總回報（價格變動 + 股息）</span><span class="e">Total return (price change + dividends)</span></dd>
+<dt><span class="z">支付</span><span class="e">Pays</span></dt><dd><span class="z">融資端（基準利率 + 利差）</span><span class="e">Funding (benchmark + spread)</span></dd>
+<dt><span class="z">經濟持倉</span><span class="e">Economic position</span></dt><dd><span class="z">好倉（long）</span><span class="e">Long</span></dd>
+<dt><span class="z">典型角色</span><span class="e">Typical player</span></dt><dd><span class="z">對沖基金、資產管理公司</span><span class="e">Hedge funds, asset managers</span></dd>
+</dl></div>
+<div><h3><span class="z">支付方</span><span class="e">Payer</span></h3><dl>
+<dt><span class="z">收取</span><span class="e">Receives</span></dt><dd><span class="z">融資端</span><span class="e">Funding</span></dd>
+<dt><span class="z">支付</span><span class="e">Pays</span></dt><dd><span class="z">總回報</span><span class="e">Total return</span></dd>
+<dt><span class="z">經濟持倉</span><span class="e">Economic position</span></dt><dd><span class="z">淡倉（short）</span><span class="e">Short</span></dd>
+<dt><span class="z">典型角色</span><span class="e">Typical player</span></dt><dd><span class="z">銀行的股票融資或 delta-one 交易台</span><span class="e">A bank's equity finance or delta-one desk</span></dd>
+</dl></div>
+</div>
+</div>
+<aside class="dev"><b><span class="z">開發者筆記</span><span class="e">Dev note</span></b><div class="bi"><p class="z">「方向」欄位一定要寫明是誰的角度：「銀行支付總回報」和「客戶收取總回報」是同一筆交易。角度一混淆，正負號就會反轉。</p><p class="e">Make the direction field explicit about whose point of view it uses: "bank pays total return" and "client receives total return" are the same trade. Mix the two up and the signs flip.</p></div></aside>
+<button type="button" class="done" data-done="anatomy" aria-pressed="false"><span class="off"><span class="z">完成本章</span><span class="e">Mark chapter as done</span></span><span class="on"><span class="z">已完成本章</span><span class="e">Chapter done</span></span></button>
+</div>
+</section>
+
+<style>
+.calc{display:grid;gap:clamp(24px,4vw,48px);align-items:start;margin-top:8px}
+@media(min-width:900px){.calc{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}}
+.ins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.ins .w{grid-column:1/-1}
+.head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}
+.head strong{font:700 clamp(32px,4.5vw,46px)/1.05 "Space Grotesk",sans-serif}
+.fx{margin:16px 0;border-top:1px solid var(--line)}
+.fl{display:grid;grid-template-columns:minmax(0,8.5em) minmax(0,1fr) auto;gap:2px 12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.fl .fr{text-align:right;font-weight:600;white-space:nowrap}
+@media(max-width:560px){.fl{grid-template-columns:minmax(0,1fr) auto}.fl .fx2{grid-column:1/-1;order:3;color:var(--mute)}}
+#c_ch{display:block;width:100%;height:250px;overflow:visible}
+#c_ch text{font-size:13px;fill:var(--mute)}
+.rs{margin-top:clamp(40px,6vw,72px);padding-top:clamp(24px,4vw,40px);border-top:2.5px solid var(--ink)}
+.tw{display:grid;gap:24px;margin-top:28px}@media(min-width:900px){.tw{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:15px}
+caption{text-align:left;font-weight:600;padding-bottom:8px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right}
+th{font-size:13px;color:var(--mute);font-weight:600;vertical-align:bottom}td{white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+.cmp{margin-top:28px;display:grid;gap:20px 40px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.cmp h4{margin:0 0 8px;font-size:16px}.cmp .tt{grid-column:1/-1;margin:0}
+.row{display:grid;grid-template-columns:minmax(0,7em) minmax(0,1fr) auto;align-items:center;gap:10px;margin:6px 0;font-size:15px}
+.br{height:14px;background:var(--line);border-radius:7px;overflow:hidden}.br i{display:block;height:100%;background:var(--ink);border-radius:7px}
+.row b{font-variant-numeric:tabular-nums;min-width:5.5em;text-align:right}
+</style>
+<section class="band alt" id="calc">
+<div class="in">
+<p class="lvl"><span class="z">核心</span><span class="e">Core</span></p>
+<h2><span class="z">現金流計算器</span><span class="e">Cash-flow calculator</span></h2>
+<div class="bi txt"><p class="z">以單一股票 TRS 為例，計算一個計息期的現金流。改動任何數字，結果和圖表會即時更新。</p><p class="e">Work out one period's cash flows on a single-stock TRS. Change any input and the results and chart update instantly.</p></div>
+<div class="calc">
+<div class="fig">
+<div class="seg" role="group" aria-label="角度 View"><button type="button" id="v_rec" aria-pressed="true"><span class="z">客戶（收取方）</span><span class="e">Client (receiver)</span></button><button type="button" id="v_pay" aria-pressed="false"><span class="z">銀行（支付方）</span><span class="e">Bank (payer)</span></button></div>
+<div class="ins">
+<label for="c_q"><span><span class="z">股數</span><span class="e">Shares</span></span><input id="c_q" type="number" value="100000" step="1000" min="0" inputmode="decimal"></label>
+<label for="c_p0"><span><span class="z">起始價</span><span class="e">Initial price</span></span><input id="c_p0" type="number" value="50.00" step="0.01" min="0" inputmode="decimal"></label>
+<label for="c_p1"><span><span class="z">期末價</span><span class="e">Final price</span></span><input id="c_p1" type="number" value="52.00" step="0.01" min="0" inputmode="decimal"></label>
+<label for="c_div"><span><span class="z">每股股息</span><span class="e">Dividend per share</span></span><input id="c_div" type="number" value="0.40" step="0.01" min="0" inputmode="decimal"></label>
+<label class="w" for="c_p1r"><span><span class="z">拖動調整期末價</span><span class="e">Drag to set the final price</span></span><input id="c_p1r" type="range" min="30" max="70" step="0.01" value="52"></label>
+<label for="c_dp"><span><span class="z">股息比例 %</span><span class="e">Dividend % paid</span></span><input id="c_dp" type="number" value="100" step="1" min="0" max="100" inputmode="decimal"></label>
+<label for="c_r"><span><span class="z">基準利率 %</span><span class="e">Benchmark %</span></span><input id="c_r" type="number" value="3.00" step="0.05" inputmode="decimal"></label>
+<label for="c_s"><span><span class="z">利差 bps</span><span class="e">Spread bps</span></span><input id="c_s" type="number" value="75" step="5" inputmode="decimal"></label>
+<label for="c_d"><span><span class="z">天數</span><span class="e">Days</span></span><input id="c_d" type="number" value="91" step="1" min="0" inputmode="numeric"></label>
+<label class="w" for="c_dc"><span><span class="z">計息天數慣例</span><span class="e">Day count</span></span><select id="c_dc"><option value="365">ACT/365F · CAD · CORRA</option><option value="360">ACT/360 · USD · SOFR</option></select></label>
+</div>
+<p class="smp" style="margin-top:12px"><span class="z">示例數字，可自行修改</span><span class="e">Sample figures, edit freely</span></p>
+</div>
+<div>
+<div class="head" aria-live="polite"><span><span class="z">本期淨額</span><span class="e">Net this period</span>（<span id="c_vl"><span class="z">客戶角度</span><span class="e">client view</span></span>）</span><strong class="num pos" id="c_net">+$193,253.42</strong><span id="c_dir"><span class="z">銀行付給客戶 $193,253.42</span><span class="e">bank pays client $193,253.42</span></span></div>
+<div class="fx num" id="c_fx"></div>
+<svg id="c_ch" role="img" aria-label="淨額與期末股價 Net cash flow against final price"></svg>
+<p id="c_be" class="res"><span class="z">收支平衡價：$50.07（+0.13%）</span><span class="e">Breakeven price: $50.07 (+0.13%)</span></p>
+<p class="smp" id="c_pn" hidden><span class="z">銀行角度未計對沖：銀行持有的股票會抵銷價格回報和股息，剩下的主要是利差收入。</span><span class="e">The bank view leaves out the hedge: the shares the bank holds offset the price return and dividends, leaving mainly the spread.</span></p>
+</div>
+</div>
+
+<div class="rs">
+<h3><span class="z">進階：重設 vs 不重設名義本金</span><span class="e">Advanced: resetting vs non-resetting notional</span></h3>
+<div class="cols">
+<div class="txt">
+<div class="bi"><p class="z">不少股票 TRS 會定期重設（reset）：每期結算一次價格變動，名義本金重設為「股數 × 最新價格」，下一期按新的名義本金計融資。</p><p class="e">Many equity TRS reset periodically: the price change is settled every period and the notional resets to shares × the latest price, so the next period's funding is charged on the new notional.</p></div>
+<div class="bi"><p class="z">不重設的話，價格變動到期才一次過結算，融資則一直按起始名義本金計。兩者的價格回報總和相同，分別在於何時結算、融資多少，以及期間累積了多少未結算盈虧——後者正是對手方風險的來源。</p><p class="e">Without resets, the price change is settled once at maturity and funding stays on the initial notional. Total price return is the same either way; what differs is when it is settled, how much funding is paid, and how much unsettled P&amp;L builds up in between, which is exactly where counterparty risk comes from.</p></div>
+</div>
+<div class="fig">
+<div class="grid4">
+<label for="r_1"><span><span class="z">第 1 期末價</span><span class="e">Period 1 end</span></span><input id="r_1" type="number" value="52" step="0.5" min="0" inputmode="decimal"></label>
+<label for="r_2"><span><span class="z">第 2 期末價</span><span class="e">Period 2 end</span></span><input id="r_2" type="number" value="55" step="0.5" min="0" inputmode="decimal"></label>
+<label for="r_3"><span><span class="z">第 3 期末價</span><span class="e">Period 3 end</span></span><input id="r_3" type="number" value="51" step="0.5" min="0" inputmode="decimal"></label>
+<label for="r_4"><span><span class="z">第 4 期末價</span><span class="e">Period 4 end</span></span><input id="r_4" type="number" value="56" step="0.5" min="0" inputmode="decimal"></label>
+</div>
+<p class="smp" style="margin-top:12px"><span class="z">沿用上面的股數、起始價、利率、利差、天數和天數慣例；不計股息，金額四捨五入至元。</span><span class="e">Uses the shares, initial price, rate, spread, days and day count above; dividends excluded, amounts rounded to the dollar.</span></p>
+</div>
+</div>
+<div class="tw"><div class="scroll" id="r_a"></div><div class="scroll" id="r_b"></div></div>
+<div class="cmp" id="r_c"></div>
+</div>
+<aside class="dev"><b><span class="z">開發者筆記</span><span class="e">Dev note</span></b><div class="bi"><p class="z">上面每一行，在真實系統裏都對應一個要測試的函數：股數 × 價差、股息、利息累計、天數慣例、正負號。可以用這裏的數字做 sanity check。</p><p class="e">Every line above maps to a function you would test in a real system: quantity × price change, dividends, interest accrual, day count, sign. Use these numbers for a quick sanity check.</p></div></aside>
+<button type="button" class="done" data-done="calc" aria-pressed="false"><span class="off"><span class="z">完成本章</span><span class="e">Mark chapter as done</span></span><span class="on"><span class="z">已完成本章</span><span class="e">Chapter done</span></span></button>
+</div>
+</section>
+
+<style>
+.life{list-style:none;padding:0;margin:20px 0 0}
+.life li{display:grid;grid-template-columns:minmax(0,8em) minmax(0,1fr);gap:8px 24px;padding:18px 0;border-top:1px solid var(--line)}
+.when{justify-self:start;align-self:start;font-size:14px;font-weight:600;padding:3px 12px;border-radius:999px;background:var(--mist)}
+.life h3{margin-bottom:6px}.life .bi p{margin:0 0 6px}
+@media(max-width:600px){.life li{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="life">
+<div class="in">
+<p class="lvl"><span class="z">實務</span><span class="e">In practice</span></p>
+<h2><span class="z">交易生命週期</span><span class="e">The trade lifecycle</span></h2>
+<div class="bi txt"><p class="z">一筆 TRS 由成交到到期，會經歷一連串事件。每一步都列出實際發生甚麼，以及 booking 系統要做甚麼。</p><p class="e">From execution to maturity a TRS goes through a series of events. Each step shows what happens and what the booking system has to do.</p></div>
+<ol class="life" id="life_l"></ol>
+<aside class="dev"><b><span class="z">開發者筆記</span><span class="e">Dev note</span></b><div class="bi"><p class="z">生命週期事件最好用事件驅動（event-driven）的方式處理：每個事件產生交易的新版本，並保留完整審計紀錄，日後回溯修正時才重算得到。</p><p class="e">Lifecycle events are best handled event-driven: each event creates a new version of the trade with a full audit trail, which is what makes backdated corrections recomputable.</p></div></aside>
+<button type="button" class="done" data-done="life" aria-pressed="false"><span class="off"><span class="z">完成本章</span><span class="e">Mark chapter as done</span></span><span class="on"><span class="z">已完成本章</span><span class="e">Chapter done</span></span></button>
+</div>
+</section>
+
+<style>
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px 40px;margin-top:8px}
+.two h3{font-size:22px;padding-bottom:8px;border-bottom:2.5px solid var(--ink)}
+.pts{list-style:none;padding:0;margin:0}
+.pts li{padding:12px 0;border-bottom:1px solid var(--line)}
+.pts li>b{display:block;margin-bottom:2px}.pts .bi p{margin:0}
+.note{margin-top:18px;padding:16px 18px;border-radius:14px;background:var(--card)}.note .bi p{margin:0}
+</style>
+<section class="band alt" id="why">
+<div class="in">
+<p class="lvl"><span class="z">實務</span><span class="e">In practice</span></p>
+<h2><span class="z">為甚麼要用 TRS？</span><span class="e">Why use a TRS?</span></h2>
+<div class="two">
+<div><h3><span class="z">客戶（收取方）</span><span class="e">The client (receiver)</span></h3>
+<ul class="pts">
+<li><b><span class="z">槓桿</span><span class="e">Leverage</span></b><div class="bi"><p class="z">毋須全額出資，只要存入保證金，就能取得資產的全部經濟回報。</p><p class="e">Full economic exposure for the cost of the margin, not the whole asset.</p></div></li>
+<li><b><span class="z">融資</span><span class="e">Financing</span></b><div class="bi"><p class="z">等同借用銀行的資產負債表持倉，成本就是融資端。</p><p class="e">In effect the position sits on the bank's balance sheet, at the cost of the funding leg.</p></div></li>
+<li><b><span class="z">方便</span><span class="e">Convenience</span></b><div class="bi"><p class="z">毋須處理託管和交收，部分市場也毋須自行開戶。</p><p class="e">No custody or settlement to run, and no need to set up access to some markets.</p></div></li>
+<li><b><span class="z">做淡</span><span class="e">Going short</span></b><div class="bi"><p class="z">做總回報支付方，就能取得淡倉效果。</p><p class="e">Acting as the total return payer gives the client short exposure.</p></div></li>
+</ul></div>
+<div><h3><span class="z">銀行（支付方）</span><span class="e">The bank (payer)</span></h3>
+<ul class="pts">
+<li><b><span class="z">賺取利差</span><span class="e">Earning the spread</span></b><div class="bi"><p class="z">以實股對沖後，市場風險大致中性，收入主要來自融資利差。</p><p class="e">Once hedged with shares, market risk is broadly neutral and income comes mainly from the funding spread.</p></div></li>
+<li><b><span class="z">客戶業務</span><span class="e">Client franchise</span></b><div class="bi"><p class="z">TRS 是主經紀和股票融資業務的核心產品，亦會帶動其他交易。</p><p class="e">TRS is a core product of prime brokerage and equity finance, and it brings in other business.</p></div></li>
+</ul>
+<div class="note"><b><span class="z">值得留意</span><span class="e">Worth knowing</span></b><div class="bi"><p class="z">同樣的經濟效果，用 TRS 而不是直接買股，會改變誰在法律上持有股份、誰有投票權，以及持股披露怎樣計算——這也是監管機構特別留意的地方。</p><p class="e">Getting the same economics through a TRS instead of buying the shares changes who legally owns them, who votes, and how ownership disclosure is counted, which is why regulators watch these trades closely.</p></div></div>
+</div>
+</div>
+<aside class="dev"><b><span class="z">開發者筆記</span><span class="e">Dev note</span></b><div class="bi"><p class="z">客戶類型（對沖基金、資產管理、企業）往往決定預設的保證金、利差和報表要求，資料模型要分得清楚。</p><p class="e">Client type (hedge fund, asset manager, corporate) often drives default margin, spread and reporting rules, so the data model needs to tell them apart.</p></div></aside>
+<button type="button" class="done" data-done="why" aria-pressed="false"><span class="off"><span class="z">完成本章</span><span class="e">Mark chapter as done</span></span><span class="on"><span class="z">已完成本章</span><span class="e">Chapter done</span></span></button>
+</div>
+</section>
+
+<style>
+.mg{margin:4px 0 16px}.mg dt{font-weight:600;margin-top:10px}.mg dd{margin:2px 0 0}.mg dd p{margin:0}
+.kf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:4px 16px;margin:8px 0 16px;border-block:1px solid var(--line)}
+.kf>div{padding:12px 0}
+.kf strong{display:block;font:700 clamp(28px,3.6vw,40px)/1.1 "Space Grotesk","Noto Sans TC",sans-serif;color:var(--neg)}
+.kf small{font-size:14px;color:var(--mute)}
+body[data-l=both] .kf strong .e{display:block;font-size:.5em}body[data-l=both] .kf strong span.z+span.e::before{content:none}
+</style>
+<section class="band" id="risk">
+<div class="in">
+<p class="lvl"><span class="z">深入</span><span class="e">Advanced</span></p>
+<h2><span class="z">風險、ISDA 與保證金</span><span class="e">Risk, ISDA and collateral</span></h2>
+<div class="cols">
+<div class="txt">
+<div class="bi"><p class="z">對沖之後，銀行最大的風險已經不是股價，而是對手方風險：股價大跌而客戶付不出錢時，銀行手上的對沖股票已經蝕錢，TRS 的應收款卻收不回來。</p><p class="e">Once hedged, the bank's biggest risk is no longer the share price but the counterparty: if the stock collapses and the client cannot pay, the bank is left with a losing hedge and a receivable it cannot collect.</p></div>
+<div class="bi"><p class="z">所以 TRS 都在 ISDA 主協議下進行，並附有信用支持附件（CSA）規管抵押品：</p><p class="e">That is why TRS are traded under an ISDA Master Agreement, with a Credit Support Annex (CSA) governing collateral:</p></div>
+<dl class="mg">
+<dt><span class="z">初始保證金（Initial Margin / Independent Amount）</span><span class="e">Initial margin (Independent Amount)</span></dt><dd><div class="bi"><p class="z">開倉時預先存入，通常是名義本金的一個百分比，用來應付股價突然跳空。</p><p class="e">Posted up front, usually a percentage of the notional, to cover sudden price gaps.</p></div></dd>
+<dt><span class="z">變動保證金（Variation Margin）</span><span class="e">Variation margin</span></dt><dd><div class="bi"><p class="z">按每日市值變化互相交收，令雙方未結算的盈虧保持在低水平。</p><p class="e">Exchanged as the mark-to-market moves each day, keeping unsettled P&amp;L small on both sides.</p></div></dd>
+</dl>
+<div class="bi"><p class="z">其他要留意的風險：集中風險（單一股票佔比過大）、流動性風險（對沖股票難以沽出）、股息與稅務風險、公司行動處理，以及營運風險——包括 booking 錯誤。</p><p class="e">Other risks to watch: concentration (too much in one name), liquidity (the hedge is hard to sell), dividend and tax risk, corporate-action handling, and operational risk, booking errors included.</p></div>
+</div>
+<div class="fig">
+<h3><span class="z">案例：Archegos（2021）</span><span class="e">Case study: Archegos (2021)</span></h3>
+<div class="kf">
+<div><strong><span class="z">超過 100 億美元</span><span class="e">Over US$10bn</span></strong><small><span class="z">各銀行合共損失</span><span class="e">Combined bank losses</span></small></div>
+<div><strong><span class="z">約 55 億美元</span><span class="e">About US$5.5bn</span></strong><small><span class="z">瑞信一家的損失</span><span class="e">Credit Suisse alone</span></small></div>
+</div>
+<div class="bi"><p class="z">家族辦公室 Archegos Capital 透過多家銀行的 TRS，在少數幾隻股票上建立了極高槓桿的持倉。由於持倉以 swap 形式分散在不同銀行，沒有一家銀行看到全貌。股價急跌後 Archegos 無力補倉，銀行爭相沽出對沖股票，損失慘重。</p><p class="e">The family office Archegos Capital built highly leveraged positions in a handful of stocks through TRS with several banks. Because the exposure was spread across banks as swaps, no single bank saw the whole picture. When the stocks fell, Archegos could not meet its margin calls and the banks rushed to sell their hedges, taking heavy losses.</p></div>
+<div class="bi"><p class="z"><b>教訓：</b>集中度、透明度和保證金水平同樣重要；能否準確匯總同一客戶的全部持倉，是風險管理的基礎。</p><p class="e"><b>Lesson:</b> concentration, transparency and margin levels all matter, and correctly aggregating a client's full exposure is the foundation of risk management.</p></div>
+</div>
+</div>
+<aside class="dev"><b><span class="z">開發者筆記</span><span class="e">Dev note</span></b><div class="bi"><p class="z">保證金計算、持倉匯總、價格和公司行動資料，全都取決於系統資料是否準確。風險管理很大程度上是資料品質問題。</p><p class="e">Margin calls, exposure aggregation, prices and corporate-action data all depend on accurate system data. Much of risk management is a data-quality problem.</p></div></aside>
+<button type="button" class="done" data-done="risk" aria-pressed="false"><span class="off"><span class="z">完成本章</span><span class="e">Mark chapter as done</span></span><span class="on"><span class="z">已完成本章</span><span class="e">Chapter done</span></span></button>
+</div>
+</section>
+
+<style>
+.tkw{display:grid;gap:24px;align-items:start;margin-top:16px}
+@media(min-width:900px){.tkw{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)}.tkd{position:sticky;top:140px}}
+.tk{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));border:2px solid var(--ink);border-radius:14px;overflow:hidden;background:var(--card)}
+.tf{display:grid;align-content:start;gap:2px;text-align:left;border:0;border-radius:0;box-shadow:inset -1px -1px 0 var(--line);padding:10px 14px;min-height:66px}
+.tf .tl{font-size:13px;color:var(--mute)}.tf .tv{font-weight:600;overflow-wrap:anywhere}
+.tf:hover{background:var(--mist)}
+.tf[aria-pressed=true]{background:var(--g);color:#0b0b10}.tf[aria-pressed=true] .tl{color:#0b0b10}
+.tkd{background:var(--card);border-radius:16px;padding:20px 22px}
+.tkd .kk{font-size:13px;font-weight:600;color:var(--mute);margin:14px 0 4px}
+.tkd .tv2{font:700 22px/1.3 "Space Grotesk",sans-serif;margin:0;overflow-wrap:anywhere}
+.tkd .bi p{margin:0}
+</style>
+<section class="band alt" id="ticket">
+<div class="in">
+<p class="lvl"><span class="z">深入</span><span class="e">Advanced</span></p>
+<h2><span class="z">開發者視角：逐欄看 trade ticket</span><span class="e">Developer's view: the trade ticket, field by field</span></h2>
+<div class="bi txt"><p class="z">下面是一張簡化的股票 TRS trade ticket。點選任何欄位，看它的意思和常見 bug。</p><p class="e">Below is a simplified equity TRS trade ticket. Select any field to see what it means and the bugs it tends to cause.</p></div>
+<p class="smp"><span class="z">示例交易：對手方和股票代碼均為虛構。</span><span class="e">Sample trade: the counterparty and ticker are made up.</span></p>
+<div class="tkw">
+<div class="tk" id="tk" role="group" aria-label="Trade ticket"></div>
+<div class="tkd" id="tkd" aria-live="polite"></div>
+</div>
+<aside class="dev"><b><span class="z">開發者筆記</span><span class="e">Dev note</span></b><div class="bi"><p class="z">把這些常見 bug 寫成 validation rule 和 unit test，比事後追查對不上的數容易得多。</p><p class="e">Turn these common bugs into validation rules and unit tests; it is far cheaper than chasing breaks afterwards.</p></div></aside>
+<button type="button" class="done" data-done="ticket" aria-pressed="false"><span class="off"><span class="z">完成本章</span><span class="e">Mark chapter as done</span></span><span class="on"><span class="z">已完成本章</span><span class="e">Chapter done</span></span></button>
+</div>
+</section>
+
+<style>
+.qz{display:grid;gap:8px;padding-left:1.4em;margin:16px 0 0}
+.qz li{padding-top:14px}.qz h3{font-size:19px}
+.opts{display:grid;gap:8px}
+.opt{text-align:left;border-radius:12px;border:1.5px solid var(--line);background:var(--card);padding:10px 16px}
+.opt:not([aria-disabled=true]):hover{border-color:var(--ink)}.opt[aria-disabled=true]{cursor:default}
+.opt.ok{border-color:var(--pos);background:color-mix(in srgb,var(--pos) 14%,var(--card))}
+.opt.no{border-color:var(--neg);background:color-mix(in srgb,var(--neg) 12%,var(--card))}
+.fb{margin-top:10px}.fb>b{display:block}.fb .bi p{margin:0}
+.qs{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin-top:24px;font:700 20px "Space Grotesk","Noto Sans TC",sans-serif}
+.qs button{font-size:16px}
+</style>
+<section class="band" id="quiz">
+<div class="in">
+<h2><span class="z">小測驗</span><span class="e">Quick quiz</span></h2>
+<div class="bi txt"><p class="z">十條題目，選了答案會即時看到解釋。</p><p class="e">Ten questions; each answer shows its explanation straight away.</p></div>
+<ol class="qz" id="qz"></ol>
+<div class="qs"><span id="qs"></span><button type="button" id="qz_reset"><span class="z">重新再做</span><span class="e">Start over</span></button></div>
+</div>
+</section>
+
+<style>
+.gs{display:flex;flex-wrap:wrap;align-items:end;gap:8px 16px;max-width:720px}
+.gs label{flex:1 1 300px}
+.gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:0 32px;margin:16px 0 0}
+.gi{padding:12px 0;border-bottom:1px solid var(--line)}
+.gi dt b{font-size:17px}.gi .en2{color:var(--mute);margin-left:8px}
+.gi dd{margin:4px 0 0}.gi dd p{margin:0}
+</style>
+<section class="band alt" id="glossary">
+<div class="in">
+<h2><span class="z">詞彙表</span><span class="e">Glossary</span></h2>
+<div class="gs"><label for="g_q"><span><span class="z">搜尋詞彙（中文或英文）</span><span class="e">Search terms in Chinese or English</span></span><input id="g_q" type="search" autocomplete="off" placeholder="例如 notional、保證金"></label><span id="g_n" class="smp" aria-live="polite"></span></div>
+<dl class="gl" id="gl"></dl>
+</div>
+</section>
+
+<style>
+.rd{list-style:none;padding:0;margin:16px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:0 40px}
+.rd li{padding:16px 0;border-top:1px solid var(--line)}
+.rd .lv{font-size:14px;font-weight:600;color:var(--pos)}
+.rd h3{margin:4px 0 6px}.rd .bi p{margin:0}
+</style>
+<section class="band" id="reading">
+<div class="in">
+<h2><span class="z">延伸閱讀：由淺入深</span><span class="e">Further reading, from easy to deep</span></h2>
+<ol class="rd">
+<li><span class="lv"><span class="z">入門</span><span class="e">Basics</span></span><h3><a href="https://www.cfainstitute.org/programs/investment-foundations-certificate">CFA Institute Investment Foundations Certificate</a></h3><div class="bi"><p class="z">當中 Investment Instruments 一部分涵蓋股票、債券和衍生工具的基礎，適合先打底。</p><p class="e">Its Investment Instruments course covers the basics of stocks, bonds and derivatives, a good foundation.</p></div></li>
+<li><span class="lv"><span class="z">核心</span><span class="e">Core</span></span><h3>John C. Hull, <i>Options, Futures, and Other Derivatives</i></h3><div class="bi"><p class="z">先讀 Swaps 一章，再讀 Credit Derivatives 一章中講 total return swap 的一節，然後是講 equity swap 的章節。</p><p class="e">Read the Swaps chapter first, then the total return swap section of the Credit Derivatives chapter, then the chapter that covers equity swaps.</p></div></li>
+<li><span class="lv"><span class="z">利率</span><span class="e">Rates</span></span><h3><a href="https://www.bankofcanada.ca/rates/interest-rates/corra/">Bank of Canada: CORRA</a> · <a href="https://www.newyorkfed.org/markets/reference-rates/sofr">New York Fed: SOFR</a></h3><div class="bi"><p class="z">官方的利率數據和計算方法，包括 CORRA 的複利指數。</p><p class="e">Official rate data and methodology, including the CORRA compounded index.</p></div></li>
+<li><span class="lv"><span class="z">深入</span><span class="e">Advanced</span></span><h3><a href="https://www.isda.org/">ISDA</a>: Master Agreement · Equity Derivatives Definitions</h3><div class="bi"><p class="z">公司行動、終止事件等條款的出處。可先讀 ISDA 網站上的簡介，再看你們交易確認書引用的版本。</p><p class="e">Where the rules on corporate actions and termination events come from. Start with the overviews on ISDA's site, then read the version your confirmations reference.</p></div></li>
+<li><span class="lv"><span class="z">最實用</span><span class="e">Most practical</span></span><h3><span class="z">你自己的系統</span><span class="e">Your own system</span></h3><div class="bi"><p class="z">交易資料模型，加上 desk、BA 和 operations 的同事。把這個網站上的每個概念，對應到系統裏的一個欄位或一個流程。</p><p class="e">Its trade data model, plus the desk, BAs and operations. Map every concept on this site to a field or a process in the system.</p></div></li>
+</ol>
+</div>
+</section>
+
+<style>
+.foot{background:var(--band);color:var(--bink)}
+.foot .in{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px}
+.foot .bi p{margin:0}.foot a{font-weight:600}
+</style>
+<footer class="band foot">
+<div class="in">
+<div class="bi"><p class="z">教學用途。計算採用簡化模型，所有數字均為示例，並非投資建議。</p><p class="e">For learning only. Calculations use simplified models; all figures are illustrative and not investment advice.</p></div>
+<span><a href="../index.html#/"><span class="z">回到投資基礎學堂</span><span class="e">Back to Investment Basics</span></a> · <a href="#hero"><span class="z">回到頂部</span><span class="e">Back to top</span></a></span>
+</div>
+</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const L=(z,e)=>z===e?z:`<span class="z">${z}</span><span class="e">${e}</span>`;
+const B=(z,e,c='')=>`<div class="bi ${c}"><p class="z">${z}</p><p class="e">${e}</p></div>`;
+const T=(z,e)=>{const l=document.body.dataset.l;return l==='en'?e:(l==='both'&&z!==e?z+' / '+e:z);};
+const n2=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const n0=new Intl.NumberFormat('en-US',{maximumFractionDigits:0});
+const cl=x=>Math.abs(x)<0.005?0:x;
+const f2=x=>(cl(x)<0?'−':'')+n2.format(Math.abs(cl(x)));
+const f0=x=>(Math.round(x)<0?'−':'')+n0.format(Math.abs(Math.round(x)));
+const s0=x=>(Math.round(x)>0?'+':'')+f0(x);
+const m2=x=>(cl(x)<0?'−$':'$')+n2.format(Math.abs(cl(x)));
+const sm2=x=>(cl(x)>0?'+':'')+m2(x);
+const pc=x=>x.toFixed(2)+'%';
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:0;};
+const tagEn=()=>document.querySelectorAll('.e:not([lang])').forEach(x=>{x.lang='en';});
+const CH=['swap','rates','anatomy','calc','life','why','risk','ticket'];
+let S={lang:'zh',done:[]};
+try{const s=JSON.parse(localStorage.getItem('trs-course-v1')||'null');if(s&&typeof s==='object'){if(typeof s.lang==='string')S.lang=s.lang;if(Array.isArray(s.done))S.done=s.done.filter(x=>CH.includes(x));}}catch(err){}
+const save=()=>{try{localStorage.setItem('trs-course-v1',JSON.stringify(S));}catch(err){}};
+let C=null,view=1,tkSel=0,ans={};
+const svg=$('c_ch');
+
+const SW={
+irs:[['甲方','Party A'],['乙方','Party B'],['固定 3.20% × 名義本金','Fixed 3.20% × notional'],['CORRA × 名義本金','CORRA × notional']],
+trs:[['收取方','Receiver'],['支付方','Payer'],['CORRA + 利差','CORRA + spread'],['資產的總回報','The asset’s total return']]
+};
+
+const LIFE=[
+[`T`,`T`,`成交`,`Execution`,`雙方議定條款：參考資產、股數、利差、期限和重設頻率。銀行通常同時在市場買入股票對沖。`,`Both sides agree the terms: underlying, quantity, spread, tenor and reset frequency. The bank usually buys its hedge in the market at the same time.`,`錄入交易、驗證欄位、產生現金流時間表、發出交易確認書。`,`Capture the trade, validate fields, generate the cash-flow schedule, send the confirmation.`],
+[`起始日`,`Effective date`,`定起始價`,`Initial price fixing`,`起始價通常按銀行對沖的成交均價（例如 VWAP）定出；名義本金 = 股數 × 起始價。`,`The initial price is usually set from the bank's average hedge execution price (e.g. VWAP); notional = quantity × initial price.`,`更新起始價和名義本金；如條款要求初始保證金，計算並發出追收通知。`,`Update the initial price and notional; calculate and call initial margin if the terms require it.`],
+[`每日`,`Daily`,`計息與估值`,`Accrual and valuation`,`融資端按每天的基準利率累計；交易按市價計值（mark-to-market），計算未實現盈虧。`,`The funding leg accrues on each day's benchmark rate; the trade is marked to market and unrealised P&amp;L is calculated.`,`每日估值、計算變動保證金、出風險報表。`,`Run daily valuation, calculate variation margin, produce risk reports.`],
+[`除淨日`,`Ex-date`,`股息`,`Dividend`,`股票除淨後，收取方應得一筆股息金額，通常是股息的某個百分比，例如扣除預扣稅後的比例。`,`When the stock goes ex-dividend, the receiver is owed a dividend amount, usually a set percentage of the dividend, for example net of withholding tax.`,`抓取股息事件、按合約比例計算金額、在指定日期安排支付。`,`Capture the dividend event, apply the contractual percentage, schedule the payment for the agreed date.`],
+[`每期期末`,`Each period end`,`重設與結算`,`Reset and settlement`,`觀察期末價格，計算本期價格回報和融資金額，雙方按淨額交收；重設型交易同時重設名義本金。`,`Observe the period-end price, compute the price return and funding amount, and settle the net; resetting trades also reset the notional.`,`產生結算金額、更新下一期名義本金、發出付款指示。`,`Generate settlement amounts, roll the notional into the next period, issue payment instructions.`],
+[`不定期`,`As needed`,`公司行動`,`Corporate action`,`拆股、合併、分拆等事件會影響參考資產，由計算代理人（通常是銀行）按 ISDA 條款作出調整。例如 2 拆 1：股數加倍、起始價減半。`,`Splits, mergers and spin-offs affect the underlying, and the calculation agent (usually the bank) adjusts the trade under the ISDA definitions. A 2-for-1 split, for example, doubles the quantity and halves the initial price.`,`套用調整因子，並核對調整前後名義本金不變。`,`Apply the adjustment factor and check that the notional is unchanged before and after.`],
+[`不定期`,`As needed`,`加倉或部分平倉`,`Increase or partial unwind`,`客戶可以加大持倉或平掉一部分。平倉部分即時結算其價格回報和已累計的融資。`,`The client can add to the position or unwind part of it. The unwound part settles its price return and accrued funding straight away.`,`處理交易修改、追蹤每一批（lot）的起始價、計算平倉金額。`,`Process the amendment, track each lot's initial price, compute the unwind amount.`],
+[`觸發時`,`If triggered`,`提早終止`,`Early termination`,`雙方同意，或出現違約、終止事件（例如對手方違約、股票除牌）時，交易可以提早結束。`,`The trade can end early by mutual agreement, or on a default or termination event such as a counterparty default or the stock being delisted.`,`計算終止金額、取消未來的現金流。`,`Compute the termination amount and cancel future cash flows.`],
+[`到期日`,`Maturity date`,`到期`,`Maturity`,`最後一次估值和交收；銀行一般同時沽出對沖股票。`,`Final valuation and settlement; the bank normally sells its hedge at the same time.`,`最終結算，交易狀態轉為已到期。`,`Final settlement; the trade status moves to matured.`]
+];
+
+const TK=[
+[`Trade date`,`成交日`,`2026-03-02`,`雙方議定條款的日期。`,`The day the terms are agreed.`,`與起始日混淆；回溯修改交易時，要重算所有已過去的現金流。`,`Confused with the effective date; a backdated amendment has to recalculate every past cash flow.`],
+[`Counterparty`,`對手方`,`Sample Fund LP`,`交易的另一方，連結到相應的 ISDA 和 CSA。`,`The other side of the trade, linked to its ISDA and CSA.`,`選錯法律實體，淨額結算和保證金就全部錯。`,`Pick the wrong legal entity and netting and margin are all wrong.`],
+[`Direction`,`方向`,`Bank pays TR`,`說明收付是從哪一方的角度描述。`,`States whose point of view pay and receive are described from.`,`角度混淆會令正負號反轉，客戶的盈利變成虧損。`,`Mixing up perspectives flips the sign and turns the client's gain into a loss.`],
+[`Underlying`,`參考資產`,`DEMO.TO · TSX · CAD`,`參考股票、上市交易所和貨幣。`,`The reference stock, its exchange and its currency.`,`代碼對不上（ticker、ISIN、RIC 混用），或公司行動後代碼改了卻未更新。`,`Mismatched identifiers (ticker vs ISIN vs RIC), or an identifier left stale after a corporate action.`],
+[`Quantity`,`股數`,`100,000`,`參考的股票數量。`,`The number of reference shares.`,`拆股後未調整；部分平倉後，各批次（lot）追蹤錯誤。`,`Not adjusted after a split; lots tracked wrongly after partial unwinds.`],
+[`Initial price`,`起始價`,`50.00 CAD`,`計算價格回報的起點，通常是對沖的成交均價。`,`The starting point for the price return, usually the hedge's average execution price.`,`小數位和四捨五入規則與確認書不一致。`,`Decimal places or rounding rules that don't match the confirmation.`],
+[`Notional`,`名義本金`,`5,000,000.00 CAD`,`股數 × 起始價，也是融資端的計算基數。`,`Quantity × initial price, and the base for the funding leg.`,`應由系統計算，不應手動輸入，否則會與股數和價格對不上。`,`Should be derived, not typed in, or it drifts away from quantity × price.`],
+[`Funding index`,`融資基準`,`CORRA, compounded in arrears`,`融資端參考的浮動利率和計算方法。`,`The floating rate the funding leg references, and how it is compounded.`,`回溯期（lookback）或觀察期平移設錯；沒有公佈利率的日子處理錯誤。`,`Wrong lookback or observation shift; days with no published rate handled wrongly.`],
+[`Spread`,`利差`,`+75 bps`,`加在基準利率之上的利差。`,`The margin over the benchmark.`,`bps 和 % 單位混淆（75 bps 不是 75%）；負利差的正負號。`,`Mixing up bps and % (75 bps is not 75%); the sign of negative spreads.`],
+[`Day count`,`計息天數`,`ACT/365F`,`計算利息時怎樣數天數。`,`How days are counted for interest.`,`加元和美元交易共用同一個預設值。`,`CAD and USD trades sharing one default.`],
+[`Reset frequency`,`重設頻率`,`Quarterly`,`多久結算一次價格回報並重設名義本金。`,`How often the price return is settled and the notional reset.`,`月底和假期調整令日期與確認書不一致。`,`Month-end and holiday adjustments pulling dates away from the confirmation.`],
+[`Notional type`,`名義本金類型`,`Resetting`,`重設型還是固定型。`,`Resetting or non-resetting.`,`類型錯了，之後每一期的融資金額都會錯。`,`Get the type wrong and every later funding amount is wrong.`],
+[`Dividend %`,`股息比例`,`100%`,`收取方可得股息的百分比；跨境交易可能要扣除預扣稅。`,`The share of each dividend paid to the receiver; cross-border trades may deduct withholding tax.`,`除淨日和派息日混淆；特別股息處理錯誤。`,`Ex-date confused with pay date; special dividends handled wrongly.`],
+[`Business day convention`,`營業日慣例`,`Modified Following · Toronto + New York`,`付款日遇上假期時怎樣調整，以及要看哪些假期日曆。`,`How payment dates move when they land on a holiday, and which holiday calendars apply.`,`漏了其中一個日曆。`,`Leaving out one of the calendars.`],
+[`Initial margin`,`初始保證金`,`20% of notional`,`開倉時要求存入的抵押品。`,`Collateral required when the trade starts.`,`計算基數（名義本金還是市值）與 CSA 條款不一致。`,`Calculated on a different base (notional vs market value) from the CSA terms.`],
+[`Maturity date`,`到期日`,`2027-03-02`,`交易結束的日期。`,`The day the trade ends.`,`到期日遇上假期，卻沒有按慣例調整。`,`A maturity that lands on a holiday left unadjusted.`]
+];
+
+const QZ=[
+[`在大部分 swap 裏，名義本金……`,`In most swaps, the notional…`,[[`在開始時由一方付給另一方`,`is paid by one side to the other at the start`],[`只用來計算金額，不會易手`,`is only used to size the payments and never changes hands`],[`每一期都要分期歸還`,`is repaid in instalments every period`]],1,`名義本金只是計算基數。在一般（unfunded）TRS 裏，收取方也不用先付這筆錢，槓桿效果就是由此而來。`,`The notional is only the calculation base. In a typical (unfunded) TRS the receiver doesn't pay it up front either, which is where the leverage comes from.`],
+[`TRS 的「總回報」包括甚麼？`,`What does the total return in a TRS include?`,[[`價格變動加上期內收益（股息或票息）`,`Price change plus income (dividends or coupons)`],[`只有價格變動`,`Price change only`],[`價格變動減去融資成本`,`Price change minus funding`]],0,`總回報 = 價格變動 + 期內收益。融資是另一端，不包括在總回報之內。`,`Total return = price change + income. Funding is the other leg and is not part of the total return.`],
+[`股價下跌時，總回報收取方會……`,`When the price falls, the total return receiver…`,[[`仍然收到款項，只是少一點`,`still receives money, just less`],[`毋須付任何款項`,`owes nothing`],[`要付出價格跌幅，另外仍要付融資`,`pays the price decline and still owes funding`]],2,`價格下跌令總回報變成負數：收取方要付出跌幅（股息可抵銷一部分），融資照付。`,`A falling price turns the total return negative: the receiver pays the decline (dividends offset part of it) and still owes funding.`],
+[`75 bps 等於多少？`,`What is 75 bps?`,[[`0.075%`,`0.075%`],[`0.75%`,`0.75%`],[`7.5%`,`7.5%`]],1,`1 bp = 0.01%，所以 75 bps = 0.75%。`,`1 bp = 0.01%, so 75 bps = 0.75%.`],
+[`名義本金 1,000 萬加元，年利率 4%，91 天，ACT/365F，利息大約是多少？`,`Notional CAD 10 million, 4% a year, 91 days, ACT/365F: roughly how much interest?`,[[`約 $99,726`,`About $99,726`],[`約 $101,111`,`About $101,111`],[`$400,000`,`$400,000`]],0,`10,000,000 × 4% × 91 ÷ 365 ≈ 99,726。用 ACT/360 會得出約 101,111；400,000 是一整年的利息。`,`10,000,000 × 4% × 91 ÷ 365 ≈ 99,726. ACT/360 would give about 101,111; 400,000 is a full year's interest.`],
+[`銀行做總回報支付方，並買入股票對沖，它主要賺取……`,`A bank pays total return and hedges with the shares. It mainly earns…`,[[`股價上升的收益`,`the gain when the price rises`],[`股息`,`the dividends`],[`融資利差`,`the funding spread`]],2,`對沖股票的盈虧剛好抵銷要付給客戶的總回報，剩下的主要是利差。`,`Gains and losses on the hedge offset the total return paid to the client, leaving mainly the spread.`],
+[`重設型 TRS 在股價上升之後，下一期的融資金額會……`,`In a resetting TRS, after the price rises, next period's funding amount…`,[[`增加`,`goes up`],[`不變`,`stays the same`],[`減少`,`goes down`]],0,`重設後名義本金 = 股數 × 新價格，價格升了，融資的計算基數也隨之變大。`,`After a reset the notional is quantity × the new price, so a higher price means a larger funding base.`],
+[`對沖之後，銀行在 TRS 上最大的風險通常是……`,`Once hedged, the bank's biggest risk on a TRS is usually…`,[[`利率風險`,`interest rate risk`],[`對手方風險`,`counterparty risk`],[`股價上升`,`the share price rising`]],1,`對沖抵銷了市場風險，剩下最大的是客戶付不出錢的風險，所以要靠保證金。`,`The hedge offsets market risk; the biggest remaining risk is the client not paying, which is what margin is for.`],
+[`以下哪一項最有可能令每一期的融資金額都出錯？`,`Which of these is most likely to make every funding amount wrong?`,[[`交易備註打錯字`,`a typo in the trade comment`],[`對手方聯絡電話錯誤`,`the wrong counterparty phone number`],[`計息天數慣例設錯`,`the wrong day count convention`]],2,`天數慣例用於每一期的利息計算，設錯一次就期期錯。`,`The day count feeds every period's interest, so one wrong setting repeats every period.`],
+[`參考股票 2 拆 1 之後，TRS 應怎樣調整？`,`After a 2-for-1 split in the reference stock, how should the TRS adjust?`,[[`股數加倍、起始價減半`,`double the quantity, halve the initial price`],[`不用調整`,`no adjustment`],[`名義本金加倍`,`double the notional`]],0,`拆股不改變經濟價值：股數加倍、起始價減半，名義本金維持不變。`,`A split leaves the economics unchanged: quantity doubles, initial price halves, notional stays the same.`]
+];
+
+const GL=[
+[`掉期`,`Swap`,`雙方按約定規則，在一段時間內交換現金流的合約。`,`A contract to exchange cash flows over time under agreed rules.`],
+[`端`,`Leg`,`swap 裏其中一方支付的一串現金流。`,`One party's stream of payments in a swap.`],
+[`名義本金`,`Notional`,`計算現金流的基數，通常不會交換。`,`The base used to calculate payments; usually never exchanged.`],
+[`總回報掉期`,`Total return swap (TRS)`,`一方支付資產總回報、另一方支付融資的掉期。`,`A swap in which one side pays an asset's total return and the other pays funding.`],
+[`總回報收取方`,`Total return receiver`,`收取總回報、支付融資的一方，經濟上持有好倉。`,`The side that receives the total return and pays funding; economically long.`],
+[`總回報支付方`,`Total return payer`,`支付總回報、收取融資的一方，經濟上持有淡倉。`,`The side that pays the total return and receives funding; economically short.`],
+[`參考資產`,`Reference asset / underlying`,`決定總回報的資產，例如股票、指數或債券。`,`The asset whose return drives the swap, such as a stock, an index or a bond.`],
+[`融資端`,`Funding leg`,`按基準利率加利差計算的一端。`,`The leg calculated as the benchmark rate plus a spread.`],
+[`利差`,`Spread`,`加在基準利率之上的利率，以基點報價。`,`The rate added on top of the benchmark, quoted in basis points.`],
+[`基點`,`Basis point (bp)`,`0.01%；100 個基點等於 1%。`,`0.01%; 100 basis points make 1%.`],
+[`CORRA`,`CORRA`,`加拿大隔夜回購利率平均值，是加元的隔夜基準利率，由加拿大央行管理。`,`Canadian Overnight Repo Rate Average: the CAD overnight benchmark, administered by the Bank of Canada.`],
+[`SOFR`,`SOFR`,`有擔保隔夜融資利率，是美元的隔夜基準利率，由紐約聯儲公佈。`,`Secured Overnight Financing Rate: the USD overnight benchmark, published by the New York Fed.`],
+[`計息天數慣例`,`Day count convention`,`計算利息時數天數的規則，例如 ACT/365F、ACT/360。`,`The rule for counting days when calculating interest, e.g. ACT/365F or ACT/360.`],
+[`後置複利`,`Compounded in arrears`,`期內每日利率逐日複利，期末才得出確實金額。`,`Daily rates compound through the period; the exact amount is known only at the end.`],
+[`重設`,`Reset`,`定期結算價格回報，並把名義本金重設為最新市值。`,`Periodically settling the price return and resetting the notional to the latest value.`],
+[`按市價計值`,`Mark-to-market (MTM)`,`按最新市價重估交易的價值。`,`Revaluing a trade at current market prices.`],
+[`除淨日`,`Ex-dividend date`,`由這天起買入股票，不再享有該次股息。`,`From this date, buying the stock no longer carries the right to that dividend.`],
+[`預扣稅`,`Withholding tax`,`派息時在源頭扣除的稅款，跨境投資時常見。`,`Tax deducted at source when a dividend is paid; common across borders.`],
+[`公司行動`,`Corporate action`,`拆股、合併、分拆等會改變股份的事件。`,`Events such as splits, mergers and spin-offs that change the shares.`],
+[`計算代理人`,`Calculation agent`,`負責計算金額和作出調整的一方，通常是銀行。`,`The party that calculates amounts and makes adjustments, usually the bank.`],
+[`ISDA 主協議`,`ISDA Master Agreement`,`場外衍生工具的標準框架協議，涵蓋違約、終止和淨額結算。`,`The standard framework agreement for OTC derivatives, covering default, termination and netting.`],
+[`信用支持附件`,`Credit Support Annex (CSA)`,`ISDA 主協議的附件，規定抵押品安排。`,`The annex to the ISDA Master Agreement that sets the collateral terms.`],
+[`初始保證金`,`Initial margin / Independent Amount`,`開倉時預先存入、用來應付價格跳空的抵押品。`,`Collateral posted at the start to cover sudden price gaps.`],
+[`變動保證金`,`Variation margin`,`按每日市值變化交收的抵押品。`,`Collateral exchanged as market values change each day.`],
+[`對手方風險`,`Counterparty risk`,`交易對手未能履行付款責任的風險。`,`The risk that the other side fails to pay what it owes.`],
+[`對沖`,`Hedge`,`用相反持倉抵銷風險，例如銀行買入參考股票。`,`An offsetting position that cancels risk, such as the bank buying the reference shares.`],
+[`Delta-one`,`Delta-one`,`價值與參考資產一比一同步變動的產品或交易台，例如 TRS 和期貨。`,`Products or desks whose value moves one-for-one with the underlying, such as TRS and futures.`],
+[`修正後續營業日`,`Modified Following`,`付款日遇上假期就順延到下一個營業日；如果因此跨月，就改為之前的營業日。`,`Move a payment to the next business day, unless that crosses into a new month; then move it back instead.`]
+];
+
+const HQ=1e5,HP=50,HDV=40000,HF=HQ*HP*0.0375*91/365;
+function hero(){
+const pct=num('h_pct'),p1=HP*(1+pct/100),tr=HQ*(p1-HP)+HDV,net=tr-HF,neg=tr<0,l=$('h_trl'),h=$('h_net');
+$('h_pv').textContent=(pct>0?'+':pct<0?'−':'')+Math.abs(pct).toFixed(1)+'% → $'+p1.toFixed(2);
+l.classList.toggle('toL',!neg);l.classList.toggle('toR',neg);l.classList.toggle('out',neg);
+$('h_trn').innerHTML=neg?L('總回報（負數）','Total return (negative)'):L('總回報','Total return');
+$('h_tr').textContent='$'+n0.format(Math.abs(Math.round(tr)));
+h.textContent=(Math.round(net)<0?'−$':'+$')+n0.format(Math.abs(Math.round(net)));
+h.className='num '+(net<0?'neg':'pos');
+$('h_dir').innerHTML=net<0?L('客戶付給銀行','client pays bank'):L('銀行付給客戶','bank pays client');
+tagEn();
+}
+
+function sw(k){
+const d=SW[k];
+['sw_a','sw_b','sw_t','sw_u'].forEach((id,i)=>{$(id).innerHTML=L(d[i][0],d[i][1]);});
+$('sw_irs').setAttribute('aria-pressed',k==='irs');$('sw_trs').setAttribute('aria-pressed',k==='trs');
+tagEn();
+}
+
+function rates(){
+const n=num('m_n'),r=num('m_r'),s=num('m_s'),d=num('m_d'),k=(r/100+s/1e4)*d,a=n*k/365,b=n*k/360,all=r+s/100;
+$('m_365').textContent=m2(a);$('m_360').textContent=m2(b);
+$('m_diff').innerHTML=L(`ACT/360 比 ACT/365F 多 ${m2(b-a)}；總利率 ${pc(all)}（${pc(r)} + ${s} bps）。`,`ACT/360 gives ${m2(b-a)} more than ACT/365F; all-in rate ${pc(all)} (${pc(r)} + ${s} bps).`);
+tagEn();
+}
+
+const cf=v=>{const a=Math.abs(v),g=v<-0.5?'−':v>0.5?'+':'';return g+(a>=1e6?(a/1e6).toFixed(2)+'M':a>=1e3?Math.round(a/1e3)+'k':String(Math.round(a)));};
+function draw(){
+if(!C)return;
+const W=Math.max(280,svg.clientWidth||600),H=250,ml=58,mr=12,mt=28,mb=46;
+const q=C.q,p0=C.p0,p1=C.p1,dv=C.dv,f=C.f;
+let x0=Math.min(p0*0.8,p1),x1=Math.max(p0*1.2,p1);
+if(!(x1>x0)){x0=0;x1=Math.max(1,p0*2);}
+const yv=x=>view*(q*(x-p0)+dv-f),ya=yv(x0),yb=yv(x1);
+let lo=Math.min(ya,yb,0),hi=Math.max(ya,yb,0);const pd=(hi-lo)*0.08||1;lo-=pd;hi+=pd;
+const X=x=>ml+(x-x0)/(x1-x0)*(W-ml-mr),Y=v=>mt+(hi-v)/(hi-lo)*(H-mt-mb);
+const anc=x=>x<ml+70?'start':(x>W-mr-70?'end':'middle');
+const be=q?p0+(f-dv)/q:NaN,inB=be>x0&&be<x1;
+const seg=(a,b)=>{const c=yv((a+b)/2)>=0?'var(--pos)':'var(--neg)';return `<line x1="${X(a)}" y1="${Y(yv(a))}" x2="${X(b)}" y2="${Y(yv(b))}" stroke="${c}" stroke-width="3" stroke-linecap="round"/>`;};
+let o=`<line x1="${ml}" x2="${W-mr}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--line)" stroke-width="1.5"/>`;
+if(p0>x0&&p0<x1)o+=`<line x1="${X(p0)}" x2="${X(p0)}" y1="${mt}" y2="${H-mb}" stroke="var(--line)" stroke-dasharray="4 4"/>`;
+o+=inB?seg(x0,be)+seg(be,x1):seg(x0,x1);
+const xt=[[x0,'start'],[x1,'end']];if(p0>x0&&p0<x1&&X(p0)-X(x0)>70&&X(x1)-X(p0)>70)xt.push([p0,'middle']);
+o+=xt.map(t=>`<text x="${X(t[0])}" y="${H-mb+20}" text-anchor="${t[1]}">$${t[0].toFixed(2)}</text>`).join('');
+o+=`<text x="${(ml+W-mr)/2}" y="${H-4}" text-anchor="middle">${T('期末股價','Final price')}</text>`;
+o+=`<text x="0" y="14" text-anchor="start">${T(view>0?'客戶淨額':'銀行淨額',view>0?'Client net':'Bank net')}</text>`;
+const used=[];
+[0,Math.max(ya,yb),Math.min(ya,yb)].forEach(v=>{const y=Y(v);if(used.some(u=>Math.abs(u-y)<16))return;used.push(y);o+=`<text x="${ml-8}" y="${y+4}" text-anchor="end">${v===0?'0':cf(v)}</text>`;});
+const cv=yv(p1),cx=X(p1),cy=Y(cv),by=Y(0),up=cy<=by;
+if(inB){const bx=X(be);o+=`<circle cx="${bx}" cy="${by}" r="5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/><text x="${bx}" y="${up?by+20:by-10}" text-anchor="${anc(bx)}" style="fill:var(--ink)">${T('收支平衡','Breakeven')} $${be.toFixed(2)}</text>`;}
+const ly=up?(cy-12<mt?cy+22:cy-12):(cy+22>H-mb?cy-12:cy+22);
+o+=`<circle cx="${cx}" cy="${cy}" r="6.5" fill="var(--ink)"/><text x="${cx}" y="${ly}" text-anchor="${anc(cx)}" style="fill:var(--ink);font-weight:600">${T('目前','Now')} ${cf(cv)}</text>`;
+svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=o;
+}
+
+function resets(){
+const q=num('c_q'),p0=num('c_p0'),r=num('c_r'),s=num('c_s'),d=num('c_d'),bs=+$('c_dc').value||365,k=(r/100+s/1e4)*d/bs;
+const P=[p0,num('r_1'),num('r_2'),num('r_3'),num('r_4')];
+let ra='',rb='',fa=0,fb=0,ub=0;
+for(let i=1;i<=4;i++){
+const N=q*P[i-1],E=q*(P[i]-P[i-1]),F=N*k;fa+=F;
+ra+=`<tr><td>${i}</td><td>${f0(N)}</td><td>${s0(E)}</td><td>${f0(F)}</td></tr>`;
+const E2=i<4?0:q*(P[4]-P[0]),F2=q*P[0]*k,U=i<4?q*(P[i]-P[0]):0;fb+=F2;ub=Math.max(ub,Math.abs(U));
+rb+=`<tr><td>${i}</td><td>${i<4?'—':s0(E2)}</td><td>${f0(F2)}</td><td>${s0(U)}</td></tr>`;
+}
+const th=a=>`<thead><tr>${a.map(x=>`<th>${L(x[0],x[1])}</th>`).join('')}</tr></thead>`;
+$('r_a').innerHTML=`<table><caption>${L('重設','Resetting')}</caption>${th([['期','Period'],['名義本金','Notional'],['價格回報','Price return'],['融資','Funding']])}<tbody>${ra}</tbody></table>`;
+$('r_b').innerHTML=`<table><caption>${L(`不重設（名義本金固定 ${f0(q*p0)}）`,`Non-resetting (notional fixed at ${f0(q*p0)})`)}</caption>${th([['期','Period'],['價格回報','Price return'],['融資','Funding'],['期末未結算盈虧','Unsettled P&amp;L']])}<tbody>${rb}</tbody></table>`;
+const tot=q*(P[4]-P[0]),mf=Math.max(Math.abs(fa),Math.abs(fb))||1,mu=ub||1;
+const row=(z,e,v,m)=>`<div class="row"><span>${L(z,e)}</span><div class="br"><i style="width:${(Math.abs(v)/m*100).toFixed(1)}%"></i></div><b>${f0(v)}</b></div>`;
+$('r_c').innerHTML=`<div><h4>${L('融資總額','Total funding')}</h4>${row('重設','Resetting',fa,mf)}${row('不重設','Non-resetting',fb,mf)}</div><div><h4>${L('期末最大未結算盈虧','Largest unsettled P&amp;L at a period end')}</h4>${row('重設','Resetting',0,mu)}${row('不重設','Non-resetting',ub,mu)}</div><p class="tt">${L(`兩者的價格回報總和相同：${s0(tot)}。`,`Total price return is the same either way: ${s0(tot)}.`)}</p>`;
+}
+
+function rng(){
+const p0=num('c_p0'),r=$('c_p1r');
+if(p0>0){r.min=(p0*0.6).toFixed(2);r.max=(p0*1.4).toFixed(2);}else{r.min='0';r.max='100';}
+r.value=String(num('c_p1'));
+}
+
+function calc(){
+const q=num('c_q'),p0=num('c_p0'),p1=num('c_p1'),ds=num('c_div'),dp=num('c_dp'),r=num('c_r'),s=num('c_s'),d=num('c_d'),bs=+$('c_dc').value||365;
+const n=q*p0,pr=q*(p1-p0),dv=q*ds*dp/100,f=n*(r/100+s/1e4)*d/bs,net=pr+dv-f,v=view*net,h=$('c_net');
+C={q:q,p0:p0,p1:p1,dv:dv,f:f};
+$('c_vl').innerHTML=view>0?L('客戶角度','client view'):L('銀行角度','bank view');
+h.textContent=sm2(v);h.className='num '+(cl(v)<0?'neg':'pos');
+$('c_dir').innerHTML=cl(net)===0?L('本期互不相欠','nothing changes hands this period'):(net>0?L(`銀行付給客戶 ${m2(net)}`,`bank pays client ${m2(net)}`):L(`客戶付給銀行 ${m2(-net)}`,`client pays bank ${m2(-net)}`));
+const qs=n0.format(q),dps=Number.isInteger(dp)?String(dp):dp.toFixed(2);
+const rows=[
+[L('名義本金','Notional'),`${qs} × ${p0.toFixed(2)}`,f2(n)],
+[L('價格回報','Price return'),`${qs} × (${p1.toFixed(2)} − ${p0.toFixed(2)})`,f2(pr)],
+[L('股息','Dividends'),`${qs} × ${ds.toFixed(2)} × ${dps}%`,f2(dv)],
+[L('融資','Funding'),`${f2(n)} × (${pc(r)} + ${s} bps) × ${d} / ${bs}`,f2(f)],
+view>0?[L('淨額（客戶）','Net (client)'),L('價格回報 + 股息 − 融資','price return + dividends − funding'),f2(net)]:[L('淨額（銀行）','Net (bank)'),L('融資 − 價格回報 − 股息','funding − price return − dividends'),f2(-net)]
+];
+$('c_fx').innerHTML=rows.map(x=>`<div class="fl"><span class="fk">${x[0]}</span><span class="fx2">${x[1]}</span><span class="fr">= ${x[2]}</span></div>`).join('');
+if(q>0&&p0>0){const be=p0+(f-dv)/q,bp=(be/p0-1)*100,sg=bp>=0?'+':'−';$('c_be').innerHTML=L(`收支平衡價：$${be.toFixed(2)}（${sg}${Math.abs(bp).toFixed(2)}%）`,`Breakeven price: $${be.toFixed(2)} (${sg}${Math.abs(bp).toFixed(2)}%)`);}else{$('c_be').textContent='';}
+$('c_pn').hidden=view>0;
+draw();resets();tagEn();
+}
+
+function lifeRender(){
+$('life_l').innerHTML=LIFE.map(s=>`<li><span class="when">${L(s[0],s[1])}</span><div><h3>${L(s[2],s[3])}</h3>${B(`<b>發生甚麼：</b>${s[4]}`,`<b>What happens:</b> ${s[5]}`)}${B(`<b>系統要做：</b>${s[6]}`,`<b>System:</b> ${s[7]}`)}</div></li>`).join('');
+}
+
+function tkRender(){
+$('tk').innerHTML=TK.map((t,i)=>`<button type="button" class="tf" data-i="${i}" aria-pressed="${i===tkSel}"><span class="tl">${t[0]}<span class="z"> · ${t[1]}</span></span><span class="tv">${t[2]}</span></button>`).join('');
+}
+function tkShow(i){
+tkSel=i;
+document.querySelectorAll('.tf').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.i===i);});
+const t=TK[i];
+$('tkd').innerHTML=`<h3>${t[0]}<span class="z"> · ${t[1]}</span></h3><p class="tv2">${t[2]}</p><p class="kk">${L('這是甚麼','What it is')}</p>${B(t[3],t[4])}<p class="kk">${L('常見 bug','Common bugs')}</p>${B(t[5],t[6])}`;
+tagEn();
+}
+
+function qzScore(){
+const k=Object.keys(ans),c=k.filter(i=>ans[i]===QZ[i][3]).length;
+$('qs').innerHTML=L(`得分：${c} / ${QZ.length}`,`Score: ${c} / ${QZ.length}`)+(k.length===QZ.length?L('（全部完成）',' (all done)'):'');
+}
+function qzRender(){
+ans={};
+$('qz').innerHTML=QZ.map((q,i)=>`<li><h3>${L(q[0],q[1])}</h3><div class="opts">${q[2].map((o,j)=>`<button type="button" class="opt" data-q="${i}" data-o="${j}">${L(o[0],o[1])}</button>`).join('')}</div><div class="fb" id="fb${i}" hidden></div></li>`).join('');
+qzScore();tagEn();
+}
+function qzAnswer(i,j){
+if(ans[i]!==undefined)return;
+ans[i]=j;
+const q=QZ[i],ok=j===q[3],fb=$('fb'+i);
+document.querySelectorAll(`.opt[data-q="${i}"]`).forEach(b=>{const k=+b.dataset.o;b.setAttribute('aria-disabled','true');if(k===q[3])b.classList.add('ok');else if(k===j)b.classList.add('no');});
+fb.hidden=false;
+fb.innerHTML=`<b class="${ok?'pos':'neg'}">${ok?L('答對了。','Correct.'):L('不是這個。','Not quite.')}</b>${B(q[4],q[5])}`;
+qzScore();tagEn();
+}
+
+function glRender(){
+const t=$('g_q').value.trim().toLowerCase(),rows=GL.filter(g=>!t||g.join(' ').toLowerCase().includes(t));
+$('gl').innerHTML=rows.map(g=>`<div class="gi"><dt><b>${g[0]}</b>${g[1]!==g[0]?`<span class="en2">${g[1]}</span>`:''}</dt><dd>${B(g[2],g[3])}</dd></div>`).join('');
+$('g_n').innerHTML=rows.length?L(`顯示 ${rows.length} / ${GL.length} 個詞彙`,`Showing ${rows.length} of ${GL.length} terms`):L('找不到相關詞彙。','No matching terms.');
+tagEn();
+}
+
+function prog(){
+document.querySelectorAll('.pd').forEach(b=>{b.textContent=S.done.length;});
+CH.forEach(id=>{const on=S.done.includes(id),b=document.querySelector(`[data-done="${id}"]`),a=document.querySelector(`.nav a[href="#${id}"]`);if(b)b.setAttribute('aria-pressed',on);if(a)a.classList.toggle('ok',on);});
+}
+
+function setLang(l){
+if(!['zh','en','both'].includes(l))l='zh';
+document.body.dataset.l=l;
+document.documentElement.lang=l==='en'?'en':'zh-Hant-HK';
+document.querySelectorAll('.lang button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.lang===l);});
+S.lang=l;save();draw();
+}
+
+document.addEventListener('click',e=>{
+const b=e.target.closest('button');if(!b)return;
+if(b.dataset.lang)setLang(b.dataset.lang);
+else if(b.dataset.done){const id=b.dataset.done;S.done=S.done.includes(id)?S.done.filter(x=>x!==id):S.done.concat(id);save();prog();}
+else if(b.id==='sw_irs'||b.id==='sw_trs')sw(b.id.slice(3));
+else if(b.id==='v_rec'||b.id==='v_pay'){view=b.id==='v_rec'?1:-1;$('v_rec').setAttribute('aria-pressed',view>0);$('v_pay').setAttribute('aria-pressed',view<0);calc();}
+else if(b.classList.contains('tf'))tkShow(+b.dataset.i);
+else if(b.classList.contains('opt')){if(b.getAttribute('aria-disabled')!=='true')qzAnswer(+b.dataset.q,+b.dataset.o);}
+else if(b.id==='qz_reset')qzRender();
+});
+$('h_pct').addEventListener('input',hero);
+['m_n','m_r','m_s','m_d'].forEach(i=>{$(i).addEventListener('input',rates);});
+['c_q','c_div','c_dp','c_r','c_s','c_d','r_1','r_2','r_3','r_4'].forEach(i=>{$(i).addEventListener('input',calc);});
+$('c_dc').addEventListener('change',calc);
+$('c_p0').addEventListener('input',()=>{rng();calc();});
+$('c_p1').addEventListener('input',()=>{$('c_p1r').value=$('c_p1').value;calc();});
+$('c_p1r').addEventListener('input',()=>{$('c_p1').value=(+$('c_p1r').value).toFixed(2);calc();});
+$('g_q').addEventListener('input',glRender);
+addEventListener('claude:export',e=>{
+const d=e.detail;if(!d||!d.setRows)return;
+d.setRows('#gl',GL.map(g=>({'詞彙':g[0],'Term':g[1],'解釋':g[2],'Definition':g[3]})));
+d.setRows('#tk',TK.map(t=>({'Field':t[0],'欄位':t[1],'Value':t[2],'意思':t[3],'Meaning':t[4],'常見 bug':t[5],'Common bugs':t[6]})));
+});
+const ro=new ResizeObserver(()=>draw());ro.observe(svg);
+
+setLang(S.lang);prog();hero();sw('irs');rates();rng();calc();
+lifeRender();tkRender();tkShow(0);qzRender();glRender();tagEn();
+}
+</script>
+
+</body>
+</html>

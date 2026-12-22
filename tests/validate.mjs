@@ -1,0 +1,144 @@
+// Checks that need no browser: JavaScript syntax, the course outline, every module file,
+// quiz, glossary and mock-exam bank shapes, HTML in text, and option-length balance.
+// Usage: node tests/validate.mjs        (exit code 1 when anything fails)
+import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { join, dirname, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const errors = [];
+const fail = (msg) => errors.push(msg);
+
+const walk = (dir) => readdirSync(join(root, dir)).flatMap((f) => {
+  const p = join(dir, f);
+  return statSync(join(root, p)).isDirectory() ? walk(p) : [p];
+});
+
+// 1. syntax of every script
+const scripts = [...walk('assets'), ...walk('content')].filter((f) => f.endsWith('.js'));
+for (const f of scripts) {
+  try { execFileSync(process.execPath, ['--check', join(root, f)], { stdio: 'pipe' }); }
+  catch (e) { fail(`${f}: syntax error\n${String(e.stderr).trim()}`); }
+}
+
+// 2. load the outline and all content in a sandbox, the way the browser does
+const ctx = { console };
+ctx.window = ctx;
+ctx.IF = { mods: {}, exam: {} };
+ctx.IF.addModule = (m) => { if (ctx.IF.mods[m.id]) fail(`module ${m.id} is added twice`); ctx.IF.mods[m.id] = m; };
+ctx.IF.addExam = (mid, qs) => { if (ctx.IF.exam[mid]) fail(`exam bank ${mid} is added twice`); ctx.IF.exam[mid] = qs; };
+vm.createContext(ctx);
+const run = (f) => {
+  try { vm.runInContext(readFileSync(join(root, f), 'utf8'), ctx, { filename: f }); }
+  catch (e) { fail(`${f}: ${e.message}`); }
+};
+run('content/courses.js');
+const COURSES = ctx.IF_COURSES;
+if (!Array.isArray(COURSES) || !COURSES.length) { fail('content/courses.js does not define IF_COURSES'); report(); }
+
+const examSrc = readFileSync(join(root, 'assets/exam.js'), 'utf8');
+const examFiles = [...(examSrc.match(/IF\.examFiles = \[([^\]]*)\]/) || ['', ''])[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+const widgetNames = new Set([...readFileSync(join(root, 'assets/widgets.js'), 'utf8').matchAll(/^\s*W\.([a-zA-Z0-9]+) = function/gm)].map((m) => m[1]));
+
+const pair = (p) => Array.isArray(p) && p.length === 2 && typeof p[0] === 'string' && typeof p[1] === 'string' && p[0].trim() && p[1].trim();
+const BLOCKS = new Set(['p', 'h3', 'ul', 'ol', 'key', 'warn', 'ca', 'dev', 'ex', 'f', 'tbl', 'w']);
+const strip = (s) => s.replace(/&amp;/g, '&').replace(/<[^>]+>/g, '');
+
+// HTML allowed inside text: <b>, <sup>, <sub>, <a href="#/...">; & must be written &amp;
+function checkText(where, s) {
+  if (typeof s !== 'string') return;
+  const bad = s.replace(/<\/?(b|sup|sub|br)>/g, '').replace(/<a href="[^"<>]*">|<\/a>/g, '');
+  if (/[<>]/.test(bad)) fail(`${where}: unexpected < or > in text: ${s.slice(0, 80)}`);
+  if (/&(?!amp;|lt;|gt;|nbsp;|#\d+;)/.test(s)) fail(`${where}: write & as &amp;: ${s.slice(0, 80)}`);
+}
+function checkAll(where, v) {
+  if (typeof v === 'string') checkText(where, v);
+  else if (Array.isArray(v)) v.forEach((x, i) => checkAll(`${where}[${i}]`, x));
+  else if (v && typeof v === 'object') Object.entries(v).forEach(([k, x]) => checkAll(`${where}.${k}`, x));
+}
+
+function checkQuestion(where, q) {
+  if (!Array.isArray(q) || q.length !== 6) return fail(`${where}: expected [q zh, q en, options, answer, why zh, why en]`);
+  const [qz, qe, opts, ans, xz, xe] = q;
+  if (!pair([qz, qe]) || !pair([xz, xe])) fail(`${where}: question or explanation text missing`);
+  if (!Array.isArray(opts) || opts.length < 2 || !opts.every(pair)) return fail(`${where}: options must be [zh, en] pairs`);
+  if (!Number.isInteger(ans) || ans < 0 || ans >= opts.length) fail(`${where}: answer index ${ans} out of range`);
+  else {
+    // the right option should not stand out as clearly the longest
+    for (const [k, slack] of [[1, 12], [0, 5]]) {
+      const lens = opts.map((o) => strip(o[k]).length);
+      const right = lens[ans];
+      const most = Math.max(...lens.filter((_, j) => j !== ans));
+      if (right > 1.35 * most && right - most > slack) fail(`${where}: the right option is much longer than the others (${k ? 'en' : 'zh'} ${lens.join('/')})`);
+    }
+  }
+  checkAll(where, q);
+}
+
+const modIds = new Set();
+let lessons = 0, quiz = 0, terms = 0, bank = 0;
+for (const c of COURSES) {
+  if (!c.id || !Number.isInteger(c.n) || !pair(c.title) || !Array.isArray(c.modules)) { fail(`course ${c.id}: id, n, title or modules missing`); continue; }
+  c.modules.forEach((m, i) => {
+    const w = `${c.id} module ${m.id}`;
+    if (modIds.has(m.id)) fail(`${w}: duplicate module id`);
+    modIds.add(m.id);
+    if (m.n !== i + 1) fail(`${w}: n should be ${i + 1}`);
+    if (!pair(m.title) || !Number.isInteger(m.lessons) || m.lessons < 1) fail(`${w}: title or lesson count missing`);
+    if (!m.file) return;
+    if (!existsSync(join(root, m.file))) return fail(`${w}: file ${m.file} not found`);
+    run(m.file);
+    const mod = ctx.IF.mods[m.id];
+    if (!mod) return fail(`${m.file}: does not add module ${m.id}`);
+    if (!pair(mod.intro)) fail(`${m.file}: intro missing`);
+    if (!Array.isArray(mod.lessons) || mod.lessons.length !== m.lessons) fail(`${m.file}: ${mod.lessons && mod.lessons.length} lessons, outline says ${m.lessons}`);
+    (mod.lessons || []).forEach((l, k) => {
+      const lw = `${m.file} ${l.id}`;
+      if (l.id !== `l${k + 1}`) fail(`${lw}: lesson id should be l${k + 1}`);
+      if (!pair(l.title) || !Array.isArray(l.blocks) || !l.blocks.length) fail(`${lw}: title or blocks missing`);
+      (l.blocks || []).forEach((b, j) => {
+        if (!Array.isArray(b) || !BLOCKS.has(b[0])) return fail(`${lw} block ${j}: unknown block type ${b && b[0]}`);
+        if (b[0] === 'w' && !widgetNames.has(b[1])) fail(`${lw} block ${j}: unknown widget ${b[1]}`);
+        checkAll(`${lw} block ${j}`, b);
+      });
+      lessons += 1;
+    });
+    if (!Array.isArray(mod.quiz) || !mod.quiz.length) fail(`${m.file}: quiz missing`);
+    (mod.quiz || []).forEach((q, k) => checkQuestion(`${m.file} quiz ${k + 1}`, q));
+    quiz += (mod.quiz || []).length;
+    (mod.terms || []).forEach((t, k) => {
+      if (!Array.isArray(t) || t.length !== 4 || !pair([t[0], t[1]]) || !pair([t[2], t[3]])) fail(`${m.file} term ${k + 1}: expected [zh, en, definition zh, definition en]`);
+      checkAll(`${m.file} term ${k + 1}`, t);
+    });
+    terms += (mod.terms || []).length;
+  });
+}
+
+// 3. mock-exam banks
+const onDisk = walk('content/exam').filter((f) => f.endsWith('.js')).map((f) => f.split('\\').join('/')).sort();
+if (JSON.stringify([...examFiles].sort()) !== JSON.stringify(onDisk)) fail(`assets/exam.js lists ${examFiles.join(', ')} but content/exam has ${onDisk.join(', ')}`);
+examFiles.forEach((f) => (existsSync(join(root, f)) ? run(f) : fail(`exam bank ${f} not found`)));
+for (const [mid, qs] of Object.entries(ctx.IF.exam)) {
+  if (!modIds.has(mid)) fail(`exam bank: unknown module ${mid}`);
+  if (!Array.isArray(qs) || !qs.length) { fail(`exam bank ${mid}: no questions`); continue; }
+  qs.forEach((q, k) => checkQuestion(`exam ${mid} ${k + 1}`, q));
+  bank += qs.length;
+}
+
+// 4. every file the site links to exists
+const html = readFileSync(join(root, 'index.html'), 'utf8');
+for (const m of html.matchAll(/(?:src|href)="([^"#:]+)"/g)) if (!existsSync(join(root, m[1]))) fail(`index.html links to missing ${m[1]}`);
+
+report();
+function report() {
+  const summary = `${COURSES ? COURSES.length : 0} courses, ${modIds.size} modules, ${lessons} lessons, ${quiz} quiz questions, ${bank} exam questions, ${terms} terms, ${scripts.length} scripts`;
+  if (errors.length) {
+    console.error(errors.map((e) => '✗ ' + e).join('\n'));
+    console.error(`\n${errors.length} problem(s). ${summary}`);
+    process.exit(1);
+  }
+  console.log(`✓ All checks passed: ${summary}`);
+  process.exit(0);
+}

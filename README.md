@@ -1,0 +1,159 @@
+# 投資基礎學堂 · Investment Basics
+
+非官方的雙語（繁體中文／English）互動學習網站，按 CFA Institute Investment Foundations® 證書公開的課程大綱編排：5 個課程、23 個單元、118 課。
+
+所有講解、例子、互動練習和測驗題目都是原創內容，並非 CFA Institute 的教材，與 CFA Institute 沒有任何關係。
+
+An unofficial bilingual (Traditional Chinese / English) interactive study site organised along the public syllabus of the CFA Institute Investment Foundations® Certificate. All content is original and unaffiliated with CFA Institute.
+
+## 打開方法 · How to open
+
+- 直接雙擊 `index.html`，用 Chrome、Edge 或 Firefox 打開即可，不需要安裝任何東西。
+- 或者在這個資料夾執行一個本地伺服器，例如 `npx serve .`，或用 VS Code 的 Live Server。
+- 字型由 Google Fonts 載入；離線時會自動改用電腦內的字型（Windows 上是 Microsoft JhengHei）。
+
+Double-click `index.html`, or serve the folder (`npx serve .`). No build step.
+
+## 進度 · Status
+
+| 課程 | 單元 | 課數 | 狀態 |
+|---|---|---|---|
+| Course 1 投資行業概覽與結構 | 6 | 24 | 已完成 |
+| Course 2 市場的類型與運作 | 4 | 17 | 已完成 |
+| Course 3 投資工具 | 5 | 31 | 已完成 |
+| Course 4 投資分析的輸入與工具 | 4 | 25 | 已完成 |
+| Course 5 滿足客戶需要 | 4 | 21 | 已完成 |
+
+## 檔案結構 · Structure
+
+```
+index.html            頁面外殼（頂部、目錄、主內容）
+assets/style.css      所有樣式；淺色和深色主題跟隨系統設定
+assets/app.js         路由、雙語切換、進度、測驗、詞彙表
+assets/widgets.js     互動元件：map、sort、steps、tabs，以及各課程的計算器（見下表）
+assets/exam.js        模擬考：抽題、計時、作答、成績分析和紀錄
+content/courses.js    5 個課程、23 個單元的大綱
+content/c1/m1.js …    每個單元一個檔案（講解、測驗、詞彙）
+content/exam/c1.js …  模擬考專用題庫，每個課程一個檔案（每單元 5 題）
+extras/trs.html       延伸專題：TRS 由淺入深
+```
+
+網址用 hash 路由：`#/c1`（課程）、`#/c1/m2`（單元）、`#/c1/m2/l3`（課）、`#/c1/m2/quiz`（測驗）、`#/exam`（模擬考）、`#/exam/run`（作答中）、`#/exam/r/<id>`（成績）、`#/glossary`、`#/about`。
+
+進度和語言設定儲存在瀏覽器的 localStorage（key：`if-study-v1`），只在這部電腦的這個瀏覽器有效。模擬考用另外兩個 key：`if-exam-cur-v1`（作答中的一份）和 `if-exam-v1`（最近 20 份成績、設定，以及每題做過的次數）。
+
+## 內容格式 · Content format
+
+每個單元檔案呼叫一次 `IF.addModule({...})`。所有文字都是 `[中文, English]` 一對：
+
+```js
+IF.addModule({
+  id: 'c2m1',                       // 要和 content/courses.js 的 id 一致
+  intro: [`中文簡介`, `English intro`],
+  lessons: [
+    {
+      id: 'l1',
+      title: [`課題`, `Lesson title`],
+      blocks: [
+        ['p', `段落`, `Paragraph`],
+        ['h3', `小標題`, `Subheading`],
+        ['ul', [`項目一`, `項目二`], [`Item one`, `Item two`]],   // 'ol' 為編號列表
+        ['key', `重點`, `Key point`],
+        ['warn', `常見誤解`, `Common mistake`],
+        ['ca', `加拿大情況`, `In Canada`],
+        ['dev', `開發者角度`, `Developer's angle`],
+        ['ex', `例子標題`, `Example title`, `例子內容`, `Example body`],
+        ['f', `公式（可以是 [中, 英]）`, `說明`, `Explanation`],
+        ['tbl', { head: [[`欄`, `Col`]], rows: [[[`格`, `Cell`]]] }],
+        ['w', 'sort', { /* 元件參數，見 assets/widgets.js */ }]
+      ]
+    }
+  ],
+  quiz: [
+    // [問題, Question, [[選項, Option], ...], 正確答案的索引, 解釋, Explanation]
+    [`問題`, `Question`, [[`甲`, `A`], [`乙`, `B`], [`丙`, `C`]], 1, `解釋`, `Explanation`]
+  ],
+  terms: [
+    // [中文詞彙, English term, 中文解釋, English definition]
+    [`流動性`, `Liquidity`, `以合理價格快速變現的能力。`, `The ability to turn an asset into cash quickly at a fair price.`]
+  ]
+});
+```
+
+文字用反引號（`` ` ``）包住，這樣中英文的引號和撇號都不會出錯。內容可以包含簡單的 HTML，例如 `<b>`、`<sup>`；`&` 要寫成 `&amp;`。
+
+### 互動元件 · Widgets
+
+| 名稱 | 用途 | 首次使用 |
+|---|---|---|
+| `map` | 可點選的流程或結構圖 | c1m1 |
+| `sort` | 分類練習 | c1m3 |
+| `steps` | 分步情境題 | c1m6 |
+| `tabs` | 分頁比較 | c1m4 |
+| `book` | 訂單簿：市價盤／限價盤怎樣成交 | c2m2 |
+| `lev` | 好倉／淡倉的保證金和槓桿 | c2m2 |
+| `tcost` | 交易成本拆解 | c2m2 |
+| `amm` | 自動做市商（x × y = k） | c2m2 |
+| `index` | 價格加權、市值加權、等權重指數 | c2m3 |
+| `hfee` | 對沖基金和基金中的基金的收費 | c2m4 |
+| `tvm` | 複利與單利、實際年利率、翻倍時間 | c3m1 |
+| `npv` | 淨現值、內部回報率和淨現值曲線 | c3m1 |
+| `loan` | 按揭供款（加拿大每半年複利／每月複利） | c3m1 |
+| `stats` | 平均數、中位數、標準差等描述統計 | c3m1 |
+| `normal` | 常態分佈與 68–95–99.7 法則 | c3m1 |
+| `corr` | 相關係數與兩項資產組合的風險 | c3m1 |
+| `ddm` | 股息折現模型與敏感度表 | c3m2 |
+| `bond` | 債券價格、孳息、存續期與凸性 | c3m3 |
+| `lines` | 比較曲線形狀（孳息曲線、J 曲線、期貨曲線） | c3m3 |
+| `futures` | 期貨的逐日盯市與追收保證金 | c3m4 |
+| `option` | 期權到期盈虧 | c3m4 |
+| `prop` | 物業的淨營運收入與資本化率估值 | c3m5 |
+| `market` | 供求均衡、曲線移動與價格管制 | c4m1 |
+| `elast` | 需求的價格彈性與總收入 | c4m1 |
+| `breakeven` | 收支平衡與經營槓桿 | c4m1 |
+| `gdpexp` | 支出法計算 GDP | c4m2 |
+| `gdpreal` | 名義與實質 GDP、平減指數 | c4m2 |
+| `infl` | 實質回報與購買力 | c4m2 |
+| `compadv` | 絕對優勢與比較優勢 | c4m3 |
+| `fxfwd` | 拋補利率平價與遠期匯率 | c4m3 |
+| `cross` | 交叉匯率與匯率變動 | c4m3 |
+| `bsheet` | 資產負債表與流動性、槓桿比率 | c4m4 |
+| `income` | 損益表、利潤率與每股盈利 | c4m4 |
+| `dupont` | 杜邦分析 | c4m4 |
+| `riskprof` | 承受風險的能力與意願（簡化問卷） | c5m1 |
+| `divers` | 分散投資與系統性風險的下限 | c5m2 |
+| `alloc` | 資產配置的預期回報與風險 | c5m2 |
+| `feedrag` | 收費差異對長期回報的影響 | c5m2 |
+| `valrisk` | 參數法風險值與預期尾部損失 | c5m3 |
+| `twr` | 時間加權回報與金額加權回報 | c5m4 |
+| `riskm` | 標準差、最大跌幅、貝他與追蹤誤差 | c5m4 |
+| `ratios` | 夏普、特雷諾、資訊比率與 M² | c5m4 |
+| `capm` | 證券市場線與詹森阿爾法 | c5m4 |
+| `brinson` | 表現歸因：配置、選擇與互動效應 | c5m4 |
+
+參數格式見 `assets/widgets.js` 每個元件上方的註解，或參考首次使用的單元檔案。
+
+## 模擬考 · Mock exam
+
+- 題庫 = 各單元測驗的 184 題 + `content/exam/` 的 115 題模擬考專用題，共 299 題。題目 id 是 `c3m2.q5`（單元測驗第 6 題）或 `c3m2.x0`（模擬考專用第 1 題）。
+- 專用題庫的格式和單元測驗相同，每個檔案按單元呼叫 `IF.addExam('c3m2', [ ... ])`。
+- 可選 20、50 或 100 題，可選範圍（課程）和是否計時。計時按每題 84 秒（100 題 = 2 小時 20 分鐘）。
+- 抽題按各單元的課數比例分配（最大餘數法），每個單元內先抽做過次數最少的題目。
+- 每份試卷重新排列選項，正確答案平均分佈在 A、B、C，不會連續三題在同一位置。
+- 交卷後顯示得分、各課程和單元的表現、逐題解釋；可以重考同一份題目，或「練習弱項」（答錯的題目加同單元未做過的題目，最多 20 題）。
+- 70% 只是本網站的參考目標；CFA Institute 沒有公佈合格分數。
+- 寫選項時，正確答案不要明顯比其他選項長，否則會變成答題線索。
+
+## 新增一個單元 · Adding a module
+
+1. 參照 `content/c1/m1.js` 的格式，建立 `content/cX/mY.js`。
+2. 在 `content/courses.js` 把該單元的 `file` 由 `null` 改成檔案路徑。
+3. 重新整理瀏覽器即可。
+
+全部 5 個課程已經完成。日後在 Claude Code 修改或擴充時，可以這樣開始：「按 content/c1/m1.js 的格式和 README 的內容格式，在 Course 3 Module 3 第 2 課加一個加拿大政府債券的例子。」
+
+## 免責聲明 · Disclaimer
+
+教學用途。所有例子和數字都是示例，並非投資建議。涉及真實事件的例子以公開報道為基礎，細節日後可能有更新。CFA Institute 和 Investment Foundations 是 CFA Institute 的商標。
+
+For learning only; not investment advice. CFA Institute and Investment Foundations are trademarks of CFA Institute.
