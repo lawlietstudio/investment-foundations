@@ -446,4 +446,36 @@
     segClick(el, 'sc', (k) => { sc = k; calc(); });
     calc();
   };
+
+  /* bondam: a bond issued at a discount or premium, carried at amortised cost with the effective interest method.
+     params: { face, cpn (coupon %, paid annually), mkt (market rate at issue %), n (years) } */
+  W.bondam = function (el, p, h) {
+    const { L } = h;
+    const id = nid();
+    el.innerHTML = head(L, p) +
+      `<div class="wf">${inp(L, id + '-f', ['面值', 'Face value'], d(p.face, 1000), '100', 'min="0"')}${inp(L, id + '-c', ['票面利率 %（每年付息）', 'Coupon rate % (paid annually)'], d(p.cpn, 5), '0.25', 'min="0"')}${inp(L, id + '-m', ['發行時的市場利率 %', 'Market rate at issue %'], d(p.mkt, 6), '0.25', 'min="0"')}${inp(L, id + '-n', ['年期', 'Years to maturity'], d(p.n, 5), '1', 'min="1" max="15"')}</div>
+      <div class="wr" aria-live="polite"></div>
+      <div class="tw"><table>${ths(L, [['年', 'Year'], ['期初帳面值', 'Opening carrying amount'], ['利息開支', 'Interest expense'], ['支付的票息', 'Coupon paid'], ['期末帳面值', 'Closing carrying amount']])}<tbody data-t="1"></tbody></table></div>
+      <p class="note2">${L(['利息開支 = 期初帳面值 × 發行時的市場利率；票息 = 面值 × 票面利率。兩者的差額就是折讓（或溢價）的攤銷，令帳面值在到期時等於面值。', 'Interest expense = opening carrying amount × market rate at issue; coupon = face value × coupon rate. The difference is the amortisation of the discount (or premium), bringing the carrying amount to face value at maturity.'])}</p>`;
+    function calc() {
+      const F = Math.max(0, val(el, id + '-f')), c = Math.max(0, val(el, id + '-c')) / 100, m = Math.max(0, val(el, id + '-m')) / 100, N = clamp(Math.round(val(el, id + '-n')), 1, 15);
+      const cp = F * c, pr = (m ? cp * (1 - Math.pow(1 + m, -N)) / m : cp * N) + F * Math.pow(1 + m, -N);
+      let ca = pr, ti = 0; const rows = [];
+      for (let y = 1; y <= N; y++) {
+        const ie = ca * m, cl = ca + ie - cp;
+        rows.push(`<tr><td>${y}</td><td>${fmt(ca, 2)}</td><td>${fmt(ie, 2)}</td><td>${fmt(cp, 2)}</td><td>${fmt(cl, 2)}</td></tr>`);
+        ti += ie; ca = cl;
+      }
+      el.querySelector('[data-t]').innerHTML = rows.join('');
+      const gap = pr - F;
+      el.querySelector('.wr').innerHTML =
+        fig(L, ['發行價（所得款項）', 'Issue price (proceeds)'], fmt(pr, 2)) +
+        fig(L, gap < 0 ? ['折讓', 'Discount'] : ['溢價', 'Premium'], fmt(Math.abs(gap), 2), Math.abs(gap) < 0.005 ? '' : gap < 0 ? 'neg' : 'pos') +
+        fig(L, ['整段年期的利息開支', 'Total interest expense over the life'], fmt(ti, 2)) +
+        fig(L, ['整段年期支付的票息', 'Total coupons paid'], fmt(cp * N, 2));
+      h.tag(el);
+    }
+    el.addEventListener('input', calc);
+    calc();
+  };
 })();
