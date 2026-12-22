@@ -12,7 +12,7 @@
   const IF = (window.IF = window.IF || {});
   IF.exam = IF.exam || {};
   IF.addExam = (mid, qs) => { IF.exam[mid] = qs; };
-  IF.examFiles = ['content/exam/c1.js', 'content/exam/c2.js', 'content/exam/c3.js', 'content/exam/c4.js', 'content/exam/c5.js'];
+  IF.examFiles = ['content/exam/c1.js', 'content/exam/c2.js', 'content/exam/c3.js', 'content/exam/c4.js', 'content/exam/c5.js', 'content/exam/l1-qm.js', 'content/exam/l1-ec.js', 'content/exam/l1-cf.js', 'content/exam/l1-fsa.js', 'content/exam/l1-eq.js', 'content/exam/l1-fi.js', 'content/exam/l1-dr.js', 'content/exam/l1-ai.js', 'content/exam/l1-pc.js', 'content/exam/l1-et.js'];
 
   const KEY = 'if-exam-v1';
   const CUR = 'if-exam-cur-v1';
@@ -88,7 +88,8 @@
       const parts = open.map((x) => { const v = (left * x.w) / W; return { x, v, f: v - Math.floor(v) }; });
       let given = 0;
       parts.forEach((p) => { const add = Math.min(Math.floor(p.v), p.x.cap - q[p.x.key]); q[p.x.key] += add; given += add; });
-      parts.sort((a, b) => b.f - a.f);
+      parts.forEach((p) => { p.r = Math.random(); });  // equal remainders: a random one gets the extra question
+      parts.sort((a, b) => b.f - a.f || a.r - b.r);
       for (const p of parts) { if (given >= left) break; if (q[p.x.key] < p.x.cap) { q[p.x.key] += 1; given += 1; } }
       if (!given) break;
       left -= given;
@@ -97,20 +98,29 @@
   }
 
   // n questions from the chosen courses, spread by each module's share of the lessons,
-  // taking the questions seen least often first.
+  // taking the questions seen least often first; among those seen equally often, exam-only
+  // questions come before module-quiz ones, which the reader may already know from the lessons.
   function draw(n, scope) {
     const seen = db().seen;
     const groups = {};
     pool(scope).forEach((x) => { (groups[x.mid] = groups[x.mid] || []).push(x); });
     const mods = IF.app.flat().filter(({ m }) => groups[m.id]);
-    // Investment Foundations: by lessons. CFA Level I: by the topic's exam weight, then by lessons within it.
-    const topicLessons = {};
-    mods.forEach(({ c, m }) => { topicLessons[c.id] = (topicLessons[c.id] || 0) + (m.lessons || 1); });
-    const weight = ({ c, m }) => (c.weight ? ((c.weight[0] + c.weight[1]) / 2) * (m.lessons || 1) / topicLessons[c.id] : m.lessons || 1);
-    const want = quotas(mods.map((x) => ({ key: x.m.id, w: weight(x), cap: groups[x.m.id].length })), n);
+    const byLessons = (list, k) => quotas(list.map((x) => ({ key: x.m.id, w: x.m.lessons || 1, cap: groups[x.m.id].length })), k);
+    // Investment Foundations: by lessons. CFA Level I: first split among topics by exam weight, so topic
+    // totals follow the weights, then within each topic by lessons.
+    let want = {};
+    if (mods.some(({ c }) => c.weight)) {
+      const topics = {};
+      mods.forEach((x) => { (topics[x.c.id] = topics[x.c.id] || { c: x.c, ms: [] }).ms.push(x); });
+      const list = Object.values(topics);
+      const tq = quotas(list.map((t) => ({ key: t.c.id, w: t.c.weight ? (t.c.weight[0] + t.c.weight[1]) / 2 : 1, cap: t.ms.reduce((sum, x) => sum + groups[x.m.id].length, 0) })), n);
+      list.forEach((t) => Object.assign(want, byLessons(t.ms, tq[t.c.id])));
+    } else {
+      want = byLessons(mods, n);
+    }
     let ids = [];
     mods.forEach(({ m }) => {
-      const g = groups[m.id].map((x) => ({ id: x.id, s: (seen[x.id] || 0) + Math.random() * 0.9 }));
+      const g = groups[m.id].map((x) => ({ id: x.id, s: (seen[x.id] || 0) + (x.id.includes('.q') ? 0.5 : 0) + Math.random() * 0.45 }));
       g.sort((a, b) => a.s - b.s);
       ids = ids.concat(g.slice(0, want[m.id]).map((y) => y.id));
     });
@@ -246,8 +256,8 @@
       const topics = A.coursesOf('l1');
       const ready = topics.filter(hasContent).length;
       h += all.length
-        ? B(`按正式考試的形式練習：CFA Level I 有 180 條選擇題，分兩節，每節 90 題、約 135 分鐘；每題三個選項，答錯不扣分。這裏的題目全部原創，並非官方試題，按 2027 年各科目的考試比重抽題，並優先抽出你未做過的題目。題庫現有 ${all.length} 題，只來自已完成的科目（${ready} / ${topics.length}）；其他科目完成後會自動加入。你已做過其中 ${seenN} 題。`,
-          `Practise in the format of the exam: CFA Level I has 180 multiple-choice questions in two sessions of 90, about 135 minutes each, with three options a question and no penalty for wrong answers. Every question here is original, not an official one, drawn by each topic's 2027 exam weight, with questions you haven't seen first. The bank holds ${all.length} questions, only from the topics written so far (${ready} of ${topics.length}); others join as they are finished. You have seen ${seenN} of them.`)
+        ? B(`按正式考試的形式練習：CFA Level I 有 180 條選擇題，分兩節，每節 90 題、約 135 分鐘；每題三個選項，答錯不扣分。這裏的題目全部原創，並非官方試題，按 2027 年各科目的考試比重抽題，並優先抽出你未做過的題目，其中模擬考專用的題目會先於各 LM 的測驗題出現。題庫共 ${all.length} 題（LM 測驗 ${nQuiz} 題，加上模擬考專用的 ${all.length - nQuiz} 題）${ready < topics.length ? `，只來自已完成的科目（${ready} / ${topics.length}）；其他科目完成後會自動加入` : ''}。你已做過其中 ${seenN} 題。`,
+          `Practise in the format of the exam: CFA Level I has 180 multiple-choice questions in two sessions of 90, about 135 minutes each, with three options a question and no penalty for wrong answers. Every question here is original, not an official one, drawn by each topic's 2027 exam weight, with questions you haven't seen first and those written for the mock exam ahead of the LM quiz questions. The bank holds ${all.length} questions (${nQuiz} from the LM quizzes plus ${all.length - nQuiz} written for the mock exam)${ready < topics.length ? `, only from the topics written so far (${ready} of ${topics.length}); others join as they are finished` : ''}. You have seen ${seenN} of them.`)
         : B('CFA Level I 的內容正在撰寫中；第一個科目完成後，就可以在這裏做 Level I 模擬考。', 'CFA Level I is being written; once the first topic is finished, you can take a Level I mock exam here.');
     } else {
       h += B(`按正式評估的形式練習：CFA Institute 列明，Investment Foundations 證書最後要通過一個有 100 條選擇題的網上評估，可以考兩次。這裏的題目全部原創，並非官方試題。題庫共 ${all.length} 題（各單元測驗 ${nQuiz} 題，加上模擬考專用的 ${all.length - nQuiz} 題），按各課程的課數比例抽題，並優先抽出你未做過的題目；你已做過其中 ${seenN} 題。`,

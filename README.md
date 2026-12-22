@@ -80,6 +80,7 @@ assets/exam.js        模擬考：抽題、計時、作答、成績分析和紀�
 content/courses.js    Investment Foundations：5 個課程、23 個單元的大綱
 content/c1/m1.js …    每個單元一個檔案（講解、測驗、詞彙）
 content/exam/c1.js …  模擬考專用題庫，每個課程一個檔案（每單元 5 題）
+content/exam/l1-qm.js … CFA Level I 模擬考專用題庫，每個科目一個檔案（每個 LM 3 題，共 306 題）
 content/l1/topics.js  CFA Level I：10 個科目、102 個 learning modules 的大綱和考試比重
 content/l1/qm/m1.js … CFA Level I 每個 learning module 一個檔案，格式和上面相同
 extras/trs.html       延伸專題：TRS 由淺入深
@@ -186,10 +187,12 @@ IF.addModule({
 
 ## 模擬考 · Mock exam
 
-- 題庫 = 各單元測驗的 184 題 + `content/exam/` 的 115 題模擬考專用題，共 299 題。題目 id 是 `c3m2.q5`（單元測驗第 6 題）或 `c3m2.x0`（模擬考專用第 1 題）。
+- Investment Foundations 題庫 = 各單元測驗的 184 題 + `content/exam/c1.js` 至 `c5.js` 的 115 題模擬考專用題，共 299 題。
+- CFA Level I 題庫 = 各 LM 測驗的 816 題 + `content/exam/l1-*.js` 的 306 題模擬考專用題（每個 LM 3 題），共 1,122 題。
+- 題目 id 是 `c3m2.q5`（單元測驗第 6 題）或 `c3m2.x0`（模擬考專用第 1 題）；Level I 例如 `fi7.q2`、`fi7.x0`。
 - 專用題庫的格式和單元測驗相同，每個檔案按單元呼叫 `IF.addExam('c3m2', [ ... ])`。
 - 先揀課程：Investment Foundations 可選 20、50 或 100 題，計時按每題 84 秒（100 題 = 2 小時 20 分鐘）；CFA Level I 可選 30、90（一節）或 180 題（完整），計時按每題 90 秒（90 題 = 135 分鐘）。
-- 抽題用最大餘數法：Investment Foundations 按各單元的課數比例；CFA Level I 按各科目 2027 年考試比重的中位數，再按科目內各 LM 的課數分配。每個單元內先抽做過次數最少的題目。Level I 只會用已完成科目的題目。
+- 抽題用最大餘數法：Investment Foundations 按各單元的課數比例；CFA Level I 先按各科目 2027 年考試比重的中位數把題數分給各科目，再按科目內各 LM 的課數分配。每個單元內先抽做過次數最少的題目；做過次數相同時，模擬考專用題先於測驗題。
 - 每份試卷重新排列選項，正確答案平均分佈在 A、B、C，不會連續三題在同一位置。
 - 交卷後顯示得分、各課程和單元的表現、逐題解釋；可以重考同一份題目，或「練習弱項」（答錯的題目加同單元未做過的題目，最多 20 題）。
 - 70% 只是本網站的參考目標；CFA Institute 沒有公佈合格分數。
