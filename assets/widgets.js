@@ -455,7 +455,7 @@
     const cid = 'cp' + (++uid);
     let s = `<svg class="ch" viewBox="0 0 ${w} ${hh}" width="${w}" height="${hh}" aria-hidden="true"><defs><clipPath id="${cid}"><rect x="${l}" y="${t - 6}" width="${w - l - r}" height="${hh - t - b + 12}"/></clipPath></defs>`;
     (o.yt || []).forEach((v) => { const y = Y(v).toFixed(1); s += `<line class="gl" x1="${l}" x2="${w - r}" y1="${y}" y2="${y}"/><text class="tk" x="${l - 8}" y="${(+y + 4).toFixed(1)}" text-anchor="end">${yf(v)}</text>`; });
-    (o.xt || []).forEach((v) => { s += `<text class="tk" x="${X(v).toFixed(1)}" y="${hh - 9}" text-anchor="middle">${xf(v)}</text>`; });
+    (o.xt || []).filter((v) => v >= Math.min(o.x[0], o.x[1]) && v <= Math.max(o.x[0], o.x[1])).forEach((v) => { const x = X(v), e = x > w - r - 14; s += `<text class="tk" x="${(e ? Math.min(x + 6, w - 1) : x).toFixed(1)}" y="${hh - 9}" text-anchor="${e ? 'end' : 'middle'}">${xf(v)}</text>`; });
     s += `<g clip-path="url(#${cid})">`;
     (o.areas || []).forEach((a) => { s += `<polygon class="${a.c || 'a1'}" points="${P(a.pts)}"/>`; });
     if (o.zero && o.y[0] < 0 && o.y[1] > 0) s += `<line class="zl" x1="${l}" x2="${w - r}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}"/>`;
