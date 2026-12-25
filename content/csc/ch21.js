@@ -1,0 +1,128 @@
+/* CSC · Section 7 · Chapter 21 — Alternative investments: strategies and performance (original content) */
+IF.addModule({
+  id: 'ch21',
+  intro: [
+    `對沖基金和另類互惠基金採用很多不同的策略，風險和回報的來源亦很不同。本章把主要策略分為三類：相對價值、事件驅動和方向性，逐一說明它們怎樣賺錢和有甚麼風險，然後介紹評估另類策略表現的指標，以及多策略基金和基金中的基金。`,
+    `Hedge funds and alternative mutual funds use many strategies with very different sources of risk and return. This chapter groups the main strategies into relative value, event-driven and directional, explains how each makes money and what can go wrong, then covers the measures used to judge alternative strategies and the role of multi-strategy funds and funds of funds.`
+  ],
+  lessons: [
+    {
+      id: 'l1',
+      title: [`相對價值和事件驅動策略`, `Relative value and event-driven strategies`],
+      blocks: [
+        ['p', `<b>相對價值</b>策略嘗試從相關證券之間的價格偏差中獲利，同時對沖大部分市場風險。它們的回報一般較平穩，但每宗交易的利潤很薄，所以常用槓桿放大，一旦價格關係失效，損失可以很大。`,
+              `<b>Relative value</b> strategies try to profit from price gaps between related securities while hedging most market risk. Returns are usually steady, but each trade's margin is thin, so leverage is often used; if the price relationship breaks down, losses can be large.`],
+        ['ul', [`<b>股票市場中性</b>：買入預期表現較好的股票、沽空預期表現較差的股票，令組合的淨貝他接近零，回報主要來自選股。`,
+                `<b>可換股套利</b>：買入被低估的可換股債券，同時沽空發行人的股票，對沖股價變動，賺取債券的收益和估值偏差。`,
+                `<b>定息套利</b>：利用相似債券之間的息差偏差，例如新舊發行的政府債券或不同年期之間的關係，通常要用很高的槓桿。`],
+               [`<b>Equity market neutral</b>: buy stocks expected to do better and short those expected to do worse, keeping net beta near zero so returns come from stock selection.`,
+                `<b>Convertible arbitrage</b>: buy undervalued convertible bonds and short the issuer's shares to hedge price moves, earning the bond's income and the mispricing.`,
+                `<b>Fixed income arbitrage</b>: exploit gaps between similar bonds, such as new and older government issues or relationships across maturities, usually with heavy leverage.`]],
+        ['p', `<b>事件驅動</b>策略針對公司的重大事件，例如收購合併、重組、破產或股東行動。`,
+              `<b>Event-driven</b> strategies target corporate events such as mergers, restructurings, bankruptcies and shareholder campaigns.`],
+        ['ul', [`<b>合併套利</b>：公司宣布被收購後，目標公司的股價通常略低於收購價，反映交易可能失敗的風險。經理買入目標公司（如果以股票作代價，同時沽空收購公司），賺取交易完成時的差價。`,
+                `<b>困境證券</b>：以大幅折讓買入陷入財困或破產公司的債券或貸款，期望重組後價值回升。`,
+                `<b>維權投資</b>：買入相當數量的股份，向管理層爭取改變，例如出售業務、更換董事或增加回購。`],
+               [`<b>Merger arbitrage</b>: after a takeover is announced, the target usually trades a little below the offer price, reflecting the risk the deal fails. The manager buys the target (and, in a share deal, shorts the acquirer) to earn the spread when the deal closes.`,
+                `<b>Distressed securities</b>: buy the bonds or loans of troubled or bankrupt companies at deep discounts, expecting value to recover after restructuring.`,
+                `<b>Activism</b>: build a sizeable stake and push management for change, such as selling a business, replacing directors or buying back more shares.`]],
+        ['ex', `例子：合併套利的差價`, `Example: a merger arbitrage spread`,
+              `A 公司宣布以每股 40 元現金收購 B 公司，預計六個月後完成。B 公司的股價升至 38.80 元。套利者以 38.80 元買入，如果交易如期完成，可賺 1.20 元，即約 3.1%（六個月），年化約 6.3%。如果交易因監管或融資問題告吹，B 公司的股價可能跌回宣布前的 30 元，每股虧損 8.80 元。合併套利的回報看似穩定，其實是收取「交易失敗保險」的報酬。`,
+              `Company A agrees to buy Company B for $40 a share in cash, expected to close in six months. B's shares rise to $38.80. An arbitrageur buys at $38.80 and, if the deal closes on time, makes $1.20, about 3.1% in six months or roughly 6.3% annualized. If the deal collapses over regulatory or financing problems, B could fall back to its pre-deal $30, a loss of $8.80 a share. Merger arbitrage's steady returns are really payment for insuring against deal failure.`]
+      ]
+    },
+    {
+      id: 'l2',
+      title: [`方向性策略`, `Directional strategies`],
+      blocks: [
+        ['p', `<b>方向性</b>策略會押注市場或資產的方向，承擔較多的市場風險，回報的波動亦較大。`,
+              `<b>Directional</b> strategies bet on the direction of markets or assets, taking more market risk and producing more volatile returns.`],
+        ['ul', [`<b>好淡倉股票</b>（long/short equity）：同時持有好倉和淡倉，但一般偏向淨好倉（例如好倉 130%、淡倉 70%），回報來自選股和部分市場升幅。這是最常見的對沖基金策略。`,
+                `<b>環球宏觀</b>：按對利率、匯率、經濟和政策的判斷，在全球股票、債券、貨幣和商品市場建立大額持倉。`,
+                `<b>管理期貨</b>（商品交易顧問，CTA）：主要以系統化的模型，在期貨市場追隨價格趨勢，好倉和淡倉都會做；在持續的大升或大跌市況中往往表現較好。`,
+                `<b>新興市場</b>：專注於新興市場的股票和債券，可能包括流動性較低的證券。`,
+                `<b>專門沽空</b>：主要持有淡倉，尋找被高估或有問題的公司；在升市中通常虧損。`],
+               [`<b>Long/short equity</b>: holds longs and shorts but usually tilts net long (say 130% long and 70% short), earning from stock selection plus some market gain. It is the most common hedge fund strategy.`,
+                `<b>Global macro</b>: takes large positions across world stock, bond, currency and commodity markets based on views about rates, currencies, economies and policy.`,
+                `<b>Managed futures</b> (commodity trading advisors, CTAs): mostly systematic models that follow price trends in futures, long and short; they often do well in sustained big rallies or sell-offs.`,
+                `<b>Emerging markets</b>: focus on emerging-market stocks and bonds, possibly including less liquid securities.`,
+                `<b>Dedicated short bias</b>: mainly short positions in overvalued or troubled companies; usually loses in rising markets.`]],
+        ['f', [`總持倉 = 好倉 + 淡倉；淨持倉 = 好倉 − 淡倉（均以佔資產淨值的百分比表示）`, `Gross exposure = longs + shorts; net exposure = longs − shorts (each as % of NAV)`], `總持倉和淨持倉`, `Gross and net exposure`],
+        ['w', 'lsexp', { title: [`好淡倉基金的持倉和市場風險`, `Exposure and market risk of a long/short fund`], nav: 100, long: 130, short: 70, bl: 1.1, bs: 1.2, mkt: -10 }],
+        ['key', `淨持倉顯示基金對市場方向的押注，總持倉則顯示槓桿和整體風險的大小。一隻淨持倉 60%、總持倉 200% 的基金，與一隻淨持倉 60%、只有好倉的基金，風險並不相同：前者的淡倉如果「逼淡倉」（short squeeze）急升，損失可以很大。`,
+                `Net exposure shows the fund's bet on market direction; gross exposure shows its leverage and overall risk. A fund 60% net and 200% gross is not as safe as a 60% long-only fund: if its shorts spike in a short squeeze, losses can be large.`]
+      ]
+    },
+    {
+      id: 'l3',
+      title: [`評估另類策略的表現`, `Evaluating alternative strategies`],
+      blocks: [
+        ['p', `另類策略的回報分佈往往與股票不同：有些策略（例如合併套利和部分信貸策略）大部分時間賺取穩定的小額回報，但偶爾出現很大的虧損，所以只看平均回報和標準差並不足夠。常用的評估指標包括：`,
+              `Alternative strategies' return patterns often differ from stocks: some, such as merger arbitrage and some credit strategies, earn small steady gains most of the time with occasional large losses, so average return and standard deviation are not enough. Common measures include:`],
+        ['ul', [`<b>最大跌幅</b>（maximum drawdown）：由高點跌至其後最低點的最大跌幅，反映投資者可能經歷的最壞情況。`,
+                `<b>索提諾比率</b>（Sortino ratio）：與夏普比率相似，但只以「下跌」的波動量度風險，因為投資者一般只擔心下跌。`,
+                `<b>與市場的相關性和貝他</b>：檢查策略是否真的提供分散效果，還是只是有槓桿的股票投資。`,
+                `<b>Alpha</b>：扣除市場風險後的額外回報，代表經理真正的增值。`],
+               [`<b>Maximum drawdown</b>: the largest fall from a peak to the low that follows, showing the worst an investor might live through.`,
+                `<b>Sortino ratio</b>: like the Sharpe ratio, but measuring risk only by downside volatility, since investors mostly worry about losses.`,
+                `<b>Correlation and beta with the market</b>: checking whether the strategy really diversifies or is just leveraged equity exposure.`,
+                `<b>Alpha</b>: return beyond what market risk explains, the manager's true value added.`]],
+        ['w', 'mdd', { title: [`最大跌幅和收復所需的升幅`, `Maximum drawdown and the gain needed to recover`], path: [12, 8, -15, -22, 10, 18, 6] }],
+        ['h3', `多策略基金和基金中的基金`, `Multi-strategy funds and funds of funds`],
+        ['p', `<b>多策略基金</b>在同一隻基金內由多個團隊執行不同的策略，經理可以按機會調配資金。<b>對沖基金中的基金</b>（fund of hedge funds）投資於多隻對沖基金，提供分散投資和專業的經理挑選及盡職審查，亦讓較小額的投資者接觸到門檻較高的基金；代價是多一層管理費和表現費，而且即使整體虧損，個別表現好的基金仍可能收取表現費。`,
+              `A <b>multi-strategy fund</b> runs several strategies with different teams inside one fund and can shift capital between them. A <b>fund of hedge funds</b> invests in several hedge funds, offering diversification, professional manager selection and due diligence, and access for smaller investors to funds with high minimums; the cost is an extra layer of management and performance fees, and individual winners may still charge performance fees even if the whole portfolio loses.`],
+        ['warn', `另類策略的過往表現受市況影響很大：某些策略在利率持續下降的年代表現很好，但在利率上升或流動性收緊時可能出現罕見的大虧損。評估時要看完整的經濟週期，並了解在極端市況下的表現，例如 2008 年金融危機和 2020 年疫情初期。`,
+                 `Alternative strategies' past results depend heavily on conditions: some thrived during long periods of falling rates but can suffer rare large losses when rates rise or liquidity dries up. Judge them over a full cycle and look at how they behaved in extremes such as the 2008 financial crisis and the early 2020 pandemic sell-off.`]
+      ]
+    }
+  ],
+  quiz: [
+    [`一隻基金買入預期表現較好的股票、沽空預期表現較差的股票，令淨貝他接近零。這是甚麼策略？`, `A fund buys stocks it expects to outperform, shorts those expected to underperform and keeps net beta near zero. Which strategy is this?`,
+      [[`股票市場中性`, `Equity market neutral`], [`環球宏觀`, `Global macro`], [`管理期貨`, `Managed futures`], [`專門沽空`, `Dedicated short bias`]], 0,
+      `股票市場中性把市場風險對沖掉，回報主要來自好倉和淡倉之間的選股差異。`,
+      `Equity market neutral hedges out market risk, so returns come from the gap between its longs and shorts.`],
+    [`可換股套利一般的做法是：`, `Convertible arbitrage typically involves:`,
+      [[`買入可換股債券，沽空發行人的股票`, `Buying convertible bonds and shorting the issuer's shares`], [`買入股票，沽空政府債券`, `Buying shares and shorting government bonds`], [`只持有可換股債券的好倉`, `Holding only long convertible bonds`], [`沽空可換股債券，買入期權`, `Shorting convertibles and buying options`]], 0,
+      `可換股套利買入被低估的可換股債券，同時沽空股票對沖股價變動，賺取估值偏差和債券收益。`,
+      `Convertible arbitrage buys undervalued convertibles and shorts the shares to hedge price moves, earning the mispricing and the bond's income.`],
+    [`一宗現金收購的收購價是每股 25 元，目標公司股價是 24.25 元。如果交易完成，合併套利者每股可賺約：`, `A cash takeover offers $25 a share and the target trades at $24.25. If the deal closes, a merger arbitrageur earns about:`,
+      [[`0.75 元（約 3.1%）`, `$0.75 (about 3.1%)`], [`0.75 元（約 0.3%）`, `$0.75 (about 0.3%)`], [`2.50 元（約 10%）`, `$2.50 (about 10%)`], [`沒有任何利潤`, `Nothing at all`]], 0,
+      `差價 = 25 − 24.25 = 0.75 元，相對買入價約 3.1%。這個回報是承擔交易失敗風險的報酬。`,
+      `The spread is 25 − 24.25 = $0.75, about 3.1% of the price paid, compensation for the risk the deal fails.`],
+    [`一隻好淡倉基金的好倉是資產淨值的 140%，淡倉是 60%。它的總持倉和淨持倉分別是：`, `A long/short fund is 140% long and 60% short. Its gross and net exposures are:`,
+      [[`總持倉 200%，淨持倉 80%`, `200% gross, 80% net`], [`總持倉 80%，淨持倉 200%`, `80% gross, 200% net`], [`總持倉 140%，淨持倉 60%`, `140% gross, 60% net`], [`總持倉 100%，淨持倉 100%`, `100% gross, 100% net`]], 0,
+      `總持倉 = 140 + 60 = 200%；淨持倉 = 140 − 60 = 80%。`,
+      `Gross = 140 + 60 = 200%; net = 140 − 60 = 80%.`],
+    [`哪一種策略主要以系統化模型在期貨市場追隨價格趨勢？`, `Which strategy mainly follows price trends in futures markets using systematic models?`,
+      [[`合併套利`, `Merger arbitrage`], [`管理期貨（CTA）`, `Managed futures (CTAs)`], [`困境證券`, `Distressed securities`], [`可換股套利`, `Convertible arbitrage`]], 1,
+      `管理期貨（商品交易顧問）多以趨勢追隨模型買賣各類期貨，好倉淡倉都會做。`,
+      `Managed futures funds (CTAs) mostly use trend-following models across futures, long and short.`],
+    [`一個組合由 100 升至 150，再跌至 105，之後回升至 130。它的最大跌幅是：`, `A portfolio rises from 100 to 150, falls to 105, then recovers to 130. Its maximum drawdown is:`,
+      [[`−20%`, `−20%`], [`−30%`, `−30%`], [`−45%`, `−45%`], [`−5%`, `−5%`]], 1,
+      `最大跌幅由高點 150 計至其後的低點 105：105 ÷ 150 − 1 = −30%。`,
+      `Maximum drawdown runs from the 150 peak to the 105 low: 105 ÷ 150 − 1 = −30%.`],
+    [`索提諾比率與夏普比率的主要分別是：`, `The main difference between the Sortino and Sharpe ratios is that the Sortino ratio:`,
+      [[`只以下跌的波動量度風險`, `Measures risk using only downside volatility`], [`不扣除無風險利率`, `Ignores the risk-free rate`], [`只適用於債券`, `Applies only to bonds`], [`以貝他代替標準差`, `Uses beta instead of standard deviation`]], 0,
+      `索提諾比率只把低於目標的回報計作風險，因為投資者主要擔心下跌；以貝他量度風險的是特雷諾比率。`,
+      `The Sortino ratio counts only returns below a target as risk; the Treynor ratio is the one that uses beta.`],
+    [`投資於對沖基金中的基金的主要缺點是：`, `The main drawback of a fund of hedge funds is:`,
+      [[`完全沒有分散投資的效果`, `It offers no diversification at all`], [`多一層管理費和表現費`, `A second layer of fees`], [`按規定不可以投資於對沖基金`, `It is barred from buying hedge funds`], [`不會對相關基金做任何盡職審查`, `It does no due diligence on its funds`]], 1,
+      `基金中的基金提供分散投資和專業挑選，但投資者要同時負擔相關基金和基金中的基金兩層收費。`,
+      `Funds of funds offer diversification and professional selection, but investors pay fees at both the underlying funds and the fund-of-funds level.`]
+  ],
+  terms: [
+    [`相對價值策略`, `Relative value strategy`, `從相關證券之間的價格偏差獲利、並對沖大部分市場風險的策略。`, `A strategy profiting from price gaps between related securities while hedging most market risk.`],
+    [`股票市場中性`, `Equity market neutral`, `好倉和淡倉互相抵銷、淨貝他接近零的股票策略。`, `An equity strategy with offsetting longs and shorts and net beta near zero.`],
+    [`可換股套利`, `Convertible arbitrage`, `買入可換股債券並沽空相關股票的策略。`, `Buying convertibles and shorting the related shares.`],
+    [`合併套利`, `Merger arbitrage`, `在收購宣布後買入目標公司、賺取與收購價差價的策略。`, `Buying a takeover target to earn the spread to the offer price.`],
+    [`困境證券`, `Distressed securities`, `財困或破產公司的債券、貸款或股份。`, `Bonds, loans or shares of troubled or bankrupt companies.`],
+    [`好淡倉股票`, `Long/short equity`, `同時持有股票好倉和淡倉、一般偏向淨好倉的策略。`, `Holding long and short stock positions, usually net long.`],
+    [`環球宏觀`, `Global macro`, `按宏觀經濟判斷在全球各類市場建立持倉的策略。`, `Taking positions across global markets on macroeconomic views.`],
+    [`管理期貨`, `Managed futures`, `以系統化模型在期貨市場追隨趨勢的策略。`, `Systematic trend-following in futures markets.`],
+    [`總持倉`, `Gross exposure`, `好倉加淡倉佔資產淨值的百分比。`, `Longs plus shorts as a percentage of NAV.`],
+    [`淨持倉`, `Net exposure`, `好倉減淡倉佔資產淨值的百分比。`, `Longs minus shorts as a percentage of NAV.`],
+    [`最大跌幅`, `Maximum drawdown`, `由高點跌至其後最低點的最大百分比跌幅。`, `The largest percentage fall from a peak to the following low.`],
+    [`索提諾比率`, `Sortino ratio`, `以下跌波動量度風險的經風險調整回報指標。`, `A risk-adjusted return measure using downside volatility.`],
+    [`基金中的基金`, `Fund of funds`, `投資於多隻其他基金的基金。`, `A fund that invests in several other funds.`]
+  ]
+});

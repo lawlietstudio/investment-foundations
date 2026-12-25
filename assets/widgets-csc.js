@@ -745,4 +745,35 @@
     el.addEventListener('input', calc);
     calc();
   };
+  /* mdd: growth of $100, the maximum drawdown and the gain needed to recover, from a series of period returns.
+     params: { path (returns % per period), unit: [zh, en] period name } */
+  W.mdd = function (el, p, h) {
+    const { L } = h;
+    const id = nid();
+    const path0 = p.path || [12, 8, -15, -22, 10, 18, 6];
+    const unit = p.unit || ['年', 'Year'];
+    el.innerHTML = head(L, p) +
+      `<div class="wf"><label for="${id}-p"><span>${L(['每期回報（%，以逗號分隔）', 'Return per period (%, comma-separated)'])}</span><input id="${id}-p" type="text" value="${path0.join(', ')}" autocomplete="off" spellcheck="false"></label></div>
+      <div class="tw" data-o="1" aria-live="polite"></div>
+      <p class="note2">${L(['最大跌幅是由任何一個高點跌至其後最低點的最大百分比跌幅。虧損越大，要收復所需的升幅越大：跌 50% 要升 100% 才回到原位。示例數字。', 'Maximum drawdown is the largest percentage fall from any peak to the lowest point after it. The bigger the loss, the bigger the gain needed to recover: a 50% fall needs a 100% rise to get back. Illustrative numbers.'])}</p>`;
+    function calc() {
+      const raw = (el.querySelector('#' + id + '-p').value || '').split(/[,，\s]+/).map(Number).filter((x) => Number.isFinite(x) && x > -100).slice(0, 30);
+      let v = 100, peak = 100, mdd = 0, trough = 100, pk = 100;
+      const rows = raw.map((r, i) => {
+        v *= 1 + r / 100;
+        if (v > peak) peak = v;
+        const dd = (v / peak - 1) * 100;
+        if (dd < mdd) { mdd = dd; trough = v; pk = peak; }
+        return `<tr><td>${L([`第 ${i + 1} ${unit[0]}`, `${unit[1]} ${i + 1}`])}</td><td class="${tone(r)}">${sgn(r, 1)}%</td><td>${fmt(v, 2)}</td><td class="${dd < 0 ? 'neg' : ''}">${dd < 0 ? fmt(dd, 1) + '%' : '—'}</td></tr>`;
+      }).join('');
+      const n = raw.length, cagr = n ? (Math.pow(v / 100, 1 / n) - 1) * 100 : NaN;
+      const need = mdd < 0 ? (1 / (1 + mdd / 100) - 1) * 100 : 0;
+      el.querySelector('[data-o]').innerHTML = n ? `<table><thead><tr><th>${L(['期', 'Period'])}</th><th>${L(['回報', 'Return'])}</th><th>${L(['100 元的價值', 'Value of $100'])}</th><th>${L(['距離高點', 'Below peak'])}</th></tr></thead><tbody>${rows}</tbody></table>
+        <div class="wr">${fig(L, ['最大跌幅', 'Maximum drawdown'], mdd < 0 ? fmt(mdd, 1) + '%' : '0%', mdd < 0 ? 'neg' : '')}${fig(L, ['由低位收復需要的升幅', 'Gain needed to recover from the low'], mdd < 0 ? '+' + fmt(need, 1) + '%' : '—')}${fig(L, ['每期複合回報', 'Compound return per period'], Number.isFinite(cagr) ? sgn(cagr, 2) + '%' : '—', tone(cagr))}</div>` :
+        `<p class="note2">${L(['請輸入每期回報，例如 12, -20, 15', 'Enter returns, such as 12, -20, 15'])}</p>`;
+      h.tag(el);
+    }
+    el.addEventListener('input', calc);
+    calc();
+  };
 })();
