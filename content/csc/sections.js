@@ -79,7 +79,7 @@
   ];
 
   // Written chapters: chapter number -> lesson count
-  const WRITTEN = { 1: 3, 2: 3, 3: 4, 4: 4, 5: 3 };
+  const WRITTEN = { 1: 3, 2: 3, 3: 4, 4: 4, 5: 3, 6: 4, 7: 4, 8: 4 };
 
   const planned = {};
   SECTIONS.forEach((s) => s[4].forEach(([n, , k]) => { planned[n] = WRITTEN[n] || k; }));

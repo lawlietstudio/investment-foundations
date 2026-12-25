@@ -112,4 +112,134 @@
     el.addEventListener('input', calc);
     calc();
   };
+  /* tbill: a treasury bill's price from its yield, Canadian money market convention (365-day year).
+     params: { face, days, y (% yield) } */
+  W.tbill = function (el, p, h) {
+    const { L } = h;
+    const id = nid();
+    el.innerHTML = head(L, p) +
+      `<div class="wf">${inp(L, id + '-f', ['面值（到期收回，元）', 'Face value, paid at maturity ($)'], d(p.face, 100000), '1000', 'min="0"')}${inp(L, id + '-d', ['距離到期日數', 'Days to maturity'], d(p.days, 91), '1', 'min="1" max="366"')}${inp(L, id + '-y', ['孳息率 %', 'Yield %'], d(p.y, 2.6), '0.01', 'min="0"')}</div>
+      <div class="wr" aria-live="polite"></div>
+      <p class="note2">${L(['國庫券沒有票息，以低於面值的價格發行，到期收回面值，兩者之差就是利息。價格 = 面值 ÷（1 + 孳息率 × 日數 ÷ 365）。', 'Treasury bills pay no coupon: they are sold below face value and repaid at face at maturity, the difference being the interest. Price = face ÷ (1 + yield × days ÷ 365).'])}</p>`;
+    function calc() {
+      const f = val(el, id + '-f'), n = Math.max(1, val(el, id + '-d')), y = val(el, id + '-y') / 100;
+      const pr = f / (1 + y * n / 365);
+      el.querySelector('.wr').innerHTML =
+        fig(L, ['現在要付的價格', 'Price paid now'], fmt(pr, 2)) +
+        fig(L, ['每 100 元面值的價格', 'Price per $100 of face'], fmt(f ? pr / f * 100 : NaN, 4)) +
+        fig(L, ['到期賺取的利息', 'Interest earned at maturity'], fmt(f - pr, 2), 'pos');
+      h.tag(el);
+    }
+    el.addEventListener('input', calc);
+    calc();
+  };
+
+  /* accr: accrued interest on a bond bought between coupon dates (actual days ÷ 365, as for Government of Canada bonds).
+     params: { face, cpn (% a year), days (since the last coupon), price (quoted, per $100) } */
+  W.accr = function (el, p, h) {
+    const { L } = h;
+    const id = nid();
+    el.innerHTML = head(L, p) +
+      `<div class="wf">${inp(L, id + '-f', ['面值（元）', 'Face value ($)'], d(p.face, 10000), '1000', 'min="0"')}${inp(L, id + '-c', ['票面利率（每年 %）', 'Coupon rate (% a year)'], d(p.cpn, 4), '0.125', 'min="0"')}${inp(L, id + '-d', ['距離上次付息的日數', 'Days since the last coupon'], d(p.days, 73), '1', 'min="0" max="184"')}${inp(L, id + '-p', ['報價（每 100 元面值）', 'Quoted price (per $100)'], d(p.price, 101.25), '0.01', 'min="0"')}</div>
+      <div class="wr" aria-live="polite"></div>
+      <p class="note2">${L(['債券每半年付息一次，全期利息歸付息日持有人。買家要補回賣家持有期間應得的利息（應計利息）。報價不含應計利息，買家實付 = 報價 × 面值 ÷ 100 + 應計利息。', 'The bond pays interest every six months to whoever holds it on the payment date, so the buyer repays the seller for the interest earned while the seller held it (accrued interest). Quotes exclude it: the buyer pays price × face ÷ 100 + accrued interest.'])}</p>`;
+    function calc() {
+      const f = val(el, id + '-f'), c = val(el, id + '-c') / 100, n = val(el, id + '-d'), pr = val(el, id + '-p');
+      const ai = f * c * n / 365, clean = pr * f / 100;
+      el.querySelector('.wr').innerHTML =
+        fig(L, ['半年票息', 'Semi-annual coupon'], fmt(f * c / 2, 2)) +
+        fig(L, ['應計利息 = 面值 × 票面利率 × 日數 ÷ 365', 'Accrued = face × coupon × days ÷ 365'], fmt(ai, 2)) +
+        fig(L, ['按報價計的金額', 'Amount at the quoted price'], fmt(clean, 2)) +
+        fig(L, ['買家實付總額', 'Total the buyer pays'], fmt(clean + ai, 2));
+      h.tag(el);
+    }
+    el.addEventListener('input', calc);
+    calc();
+  };
+  // price and modified duration of a semi-annual bond per $100 of face
+  function bpx(cpn, n, y) {
+    const k = Math.max(1, Math.round(n * 2)), c = cpn / 2, r = y / 200;
+    let pr = 0, t = 0;
+    for (let i = 1; i <= k; i++) { const cf = c + (i === k ? 100 : 0), pv = cf / Math.pow(1 + r, i); pr += pv; t += pv * i / 2; }
+    return { pr, mod: (t / pr) / (1 + r) };
+  }
+
+  /* bshock: how two bonds' prices react to the same change in yields.
+     params: { ca, na, cb, nb (coupon % and years of bonds A and B), y (% yield now), dy (bp change) } */
+  W.bshock = function (el, p, h) {
+    const { L } = h;
+    const id = nid();
+    el.innerHTML = head(L, p) +
+      `<div class="wf">${inp(L, id + '-ca', ['債券甲：票面利率 %', 'Bond A: coupon %'], d(p.ca, 4), '0.25', 'min="0"')}${inp(L, id + '-na', ['債券甲：年期', 'Bond A: years'], d(p.na, 2), '0.5', 'min="0.5" max="40"')}${inp(L, id + '-cb', ['債券乙：票面利率 %', 'Bond B: coupon %'], d(p.cb, 4), '0.25', 'min="0"')}${inp(L, id + '-nb', ['債券乙：年期', 'Bond B: years'], d(p.nb, 30), '0.5', 'min="0.5" max="40"')}${inp(L, id + '-y', ['現時市場孳息率 %', 'Market yield now %'], d(p.y, 4), '0.1', 'min="0"')}${inp(L, id + '-d', ['孳息率變動（基點）', 'Change in yield (basis points)'], d(p.dy, 100), '25')}</div>
+      <div class="wr" aria-live="polite"></div>
+      <p class="note2">${L(['每半年付息，價格以每 100 元面值計。存續期估計的變動 ≈ −修正存續期 × 孳息率變動；孳息大幅變動時，實際價格變動會與估計有分別（凸性）。', 'Semi-annual coupons; prices per $100 of face. Estimated change from duration ≈ −modified duration × change in yield; for large yield moves the actual change differs from the estimate (convexity).'])}</p>`;
+    function calc() {
+      const y = val(el, id + '-y'), dy = val(el, id + '-d') / 100;
+      const row = (c, n, name) => {
+        const a = bpx(c, n, y), b = bpx(c, n, Math.max(0, y + dy));
+        const ch = (b.pr / a.pr - 1) * 100;
+        return fig(L, [`${name[0]}：價格 現時 → 變動後`, `${name[1]}: price now → after`], `${fmt(a.pr, 2)} → ${fmt(b.pr, 2)}`) +
+          fig(L, [`${name[0]}：價格變動`, `${name[1]}: price change`], sgn(ch, 2) + '%', tone(ch)) +
+          fig(L, [`${name[0]}：修正存續期（估計 ${sgn(-a.mod * dy, 2)}%）`, `${name[1]}: modified duration (estimate ${sgn(-a.mod * dy, 2)}%)`], fmt(a.mod, 2));
+      };
+      el.querySelector('.wr').innerHTML = row(val(el, id + '-ca'), val(el, id + '-na'), ['債券甲', 'Bond A']) + row(val(el, id + '-cb'), val(el, id + '-nb'), ['債券乙', 'Bond B']);
+      h.tag(el);
+    }
+    el.addEventListener('input', calc);
+    calc();
+  };
+
+  /* ycurve: the usual shapes of the yield curve, drawn from illustrative yields.
+     params: { shape: 'normal' | 'flat' | 'inverted' | 'humped' } */
+  W.ycurve = function (el, p, h) {
+    const { L, T } = h;
+    const TERMS = [0.25, 2, 5, 10, 30];
+    const S = {
+      normal: { n: ['正常（向上傾斜）', 'Normal (upward sloping)'], y: [2.6, 2.9, 3.2, 3.6, 4.0], d: ['長期孳息高於短期，是最常見的形狀；通常出現在經濟正常增長、預期利率平穩或溫和上升時。投資者借出較長時間，要求較高回報作補償。', 'Long-term yields above short-term: the most common shape, usually seen when the economy grows normally and rates are expected to hold or rise gently. Lending for longer earns a premium.'] },
+      flat: { n: ['平坦', 'Flat'], y: [3.4, 3.4, 3.4, 3.45, 3.5], d: ['各年期的孳息差不多，常出現在由正常轉向倒掛、或由倒掛轉回正常的過渡期，反映市場對未來經濟方向不肯定。', 'Yields are about the same at every term, often during a shift from normal to inverted or back, reflecting uncertainty about where the economy is headed.'] },
+      inverted: { n: ['倒掛（向下傾斜）', 'Inverted (downward sloping)'], y: [4.6, 4.0, 3.6, 3.4, 3.3], d: ['短期孳息高於長期，通常因為央行為壓抑通脹而大幅加息，而市場預期日後經濟轉弱、利率會回落。歷史上，倒掛的孳息曲線往往出現在經濟衰退之前。', 'Short-term yields above long-term, usually because the central bank has raised rates hard to fight inflation while markets expect a weaker economy and lower rates later. Historically, inverted curves have often come before recessions.'] },
+      humped: { n: ['駝峰', 'Humped'], y: [3.0, 3.5, 3.7, 3.5, 3.3], d: ['中期孳息最高，短期和長期較低；比較少見，可能出現在市場預期利率短期上升、長期回落的時候。', 'Mid-term yields are highest, with short and long yields lower; less common, possibly when markets expect rates to rise in the near term and fall later.'] }
+    };
+    let cur = S[p.shape] ? p.shape : 'normal';
+    function draw() {
+      const s = S[cur];
+      const W0 = 320, H0 = 170, x0 = 38, x1 = W0 - 12, y0 = 18, y1 = H0 - 30, lo = 2, hi = 5;
+      const X = (i) => x0 + (x1 - x0) * i / (TERMS.length - 1), Y = (v) => y1 - (y1 - y0) * (v - lo) / (hi - lo);
+      const pts = s.y.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+      const grid = [2, 3, 4, 5].map((v) => `<line x1="${x0}" x2="${x1}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" stroke-opacity=".15"/><text x="${x0 - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="currentColor">${v}%</text>`).join('');
+      const labs = TERMS.map((t, i) => `<text x="${X(i)}" y="${y1 + 16}" text-anchor="middle" font-size="11" fill="currentColor">${t < 1 ? T(['3 個月', '3 mo']) : T([`${t} 年`, `${t}y`])}</text>`).join('');
+      const dots = s.y.map((v, i) => `<circle cx="${X(i)}" cy="${Y(v)}" r="3.5" fill="var(--g)"/>`).join('');
+      el.innerHTML = head(L, p) +
+        `<div class="seg" role="group">${Object.keys(S).map((k) => `<button type="button" data-k="${k}" aria-pressed="${k === cur}">${L(S[k].n)}</button>`).join('')}</div>
+        <svg viewBox="0 0 ${W0} ${H0}" width="100%" role="img" aria-label="${T(['孳息曲線', 'Yield curve'])}: ${T(s.n)}" style="max-width:520px;display:block;margin:12px 0">${grid}${labs}<polyline points="${pts}" fill="none" stroke="var(--g)" stroke-width="2.5"/>${dots}</svg>
+        <div class="det" aria-live="polite"><b>${L(s.n)}</b>${h.B(s.d[0], s.d[1])}</div>
+        <p class="note2">${L(['示例孳息，並非實際數據。', 'Illustrative yields, not actual data.'])}</p>`;
+      h.tag(el);
+    }
+    el.addEventListener('click', (e) => { const b = e.target.closest('button[data-k]'); if (!b) return; cur = b.dataset.k; draw(); const again = el.querySelector(`[data-k="${cur}"]`); if (again) again.focus(); });
+    if (h.onLang) h.onLang(draw);
+    draw();
+  };
+  /* rreset: a rate-reset preferred share's new dividend after its five-year reset.
+     params: { par, r0 (% initial rate), spread (% reset spread), goc (% five-year Government of Canada yield at reset), px (market price) } */
+  W.rreset = function (el, p, h) {
+    const { L } = h;
+    const id = nid();
+    el.innerHTML = head(L, p) +
+      `<div class="wf">${inp(L, id + '-p', ['面值（元）', 'Par value ($)'], d(p.par, 25), '1', 'min="1"')}${inp(L, id + '-r', ['首五年股息率 %', 'Initial rate for five years %'], d(p.r0, 5), '0.05', 'min="0"')}${inp(L, id + '-s', ['重設息差 %', 'Reset spread %'], d(p.spread, 2.5), '0.05', 'min="0"')}${inp(L, id + '-g', ['重設時的五年期加拿大政府債券孳息 %', 'Five-year Canada yield at reset %'], d(p.goc, 3), '0.05', 'min="0"')}${inp(L, id + '-m', ['重設後的市價（元）', 'Market price after reset ($)'], d(p.px, 22.5), '0.1', 'min="0.01"')}</div>
+      <div class="wr" aria-live="polite"></div>
+      <p class="note2">${L(['新股息率 = 重設時的五年期加拿大政府債券孳息 + 重設息差，固定五年，之後再重設。股息按面值計算；以市價計的股息孳息率 = 每年股息 ÷ 市價。', 'New rate = five-year Government of Canada yield at reset + reset spread, fixed for five years until the next reset. Dividends are on par value; yield at market price = annual dividend ÷ price.'])}</p>`;
+    function calc() {
+      const par = val(el, id + '-p'), r0 = val(el, id + '-r'), sp = val(el, id + '-s'), g = val(el, id + '-g'), px = val(el, id + '-m');
+      const r1 = Math.max(0, g + sp), d0 = par * r0 / 100, d1 = par * r1 / 100;
+      el.querySelector('.wr').innerHTML =
+        fig(L, ['首五年每年股息', 'Annual dividend, first five years'], fmt(d0, 4)) +
+        fig(L, ['重設後的股息率', 'Rate after the reset'], fmt(r1, 2) + '%', tone(r1 - r0)) +
+        fig(L, ['重設後每年股息', 'Annual dividend after the reset'], fmt(d1, 4), tone(d1 - d0)) +
+        fig(L, ['以市價計的股息孳息率', 'Dividend yield at the market price'], px > 0 ? fmt(d1 / px * 100, 2) + '%' : '—');
+      h.tag(el);
+    }
+    el.addEventListener('input', calc);
+    calc();
+  };
 })();
