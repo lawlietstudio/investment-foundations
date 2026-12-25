@@ -12,7 +12,7 @@
   const IF = (window.IF = window.IF || {});
   IF.exam = IF.exam || {};
   IF.addExam = (mid, qs) => { IF.exam[mid] = qs; };
-  IF.examFiles = ['content/exam/c1.js', 'content/exam/c2.js', 'content/exam/c3.js', 'content/exam/c4.js', 'content/exam/c5.js', 'content/exam/l1-qm.js', 'content/exam/l1-ec.js', 'content/exam/l1-cf.js', 'content/exam/l1-fsa.js', 'content/exam/l1-eq.js', 'content/exam/l1-fi.js', 'content/exam/l1-dr.js', 'content/exam/l1-ai.js', 'content/exam/l1-pc.js', 'content/exam/l1-et.js'];
+  IF.examFiles = ['content/exam/c1.js', 'content/exam/c2.js', 'content/exam/c3.js', 'content/exam/c4.js', 'content/exam/c5.js', 'content/exam/l1-qm.js', 'content/exam/l1-ec.js', 'content/exam/l1-cf.js', 'content/exam/l1-fsa.js', 'content/exam/l1-eq.js', 'content/exam/l1-fi.js', 'content/exam/l1-dr.js', 'content/exam/l1-ai.js', 'content/exam/l1-pc.js', 'content/exam/l1-et.js', 'content/exam/csc-1.js', 'content/exam/csc-2.js', 'content/exam/csc-3.js', 'content/exam/csc-4.js'];
 
   const KEY = 'if-exam-v1';
   const CUR = 'if-exam-cur-v1';
@@ -643,7 +643,7 @@
   }
 
   const RUN_ACTS = ['pick', 'go', 'prev', 'next', 'flag', 'check', 'back', 'submit'];
-  const HOME_ACTS = ['prog', 'size', 'scope', 'timed', 'start', 'drop', 'clear'];
+  const HOME_ACTS = ['prog', 'size', 'scope', 'timed', 'vol', 'start', 'drop', 'clear'];
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-x]');
     const main = document.getElementById('main');

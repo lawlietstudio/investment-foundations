@@ -4,7 +4,7 @@
 
 - **Investment Foundations**：按 CFA Institute Investment Foundations® 證書公開的課程大綱編排，5 個課程、23 個單元、118 課。
 - **CFA Level I**：按 CFA® Program Level I 2027 年課程大綱（適用於 2027 年 2 月起的考試）編排，10 個科目、102 個 learning modules、311 課，已全部完成。
-- **CSC 加拿大證券課程**：按 CSI 舊版 Canadian Securities Course® 的公開大綱編排，8 個部分、27 章，撰寫中。CSI 在 2026 年 11 月以新版 Canadian Securities Certificate 取代舊版；首頁有新版 CSC1 各課的對照表。
+- **CSC 加拿大證券課程**：按 CSI 舊版 Canadian Securities Course® 的公開大綱編排，8 個部分、27 章、94 課，全部完成。CSI 在 2026 年 11 月以新版 Canadian Securities Certificate 取代舊版；首頁有新版 CSC1 各課的對照表。
 
 所有講解、例子、互動練習和測驗題目都是原創內容，並非 CFA Institute 或 CSI 的教材，與兩者都沒有任何關係。CFA® 和 Chartered Financial Analyst® 是 CFA Institute 擁有的商標；CSC® 和 Canadian Securities Course 是 Canadian Securities Institute 的商標。
 
@@ -94,6 +94,7 @@ content/courses.js    Investment Foundations：5 個課程、23 個單元的大�
 content/c1/m1.js …    每個單元一個檔案（講解、測驗、詞彙）
 content/exam/c1.js …  模擬考專用題庫，每個課程一個檔案（每單元 5 題）
 content/exam/l1-qm.js … CFA Level I 模擬考專用題庫，每個科目一個檔案（每個 LM 3 題，共 306 題）
+content/exam/csc-1.js … CSC 模擬考專用題庫，四個檔案（csc-1 至 csc-4），每章 6 至 8 題，共 166 題
 content/l1/topics.js  CFA Level I：10 個科目、102 個 learning modules 的大綱和考試比重
 content/l1/qm/m1.js … CFA Level I 每個 learning module 一個檔案，格式和上面相同
 content/csc/sections.js CSC：8 個部分、27 章的大綱，以及 CSI 公佈的第一、二試比重
@@ -204,6 +205,7 @@ IF.addModule({
 
 - Investment Foundations 題庫 = 各單元測驗的 184 題 + `content/exam/c1.js` 至 `c5.js` 的 115 題模擬考專用題，共 299 題。
 - CFA Level I 題庫 = 各 LM 測驗的 816 題 + `content/exam/l1-*.js` 的 306 題模擬考專用題（每個 LM 3 題），共 1,122 題。
+- CSC 題庫 = 各章測驗的 220 題 + `content/exam/csc-*.js` 的 166 題模擬考專用題（每章 6 至 8 題，比重高的第 6–8 章較多），共 386 題。
 - 題目 id 是 `c3m2.q5`（單元測驗第 6 題）或 `c3m2.x0`（模擬考專用第 1 題）；Level I 例如 `fi7.q2`、`fi7.x0`。
 - 專用題庫的格式和單元測驗相同，每個檔案按單元呼叫 `IF.addExam('c3m2', [ ... ])`。
 - 先揀課程：Investment Foundations 可選 20、50 或 100 題，計時按每題 84 秒（100 題 = 2 小時 20 分鐘）；CFA Level I 可選 30、90（一節）或 180 題（完整），計時按每題 90 秒（90 題 = 135 分鐘）。

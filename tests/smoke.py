@@ -124,6 +124,20 @@ def main():
         pg.wait_for_function("location.hash.startsWith('#/exam/r/')")
         pg.wait_for_timeout(80)
         check("mock exam result", "100%" in pg.inner_text(".xsum") and "20 / 20" in pg.inner_text(".xsum"), pg.inner_text(".xsum"))
+
+        # CSC: the Exam 2 button switches the scope, and a 25-question draw stays within chapters 13–27
+        go(pg, "#/exam", 80)
+        pg.click("[data-x=prog][data-v=csc]")
+        pg.wait_for_selector("[data-x=vol][data-v='2']")
+        pg.click("[data-x=vol][data-v='2']")
+        pg.wait_for_timeout(80)
+        check("CSC Exam 2 button", pg.get_attribute("[data-x=vol][data-v='2']", "aria-pressed") == "true", "Exam 2 not selected")
+        pg.click("[data-x=size][data-v='25']")
+        pg.click("[data-x=start]")
+        pg.wait_for_selector("#xq .xo")
+        chs = pg.evaluate("JSON.parse(localStorage.getItem('if-exam-cur-v1')).ids.map((id) => +id.split('.')[0].slice(2))")
+        check("CSC Exam 2 draw", len(chs) == 25 and all(13 <= c <= 27 for c in chs), str(sorted(set(chs))))
+        check("CSC four options", len(pg.query_selector_all("#xq .xo")) == 4, "not four options")
         pg.close()
 
         # phones: nothing scrolls sideways, in any language
