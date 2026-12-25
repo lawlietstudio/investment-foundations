@@ -296,4 +296,35 @@
     el.addEventListener('input', calc);
     calc();
   };
+  /* uw: what the issuer and the dealers get under a bought deal versus a best-efforts (agency) offering.
+     params: { n (shares offered, millions), p (offering price), fee (underwriting fee, % of the offering price),
+               sold (% of the shares sold at the offering price), p1 (price the rest is sold at in a bought deal) } */
+  W.uw = function (el, p, h) {
+    const { L } = h;
+    const id = nid();
+    el.innerHTML = head(L, p) +
+      `<div class="wf">${inp(L, id + '-n', ['發行股數（百萬股）', 'Shares offered (millions)'], d(p.n, 10), '1', 'min="0"')}${inp(L, id + '-p', ['發行價（元）', 'Offering price ($)'], d(p.p, 15), '0.25', 'min="0"')}${inp(L, id + '-f', ['包銷費（佔發行價 %）', 'Underwriting fee (% of price)'], d(p.fee, 4), '0.25', 'min="0" max="20"')}${inp(L, id + '-s', ['以發行價售出的比例 %', 'Share sold at the offering price (%)'], d(p.sold, 70), '5', 'min="0" max="100"')}${inp(L, id + '-q', ['包銷時餘下股份的售價（元）', 'Price the rest fetches in a bought deal ($)'], d(p.p1, 13.5), '0.25', 'min="0"')}</div>
+      <div class="cmp2" aria-live="polite"><div><p class="wt">${L(['包銷（bought deal）', 'Bought deal'])}</p><div class="wr" data-b="1"></div></div><div><p class="wt">${L(['代理（best efforts）', 'Best efforts'])}</p><div class="wr" data-e="1"></div></div></div>
+      <p class="note2">${L(['包銷（bought deal）：交易商以發行價減包銷費買入全部股份，再轉售給投資者，賣不出的部分由交易商自己承擔。代理（best efforts）：交易商只盡力推銷，收取已售部分的佣金，賣不出的股份不會發行。示例數字，不計其他發行開支。', 'Bought deal: the dealers buy every share at the offering price less the fee and resell them, carrying any they cannot sell at that price. Best efforts: the dealers only try to sell, earn a commission on what they sell, and unsold shares are not issued. Illustrative numbers, before other issue costs.'])}</p>`;
+    function calc() {
+      const n = Math.max(0, val(el, id + '-n')), pr = Math.max(0, val(el, id + '-p'));
+      const f = Math.min(20, Math.max(0, val(el, id + '-f'))) / 100;
+      const s = Math.min(100, Math.max(0, val(el, id + '-s'))) / 100, p1 = Math.max(0, val(el, id + '-q'));
+      const issuerBD = n * pr * (1 - f);
+      const dealerBD = n * s * pr + n * (1 - s) * p1 - issuerBD;
+      const issuerBE = n * s * pr * (1 - f);
+      const dealerBE = n * s * pr * f;
+      const m = (x) => `${fmt(x, 2)} ${L(['百萬元', 'M'])}`;
+      el.querySelector('[data-b]').innerHTML =
+        fig(L, ['發行人收到的淨額', 'Net proceeds to the issuer'], m(issuerBD)) +
+        fig(L, ['交易商的盈虧', 'Dealers\u2019 profit or loss'], m(dealerBD), tone(dealerBD));
+      el.querySelector('[data-e]').innerHTML =
+        fig(L, ['發行人收到的淨額', 'Net proceeds to the issuer'], m(issuerBE)) +
+        fig(L, ['交易商的佣金', 'Dealers\u2019 commission'], m(dealerBE), tone(dealerBE)) +
+        fig(L, ['未能發行的股份', 'Shares left unissued'], `${fmt(n * (1 - s), 2)} ${L(['百萬股', 'M shares'])}`);
+      h.tag(el);
+    }
+    el.addEventListener('input', calc);
+    calc();
+  };
 })();
