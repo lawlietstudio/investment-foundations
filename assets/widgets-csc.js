@@ -370,8 +370,8 @@
         `<svg viewBox="0 0 ${W0} ${H0}" width="100%" role="img" aria-label="${T(['股價和移動平均線', 'Price and moving averages'])}" style="max-width:640px;display:block;margin:10px 0">${grid}
         <polyline points="${line(px)}" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="1.2"/>
         <polyline points="${line(lb)}" fill="none" stroke="#b9770e" stroke-width="2"/>
-        <polyline points="${line(sa)}" fill="none" stroke="var(--g)" stroke-width="2"/>${dots}
-        <text x="${x0 + 4}" y="${H0 - 6}" font-size="10" fill="currentColor">${T(['灰：股價　綠：', 'Grey: price  Green: '])}${a}${T(['日平均　橙：', '-day  Orange: '])}${b}${T(['日平均', '-day'])}</text></svg>`;
+        <polyline points="${line(sa)}" fill="none" stroke="var(--g)" stroke-width="2"/>${dots}</svg>
+        <p class="note2" style="margin-top:0"><span style="color:var(--mute)">━</span> ${L(['股價', 'Price'])} · <span style="color:var(--g)">━</span> ${L([`${a} 日平均`, `${a}-day average`])} · <span style="color:#b9770e">━</span> ${L([`${b} 日平均`, `${b}-day average`])}</p>`;
       const ups = marks.filter((m) => m[1] === 'up').length, downs = marks.length - ups;
       el.querySelector('.wr').innerHTML =
         fig(L, ['黃金交叉（買入訊號）次數', 'Golden crosses (buy signals)'], fmt(ups, 0), 'pos') +
