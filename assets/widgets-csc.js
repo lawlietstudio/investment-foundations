@@ -242,4 +242,58 @@
     el.addEventListener('input', calc);
     calc();
   };
+  /* cmargin: buying shares on margin the Canadian way: the loan is a share of market value, and a
+     margin call is the amount by which the debit exceeds the loan value now allowed.
+     params: { n (shares), p0 (purchase price), m (% margin required), p1 (price now) } */
+  W.cmargin = function (el, p, h) {
+    const { L } = h;
+    const id = nid();
+    el.innerHTML = head(L, p) +
+      `<div class="wf">${inp(L, id + '-n', ['股數', 'Shares'], d(p.n, 1000), '100', 'min="1"')}${inp(L, id + '-a', ['買入價（元）', 'Purchase price ($)'], d(p.p0, 20), '0.25', 'min="0.01"')}${inp(L, id + '-m', ['保證金比率 %', 'Margin required %'], d(p.m, 50), '5', 'min="0" max="100"')}${inp(L, id + '-b', ['現價（元）', 'Price now ($)'], d(p.p1, 16), '0.25', 'min="0"')}</div>
+      <div class="wr" aria-live="polite"></div>
+      <p class="note2">${L(['貸款價值 = 市值 × (1 − 保證金比率)。借款（借方結餘）超出現時貸款價值的部分，就是要補交的保證金。保證金比率會隨股價和證券類別改變，交易商亦可以要求更高的比率；這裏假設比率不變，並未計算利息。', 'Loan value = market value × (1 − margin rate). Any amount by which the loan (debit balance) exceeds the loan value now allowed must be paid in as margin. The rate can change with the share price and type of security, and dealers may require more; here it is held constant and interest is ignored.'])}</p>`;
+    function calc() {
+      const n = Math.max(0, val(el, id + '-n')), a = val(el, id + '-a'), m = Math.min(100, Math.max(0, val(el, id + '-m'))) / 100, b = val(el, id + '-b');
+      const cost = n * a, debit = cost * (1 - m), dep = cost - debit;
+      const mv = n * b, lv = mv * (1 - m), call = debit - lv, eq = mv - debit;
+      const trig = m < 1 && n ? debit / (n * (1 - m)) : NaN;
+      el.querySelector('.wr').innerHTML =
+        fig(L, ['買入時要存入的保證金', 'Margin deposited at purchase'], fmt(dep, 2)) +
+        fig(L, ['借款（借方結餘）', 'Loan (debit balance)'], fmt(debit, 2)) +
+        fig(L, ['現時市值', 'Market value now'], fmt(mv, 2)) +
+        fig(L, ['現時可借的貸款價值', 'Loan value now allowed'], fmt(lv, 2)) +
+        fig(L, ['戶口淨值（市值 − 借款）', 'Equity (value − debit)'], fmt(eq, 2), tone(eq - dep)) +
+        fig(L, call > 0.005 ? ['要補交的保證金', 'Margin call'] : ['剩餘的貸款價值（可再借）', 'Unused loan value (can be borrowed)'], fmt(Math.abs(call), 2), call > 0.005 ? 'neg' : 'pos') +
+        fig(L, ['股價跌至多少開始要補倉', 'Price at which a margin call begins'], Number.isFinite(trig) ? fmt(trig, 2) : '—');
+      h.tag(el);
+    }
+    el.addEventListener('input', calc);
+    calc();
+  };
+  /* rights: the theoretical value of a right in a rights offering, before and after the ex-rights date.
+     params: { m (share price), s (subscription price), n (rights needed per new share), hold (shares held) } */
+  W.rights = function (el, p, h) {
+    const { L } = h;
+    const id = nid();
+    el.innerHTML = head(L, p) +
+      `<div class="wf">${inp(L, id + '-m', ['股價（元）', 'Share price ($)'], d(p.m, 24), '0.25', 'min="0"')}${inp(L, id + '-s', ['認購價（元）', 'Subscription price ($)'], d(p.s, 20), '0.25', 'min="0"')}${inp(L, id + '-n', ['每認購一股新股需要的認股權數目', 'Rights needed to buy one new share'], d(p.n, 4), '1', 'min="1"')}${inp(L, id + '-h', ['持有股數', 'Shares held'], d(p.hold, 400), '100', 'min="0"')}</div>
+      <div class="wr" aria-live="polite"></div>
+      <p class="note2">${L(['每持有一股獲發一份認股權。附權期間：認股權價值 = (股價 − 認購價) ÷ (所需數目 + 1)；除權後：認股權價值 = (除權股價 − 認購價) ÷ 所需數目。理論除權股價假設股價只因新股以折讓價發行而調整。', 'One right is issued per share held. Cum rights: value of a right = (share price − subscription price) ÷ (rights needed + 1); ex rights: value = (ex-rights price − subscription price) ÷ rights needed. The theoretical ex-rights price assumes the price adjusts only for the new shares sold at a discount.'])}</p>`;
+    function calc() {
+      const m = val(el, id + '-m'), sp = val(el, id + '-s'), n = Math.max(1, val(el, id + '-n')), hd = Math.max(0, val(el, id + '-h'));
+      const cum = Math.max(0, (m - sp) / (n + 1));
+      const ex = (n * m + sp) / (n + 1);
+      const exv = Math.max(0, (ex - sp) / n);
+      const newSh = Math.floor(hd / n);
+      el.querySelector('.wr').innerHTML =
+        fig(L, ['附權期間每份認股權的價值', 'Value of one right, cum rights'], fmt(cum, 2)) +
+        fig(L, ['理論除權股價', 'Theoretical ex-rights price'], fmt(ex, 2)) +
+        fig(L, ['除權後每份認股權的價值', 'Value of one right, ex rights'], fmt(exv, 2)) +
+        fig(L, ['你可以認購的新股', 'New shares you can buy'], `${fmt(newSh, 0)} × ${fmt(sp, 2)} = ${fmt(newSh * sp, 2)}`) +
+        fig(L, ['不行使而在市場賣出認股權的約值', 'About what selling all your rights fetches'], fmt(hd * cum, 2));
+      h.tag(el);
+    }
+    el.addEventListener('input', calc);
+    calc();
+  };
 })();
