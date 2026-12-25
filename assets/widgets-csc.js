@@ -776,4 +776,106 @@
     el.addEventListener('input', calc);
     calc();
   };
+  /* invtax: federal tax on the same amount of interest, eligible Canadian dividends and capital gains (2026 federal rates).
+     params: { amt ($), rate (federal marginal rate %) } */
+  W.invtax = function (el, p, h) {
+    const { L } = h;
+    const id = nid();
+    const RATES = [14, 20.5, 26, 29, 33];
+    const r0 = RATES.includes(+p.rate) ? +p.rate : 29;
+    el.innerHTML = head(L, p) +
+      `<div class="wf">${inp(L, id + '-a', ['投資收入（元）', 'Investment income ($)'], d(p.amt, 1000), '100', 'min="0"')}<label for="${id}-r"><span>${L(['聯邦邊際稅率（2026）', 'Federal marginal rate (2026)'])}</span><select id="${id}-r">${RATES.map((x) => `<option value="${x}"${x === r0 ? ' selected' : ''}>${x}%</option>`).join('')}</select></label></div>
+      <div class="tw" data-o="1" aria-live="polite"></div>
+      <p class="note2">${L(['只計聯邦稅：合資格股息加計 38%，再扣除加計後金額 15.0198% 的聯邦股息稅收抵免；資本增值一半計入收入。省稅和省的股息稅收抵免另計，會改變實際數字；低稅階的股息抵免可能超過稅款，抵銷其他收入的稅。', 'Federal tax only: eligible dividends are grossed up 38%, then a federal dividend tax credit of 15.0198% of the grossed-up amount is deducted; half of capital gains is included. Provincial tax and dividend credits are extra and change the totals; in low brackets the dividend credit can exceed the tax and shelter other income.'])}</p>`;
+    function calc() {
+      const a = Math.max(0, val(el, id + '-a')), t = Number(el.querySelector('#' + id + '-r').value) / 100;
+      const ti = a * t;
+      const gross = a * 1.38, tdv = gross * t - gross * 0.150198;
+      const tcg = a * 0.5 * t;
+      const row = (n, inc, tax) => `<tr><td>${L(n)}</td><td>${fmt(inc, 2)}</td><td class="${tax < 0 ? 'pos' : ''}">${fmt(tax, 2)}</td><td>${a > 0 ? fmt(tax / a * 100, 1) + '%' : '—'}</td></tr>`;
+      el.querySelector('[data-o]').innerHTML = `<table><thead><tr><th>${L(['收入種類', 'Type'])}</th><th>${L(['計入應課稅收入', 'Taxable amount'])}</th><th>${L(['聯邦稅', 'Federal tax'])}</th><th>${L(['實際稅率', 'Effective rate'])}</th></tr></thead><tbody>` +
+        row(['利息', 'Interest'], a, ti) + row(['合資格加拿大股息', 'Eligible Canadian dividends'], gross, tdv) + row(['資本增值', 'Capital gains'], a * 0.5, tcg) + '</tbody></table>';
+      h.tag(el);
+    }
+    el.addEventListener('input', calc);
+    el.addEventListener('change', calc);
+    calc();
+  };
+
+  /* rrsptfsa: the same pre-tax income saved in an RRSP or a TFSA, compared after tax at withdrawal.
+     params: { pre (pre-tax income set aside $), t0 (marginal rate now %), t1 (marginal rate at withdrawal %), r (% return a year), n (years) } */
+  W.rrsptfsa = function (el, p, h) {
+    const { L } = h;
+    const id = nid();
+    el.innerHTML = head(L, p) +
+      `<div class="wf">${inp(L, id + '-a', ['用作儲蓄的稅前收入（元）', 'Pre-tax income set aside ($)'], d(p.pre, 10000), '500', 'min="0"')}${inp(L, id + '-t0', ['現在的邊際稅率（%）', 'Marginal rate now (%)'], d(p.t0, 40), '1', 'min="0" max="60"')}${inp(L, id + '-t1', ['提款時的邊際稅率（%）', 'Marginal rate at withdrawal (%)'], d(p.t1, 30), '1', 'min="0" max="60"')}${inp(L, id + '-r', ['每年回報（%）', 'Return per year (%)'], d(p.r, 6), '0.5', '')}${inp(L, id + '-n', ['年期', 'Years'], d(p.n, 25), '1', 'min="0" max="60"')}</div>
+      <div class="wr" aria-live="polite"></div>
+      <p class="note2">${L(['RRSP：供款可扣稅，所以整筆稅前收入都可以投入；提款時全數按當時的稅率課稅。TFSA：以稅後收入供款，增長和提款都免稅。如果兩個稅率相同，兩者結果相同；退休時稅率較低，RRSP 較有利；較高則 TFSA 較有利。這裏假設 RRSP 退稅亦一併投入，不計政府福利的影響。', 'RRSP: contributions are deductible, so the whole pre-tax amount goes in; withdrawals are fully taxed at the later rate. TFSA: contributions come from after-tax income, and growth and withdrawals are tax-free. With equal rates the results match; a lower rate in retirement favours the RRSP, a higher one the TFSA. This assumes the RRSP refund is also invested and ignores effects on government benefits.'])}</p>`;
+    function calc() {
+      const a = Math.max(0, val(el, id + '-a')), t0 = Math.min(60, Math.max(0, val(el, id + '-t0'))) / 100, t1 = Math.min(60, Math.max(0, val(el, id + '-t1'))) / 100;
+      const g = Math.pow(1 + val(el, id + '-r') / 100, Math.min(60, Math.max(0, val(el, id + '-n'))));
+      const rr = a * g * (1 - t1), tf = a * (1 - t0) * g;
+      el.querySelector('.wr').innerHTML =
+        fig(L, ['RRSP：提款後的稅後金額', 'RRSP: after tax on withdrawal'], fmt(rr, 0), rr >= tf ? 'pos' : '') +
+        fig(L, ['TFSA：提款金額（免稅）', 'TFSA: withdrawal (tax-free)'], fmt(tf, 0), tf > rr ? 'pos' : '') +
+        fig(L, ['差距', 'Difference'], rr === tf ? '—' : `${L(rr > tf ? ['RRSP 多', 'RRSP ahead by'] : ['TFSA 多', 'TFSA ahead by'])} ${fmt(Math.abs(rr - tf), 0)}`, 'sm');
+      h.tag(el);
+    }
+    el.addEventListener('input', calc);
+    calc();
+  };
+
+  /* feeacct: a year's cost of a fee-based account against paying commissions trade by trade.
+     params: { assets ($), fee (% a year), trades (per year), comm ($ per trade), mer (% fund costs, either way) } */
+  W.feeacct = function (el, p, h) {
+    const { L } = h;
+    const id = nid();
+    el.innerHTML = head(L, p) +
+      `<div class="wf">${inp(L, id + '-a', ['戶口資產（元）', 'Account assets ($)'], d(p.assets, 400000), '10000', 'min="0"')}${inp(L, id + '-f', ['收費制戶口的年費（%）', 'Fee-based annual fee (%)'], d(p.fee, 1.25), '0.05', 'min="0"')}${inp(L, id + '-t', ['每年交易次數', 'Trades a year'], d(p.trades, 12), '1', 'min="0"')}${inp(L, id + '-c', ['佣金制每宗交易的平均佣金（元）', 'Average commission per trade ($)'], d(p.comm, 250), '10', 'min="0"')}</div>
+      <div class="wr" aria-live="polite"></div>
+      <p class="note2">${L(['收費制戶口按資產收取年費，交易次數不影響收費；佣金制按交易收費。交易很少的客戶放在收費制戶口，可能付出比佣金制高得多的費用（稱為「反向頻繁交易」reverse churning），未必符合客戶的最佳利益。兩者都可能另有基金的持續費用。示例數字。', 'Fee-based accounts charge an annual fee on assets regardless of trading; commission accounts charge per trade. Putting a client who rarely trades into a fee-based account can cost far more than commissions would (reverse churning) and may not be in the client\u2019s best interest. Fund costs may apply either way. Illustrative numbers.'])}</p>`;
+    function calc() {
+      const a = Math.max(0, val(el, id + '-a')), f = Math.max(0, val(el, id + '-f')) / 100, t = Math.max(0, val(el, id + '-t')), c = Math.max(0, val(el, id + '-c'));
+      const fb = a * f, cm = t * c, be = c > 0 ? fb / c : NaN;
+      el.querySelector('.wr').innerHTML =
+        fig(L, ['收費制：每年費用（元）', 'Fee-based: cost a year ($)'], fmt(fb, 0), fb <= cm ? 'pos' : '') +
+        fig(L, ['佣金制：每年佣金（元）', 'Commission: cost a year ($)'], fmt(cm, 0), cm < fb ? 'pos' : '') +
+        fig(L, ['收支平衡的每年交易次數', 'Break-even trades a year'], Number.isFinite(be) ? fmt(be, 1) : '—');
+      h.tag(el);
+    }
+    el.addEventListener('input', calc);
+    calc();
+  };
+
+  /* vwap: the volume-weighted average price of a day's trades, and how a client's block fill compares.
+     params: { trades: [[price, volume], ...], side ('buy' | 'sell'), fill (client's average price), qty (client's shares) } */
+  W.vwap = function (el, p, h) {
+    const { L } = h;
+    const id = nid();
+    const T0 = p.trades || [[50.10, 20000], [50.25, 35000], [50.40, 15000], [50.05, 40000], [49.90, 25000], [50.20, 30000]];
+    let side = p.side === 'sell' ? 'sell' : 'buy';
+    el.innerHTML = head(L, p) +
+      `<div class="seg" role="group">${[['buy', ['客戶買入', 'Client buys']], ['sell', ['客戶賣出', 'Client sells']]].map(([k, n]) => `<button type="button" data-k="${k}" aria-pressed="${k === side}">${L(n)}</button>`).join('')}</div>
+      <div class="tw"><table><thead><tr><th>${L(['時段', 'Interval'])}</th><th>${L(['成交價（元）', 'Price ($)'])}</th><th>${L(['成交量（股）', 'Volume'])}</th></tr></thead><tbody>${T0.map(([pr, v], i) =>
+        `<tr><td>${i + 1}</td><td><input type="number" id="${id}-p${i}" value="${pr}" step="0.01" min="0" inputmode="decimal" aria-label="${h.T(['成交價', 'Price'])} ${i + 1}"></td><td><input type="number" id="${id}-v${i}" value="${v}" step="1000" min="0" inputmode="decimal" aria-label="${h.T(['成交量', 'Volume'])} ${i + 1}"></td></tr>`).join('')}</tbody></table></div>
+      <div class="wf">${inp(L, id + '-f', ['客戶大額交易的平均成交價（元）', 'Client\u2019s average fill on the block ($)'], d(p.fill, 50.12), '0.01', 'min="0"')}${inp(L, id + '-q', ['客戶的股數', 'Client\u2019s shares'], d(p.qty, 50000), '1000', 'min="0"')}</div>
+      <div class="wr" aria-live="polite"></div>
+      <p class="note2">${L(['成交量加權平均價（VWAP）= Σ(價格 × 成交量) ÷ Σ成交量。機構客戶常用 VWAP 評估交易員的執行質素：買入時成交價低於 VWAP 較好，賣出時高於 VWAP 較好。示例數字。', 'VWAP = Σ(price × volume) ÷ Σvolume. Institutional clients often judge execution against VWAP: buying below it, or selling above it, is better. Illustrative numbers.'])}</p>`;
+    function calc() {
+      let pv = 0, vv = 0;
+      T0.forEach((_, i) => { const pr = Math.max(0, val(el, `${id}-p${i}`)), v = Math.max(0, val(el, `${id}-v${i}`)); pv += pr * v; vv += v; });
+      const vw = vv > 0 ? pv / vv : NaN, fill = Math.max(0, val(el, id + '-f')), q = Math.max(0, val(el, id + '-q'));
+      const edge = Number.isFinite(vw) ? (side === 'buy' ? vw - fill : fill - vw) : NaN;
+      el.querySelector('.wr').innerHTML =
+        fig(L, ['當日 VWAP', 'The day\u2019s VWAP'], Number.isFinite(vw) ? '$' + fmt(vw, 4) : '—') +
+        fig(L, ['客戶成交價相對 VWAP（每股）', 'Fill versus VWAP (per share)'], Number.isFinite(edge) ? `${L(edge >= 0 ? ['較好 ', 'better by '] : ['較差 ', 'worse by '])}$${fmt(Math.abs(edge), 4)}` : '—', tone(edge)) +
+        fig(L, ['相當於（元）', 'Worth in total ($)'], Number.isFinite(edge) ? sgn(edge * q, 0) : '—', tone(edge)) +
+        fig(L, ['以基點計', 'In basis points'], Number.isFinite(edge) && vw > 0 ? sgn(edge / vw * 10000, 1) : '—', tone(edge));
+      el.querySelectorAll('.seg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === side)));
+      h.tag(el);
+    }
+    el.addEventListener('input', calc);
+    el.addEventListener('click', (e) => { const b = e.target.closest('button[data-k]'); if (!b) return; side = b.dataset.k; calc(); });
+    calc();
+  };
 })();
