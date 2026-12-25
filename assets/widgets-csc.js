@@ -460,4 +460,75 @@
     el.addEventListener('input', calc);
     calc();
   };
+  /* expret: expected return and standard deviation of one investment from three economic scenarios.
+     params: { p (probabilities %), r (returns %), three each: boom, normal, recession } */
+  W.expret = function (el, p, h) {
+    const { L } = h;
+    const id = nid();
+    const NAMES = [['經濟繁榮', 'Boom'], ['正常', 'Normal'], ['經濟衰退', 'Recession']];
+    const P = p.p || [25, 50, 25], R = p.r || [22, 9, -12];
+    el.innerHTML = head(L, p) +
+      `<div class="tw"><table><thead><tr><th>${L(['情境', 'Scenario'])}</th><th>${L(['機會率 %', 'Probability %'])}</th><th>${L(['回報 %', 'Return %'])}</th></tr></thead><tbody>${NAMES.map((n, i) =>
+        `<tr><td>${L(n)}</td><td><input type="number" id="${id}-p${i}" value="${P[i]}" step="5" min="0" max="100" aria-label="${h.T(n)} ${h.T(['機會率', 'probability'])}"></td><td><input type="number" id="${id}-r${i}" value="${R[i]}" step="1" aria-label="${h.T(n)} ${h.T(['回報', 'return'])}"></td></tr>`).join('')}</tbody></table></div>
+      <div class="wr" aria-live="polite"></div>
+      <p class="note2">${L(['預期回報 = Σ（機會率 × 回報）；標準差 = √Σ（機會率 × (回報 − 預期回報)²）。標準差越大，實際結果與預期的差距可能越大。示例數字。', 'Expected return = Σ(probability × return); standard deviation = √Σ(probability × (return − expected)²). The larger the standard deviation, the further results may stray from what is expected. Illustrative numbers.'])}</p>`;
+    function calc() {
+      const pr = [0, 1, 2].map((i) => Math.max(0, val(el, `${id}-p${i}`)) / 100), rt = [0, 1, 2].map((i) => val(el, `${id}-r${i}`));
+      const tot = pr.reduce((a, b) => a + b, 0);
+      const out = el.querySelector('.wr');
+      if (Math.abs(tot - 1) > 0.001) {
+        out.innerHTML = fig(L, ['機會率合計', 'Probabilities add up to'], fmt(tot * 100, 0) + '%', 'neg') + fig(L, ['提示', 'Note'], L(['三個機會率合計要等於 100%', 'The three probabilities must add up to 100%']), 'sm');
+        h.tag(el);
+        return;
+      }
+      const er = pr.reduce((a, q, i) => a + q * rt[i], 0);
+      const sd = Math.sqrt(pr.reduce((a, q, i) => a + q * (rt[i] - er) ** 2, 0));
+      out.innerHTML =
+        fig(L, ['預期回報', 'Expected return'], pc(er, 2), tone(er)) +
+        fig(L, ['標準差', 'Standard deviation'], pc(sd, 2)) +
+        fig(L, ['大約三分之二機會的回報範圍（假設常態分佈）', 'Range about two-thirds of the time (if normal)'], `${pc(er - sd, 1)} ${L(['至', 'to'])} ${pc(er + sd, 1)}`, 'sm');
+      h.tag(el);
+    }
+    el.addEventListener('input', calc);
+    calc();
+  };
+
+  /* rebal: how a portfolio drifts from its target mix and the trades that bring it back.
+     params: { v (starting value $), t (target % shares, bonds, cash), r (period returns %), band (± tolerance, % points) } */
+  W.rebal = function (el, p, h) {
+    const { L } = h;
+    const id = nid();
+    const NAMES = [['股票', 'Shares'], ['債券', 'Bonds'], ['現金', 'Cash']];
+    const T0 = p.t || [60, 35, 5], R0 = p.r || [18, -2, 3];
+    el.innerHTML = head(L, p) +
+      `<div class="wf">${inp(L, id + '-v', ['組合起始價值（元）', 'Starting portfolio value ($)'], d(p.v, 500000), '10000', 'min="0"')}${inp(L, id + '-b', ['容許偏離（± 百分點）', 'Tolerance band (± percentage points)'], d(p.band, 5), '1', 'min="0" max="30"')}</div>
+      <div class="tw"><table><thead><tr><th>${L(['資產類別', 'Asset class'])}</th><th>${L(['目標比重 %', 'Target %'])}</th><th>${L(['期內回報 %', 'Return %'])}</th></tr></thead><tbody>${NAMES.map((n, i) =>
+        `<tr><td>${L(n)}</td><td><input type="number" id="${id}-t${i}" value="${T0[i]}" step="5" min="0" max="100" aria-label="${h.T(n)} ${h.T(['目標比重', 'target'])}"></td><td><input type="number" id="${id}-r${i}" value="${R0[i]}" step="1" aria-label="${h.T(n)} ${h.T(['回報', 'return'])}"></td></tr>`).join('')}</tbody></table></div>
+      <div class="tw" data-o="1" aria-live="polite"></div>
+      <p class="note2">${L(['重新平衡把組合帶回目標比重：賣出升幅較大、比重過高的資產，買入比重過低的資產。實際上要考慮交易成本和稅務（在非登記戶口賣出有升幅的資產會產生資本增值），所以很多經理只在比重超出容許範圍時才調整。示例數字。', 'Rebalancing brings the portfolio back to target: sell what has grown overweight and buy what is underweight. In practice trading costs and taxes matter (selling winners in a non-registered account realizes capital gains), so many managers act only when a weight leaves its band. Illustrative numbers.'])}</p>`;
+    function calc() {
+      const v = Math.max(0, val(el, id + '-v')), band = Math.max(0, val(el, id + '-b'));
+      const t = [0, 1, 2].map((i) => Math.max(0, val(el, `${id}-t${i}`))), r = [0, 1, 2].map((i) => val(el, `${id}-r${i}`));
+      const ts = t.reduce((a, b) => a + b, 0);
+      const box = el.querySelector('[data-o]');
+      if (Math.abs(ts - 100) > 0.001) {
+        box.innerHTML = `<p class="note2"><b>${L(['目標比重合計要等於 100%', 'Target weights must add up to 100%'])}</b> (${fmt(ts, 0)}%)</p>`;
+        h.tag(el);
+        return;
+      }
+      const now = t.map((w, i) => v * w / 100 * (1 + r[i] / 100));
+      const tot = now.reduce((a, b) => a + b, 0);
+      let out = false;
+      const rows = NAMES.map((n, i) => {
+        const w = tot > 0 ? now[i] / tot * 100 : 0, dw = w - t[i], trade = tot * t[i] / 100 - now[i];
+        if (Math.abs(dw) > band + 1e-9) out = true;
+        return `<tr><td>${L(n)}</td><td>${fmt(now[i], 0)}</td><td>${fmt(w, 1)}%</td><td class="${tone(dw)}">${sgn(dw, 1)}</td><td class="${tone(trade)}">${trade >= 0 ? L(['買入 ', 'Buy ']) : L(['賣出 ', 'Sell '])}${fmt(Math.abs(trade), 0)}</td></tr>`;
+      }).join('');
+      box.innerHTML = `<table><thead><tr><th>${L(['資產類別', 'Asset class'])}</th><th>${L(['現值（元）', 'Value now ($)'])}</th><th>${L(['現時比重', 'Weight now'])}</th><th>${L(['偏離（百分點）', 'Drift (pts)'])}</th><th>${L(['回到目標的交易（元）', 'Trade to target ($)'])}</th></tr></thead><tbody>${rows}</tbody></table>
+        <p class="note2"><b>${L(['組合總值', 'Portfolio value'])}：${fmt(tot, 0)}</b> · ${out ? `<span class="neg">${L(['有資產類別超出容許範圍，需要重新平衡。', 'At least one asset class is outside its band: time to rebalance.'])}</span>` : `<span class="pos">${L(['所有比重都在容許範圍內。', 'All weights are within their bands.'])}</span>`}</p>`;
+      h.tag(el);
+    }
+    el.addEventListener('input', calc);
+    calc();
+  };
 })();
