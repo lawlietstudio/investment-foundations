@@ -1,13 +1,14 @@
 # 投資基礎學堂 · Investment Basics
 
-非官方的雙語（繁體中文／English）互動學習網站，包括兩個課程：
+非官方的雙語（繁體中文／English）互動學習網站，包括三個課程：
 
 - **Investment Foundations**：按 CFA Institute Investment Foundations® 證書公開的課程大綱編排，5 個課程、23 個單元、118 課。
 - **CFA Level I**：按 CFA® Program Level I 2027 年課程大綱（適用於 2027 年 2 月起的考試）編排，10 個科目、102 個 learning modules、311 課，已全部完成。
+- **CSC 加拿大證券課程**：按 CSI 舊版 Canadian Securities Course® 的公開大綱編排，8 個部分、27 章，撰寫中。CSI 在 2026 年 11 月以新版 Canadian Securities Certificate 取代舊版；首頁有新版 CSC1 各課的對照表。
 
-所有講解、例子、互動練習和測驗題目都是原創內容，並非 CFA Institute 的教材，與 CFA Institute 沒有任何關係。CFA® 和 Chartered Financial Analyst® 是 CFA Institute 擁有的商標。
+所有講解、例子、互動練習和測驗題目都是原創內容，並非 CFA Institute 或 CSI 的教材，與兩者都沒有任何關係。CFA® 和 Chartered Financial Analyst® 是 CFA Institute 擁有的商標；CSC® 和 Canadian Securities Course 是 Canadian Securities Institute 的商標。
 
-An unofficial bilingual (Traditional Chinese / English) interactive study site covering the CFA Institute Investment Foundations® Certificate syllabus and the CFA® Program Level I 2027 curriculum outline. All content is original and unaffiliated with CFA Institute.
+An unofficial bilingual (Traditional Chinese / English) interactive study site covering the CFA Institute Investment Foundations® Certificate syllabus, the CFA® Program Level I 2027 curriculum outline and the outline of the legacy Canadian Securities Course (CSC®). All content is original and unaffiliated with CFA Institute or the Canadian Securities Institute.
 
 網上版本 · Live site：https://lawlietstudio.github.io/investment-foundations/
 
@@ -60,6 +61,17 @@ python tests/smoke.py
 | PC 投資組合建構 Portfolio Construction | 6 | 8–12% | 已完成（18 課） |
 | ET 道德與專業準則 Ethical and Professional Standards | 10 | 10–15% | 已完成（22 課） |
 
+| CSC 部分 | 章 | 第一／二試比重 | 狀態 |
+|---|---|---|---|
+| 第 1 部分 加拿大投資市場 | 1–3 | 第一試 15% | 已完成（10 課） |
+| 第 2 部分 經濟 | 4–5 | 第一試 13% | 撰寫中 |
+| 第 3 部分 投資產品 | 6–10 | 第一試 56% | 撰寫中 |
+| 第 4 部分 公司 | 11–12 | 第一試 16% | 撰寫中 |
+| 第 5 部分 投資分析 | 13–14 | 第二試 18% | 撰寫中 |
+| 第 6 部分 投資組合分析 | 15–16 | 第二試 18% | 撰寫中 |
+| 第 7 部分 受管理產品和結構性產品分析 | 17–23 | 第二試 40% | 撰寫中 |
+| 第 8 部分 與客戶合作 | 24–27 | 第二試 24% | 撰寫中 |
+
 ## 檔案結構 · Structure
 
 ```
@@ -83,12 +95,14 @@ content/exam/c1.js …  模擬考專用題庫，每個課程一個檔案（每�
 content/exam/l1-qm.js … CFA Level I 模擬考專用題庫，每個科目一個檔案（每個 LM 3 題，共 306 題）
 content/l1/topics.js  CFA Level I：10 個科目、102 個 learning modules 的大綱和考試比重
 content/l1/qm/m1.js … CFA Level I 每個 learning module 一個檔案，格式和上面相同
+content/csc/sections.js CSC：8 個部分、27 章的大綱，以及 CSI 公佈的第一、二試比重
+content/csc/ch1.js …  CSC 每一章一個檔案；選項有四個（A–D），與 CSC 考試相同
 extras/trs.html       延伸專題：TRS 由淺入深
 tests/                validate.mjs（內容檢查）和 smoke.py（瀏覽器測試）
 .github/workflows/    GitHub Actions：測試和部署
 ```
 
-CFA Level I 的科目在大綱裏是 `prog: 'l1'` 的「課程」，所以路由、進度和模擬考都共用同一套程式。網址例子：`#/qm`（科目）、`#/qm/m4`（LM 4）、`#/qm/m4/l2`（課）。
+CFA Level I 的科目在大綱裏是 `prog: 'l1'` 的「課程」，所以路由、進度和模擬考都共用同一套程式。網址例子：`#/qm`（科目）、`#/qm/m4`（LM 4）、`#/qm/m4/l2`（課）。CSC 的部分是 `prog: 'csc'`，章節用全課程的章號：`#/cs3/m6` 是第 6 章。
 
 網址用 hash 路由：`#/c1`（課程）、`#/c1/m2`（單元）、`#/c1/m2/l3`（課）、`#/c1/m2/quiz`（測驗）、`#/exam`（模擬考）、`#/exam/run`（作答中）、`#/exam/r/<id>`（成績）、`#/glossary`、`#/about`。
 
@@ -193,9 +207,10 @@ IF.addModule({
 - 專用題庫的格式和單元測驗相同，每個檔案按單元呼叫 `IF.addExam('c3m2', [ ... ])`。
 - 先揀課程：Investment Foundations 可選 20、50 或 100 題，計時按每題 84 秒（100 題 = 2 小時 20 分鐘）；CFA Level I 可選 30、90（一節）或 180 題（完整），計時按每題 90 秒（90 題 = 135 分鐘）。
 - 抽題用最大餘數法：Investment Foundations 按各單元的課數比例；CFA Level I 先按各科目 2027 年考試比重的中位數把題數分給各科目，再按科目內各 LM 的課數分配。每個單元內先抽做過次數最少的題目；做過次數相同時，模擬考專用題先於測驗題。
-- 每份試卷重新排列選項，正確答案平均分佈在 A、B、C，不會連續三題在同一位置。
+- 每份試卷重新排列選項，正確答案平均分佈在 A、B、C（CSC 是 A–D），不會連續三題在同一位置。
 - 交卷後顯示得分、各課程和單元的表現、逐題解釋；可以重考同一份題目，或「練習弱項」（答錯的題目加同單元未做過的題目，最多 20 題）。
-- 70% 只是本網站的參考目標；CFA Institute 沒有公佈合格分數。
+- CSC：可選 25、50 或 100 題，按「第一試」（第 1–12 章）或「第二試」（第 13–27 章）抽題，每題 72 秒（100 題 = 2 小時），先按 CSI 公佈的主題比重分給各部分和各章；合格分數 60%。
+- 70% 只是 Investment Foundations 和 CFA Level I 的參考目標；CFA Institute 沒有公佈合格分數。
 - 寫選項時，正確答案不要明顯比其他選項長，否則會變成答題線索。
 
 ## 新增一個單元 · Adding a module
@@ -208,6 +223,6 @@ IF.addModule({
 
 ## 免責聲明 · Disclaimer
 
-教學用途。所有例子和數字都是示例，並非投資建議。涉及真實事件的例子以公開報道為基礎，細節日後可能有更新。CFA Institute 和 Investment Foundations 是 CFA Institute 的商標。
+教學用途。所有例子和數字都是示例，並非投資、稅務或法律建議。涉及真實事件的例子以公開報道為基礎，細節日後可能有更新。CSC 部分的規則和數字以 2026 年底的公開資料為準。CFA Institute 和 Investment Foundations 是 CFA Institute 的商標；CSC® 是 Canadian Securities Institute 的商標。
 
-For learning only; not investment advice. CFA Institute and Investment Foundations are trademarks of CFA Institute.
+For learning only; not investment, tax or legal advice. Rules and figures in the CSC part follow public sources as of late 2026. CFA Institute and Investment Foundations are trademarks of CFA Institute; CSC® is a trademark of the Canadian Securities Institute.

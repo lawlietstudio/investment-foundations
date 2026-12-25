@@ -137,6 +137,12 @@ body[data-l=both] main>*{max-width:1160px}
 .box.warn{background:color-mix(in srgb,var(--neg) 10%,var(--bg))}
 .box.warn .bl{color:var(--neg)}
 .box.ca{background:var(--bg);border:1.5px solid var(--line)}
+.box.now{background:var(--bg);border:1.5px dashed var(--g)}
+.box.now .bl{color:var(--pos)}
+details.more2{margin:1em 0 1.3em;border:1.5px solid var(--line);border-radius:14px;padding:4px 16px}
+details.more2>summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;gap:8px}
+details.more2[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px}
+details.more2 th[colspan]{background:var(--mist);text-align:left}
 .box.dev{background:light-dark(#0b0b10,#13291e);color:light-dark(#f2f7f4,#e4f1e9)}
 .box.dev .bl{color:#3fd99a}
 .box.ex .bl{color:var(--pos)}

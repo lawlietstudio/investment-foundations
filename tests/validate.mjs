@@ -47,7 +47,7 @@ const examFiles = [...(examSrc.match(/IF\.examFiles = \[([^\]]*)\]/) || ['', '']
 const widgetNames = new Set(readdirSync(join(root, 'assets')).filter((f) => /^widgets.*\.js$/.test(f)).flatMap((f) => [...readFileSync(join(root, 'assets', f), 'utf8').matchAll(/^\s*W\.([a-zA-Z0-9]+) = function/gm)].map((m) => m[1])));
 
 const pair = (p) => Array.isArray(p) && p.length === 2 && typeof p[0] === 'string' && typeof p[1] === 'string' && p[0].trim() && p[1].trim();
-const BLOCKS = new Set(['p', 'h3', 'ul', 'ol', 'key', 'warn', 'ca', 'dev', 'ex', 'f', 'tbl', 'w']);
+const BLOCKS = new Set(['p', 'h3', 'ul', 'ol', 'key', 'warn', 'ca', 'dev', 'now', 'ex', 'f', 'tbl', 'w']);
 const strip = (s) => s.replace(/&amp;/g, '&').replace(/<[^>]+>/g, '');
 
 // HTML allowed inside text: <b>, <sup>, <sub>, <a href="#/...">; & must be written &amp;
@@ -63,11 +63,13 @@ function checkAll(where, v) {
   else if (v && typeof v === 'object') Object.entries(v).forEach(([k, x]) => checkAll(`${where}.${k}`, x));
 }
 
-function checkQuestion(where, q) {
+// CSC questions have four options, as in the CSC exams; the others three, as in CFA Institute's
+function checkQuestion(where, q, nOpt) {
   if (!Array.isArray(q) || q.length !== 6) return fail(`${where}: expected [q zh, q en, options, answer, why zh, why en]`);
   const [qz, qe, opts, ans, xz, xe] = q;
   if (!pair([qz, qe]) || !pair([xz, xe])) fail(`${where}: question or explanation text missing`);
   if (!Array.isArray(opts) || opts.length < 2 || !opts.every(pair)) return fail(`${where}: options must be [zh, en] pairs`);
+  if (nOpt && opts.length !== nOpt) fail(`${where}: expected ${nOpt} options, found ${opts.length}`);
   if (!Number.isInteger(ans) || ans < 0 || ans >= opts.length) fail(`${where}: answer index ${ans} out of range`);
   else {
     // the right option should not stand out as clearly the longest
@@ -82,15 +84,26 @@ function checkQuestion(where, q) {
 }
 
 const modIds = new Set();
-let lessons = 0, quiz = 0, terms = 0, bank = 0;
+const optsOf = {};  // module id -> options a question must have
+let lessons = 0, quiz = 0, terms = 0, bank = 0, lastCh = 0;
+const volW = {};
 for (const c of COURSES) {
   if (!c.id || !Number.isInteger(c.n) || !pair(c.title) || !Array.isArray(c.modules)) { fail(`course ${c.id}: id, n, title or modules missing`); continue; }
   if (c.prog === 'l1' && (!c.code || !Array.isArray(c.weight) || c.weight.length !== 2 || !(c.weight[0] < c.weight[1]))) fail(`topic ${c.id}: code or exam weight missing`);
+  if (c.prog === 'csc') {
+    if (![1, 2].includes(c.vol) || !(c.weight > 0) || !Array.isArray(c.groups) || !c.groups.length) fail(`section ${c.id}: volume, weight or weight groups missing`);
+    volW[c.vol] = (volW[c.vol] || 0) + (c.weight || 0);
+    if (c.modules.some((m) => !(m.w > 0))) fail(`section ${c.id}: every chapter needs an exam weight share`);
+  }
   c.modules.forEach((m, i) => {
     const w = `${c.id} module ${m.id}`;
     if (modIds.has(m.id)) fail(`${w}: duplicate module id`);
     modIds.add(m.id);
-    if (m.n !== i + 1) fail(`${w}: n should be ${i + 1}`);
+    // CSC chapters are numbered through the whole course (1–27); other modules restart in each course
+    const want = c.prog === 'csc' ? lastCh + 1 : i + 1;
+    if (m.n !== want) fail(`${w}: n should be ${want}`);
+    if (c.prog === 'csc') lastCh = m.n;
+    optsOf[m.id] = c.prog === 'csc' ? 4 : 0;
     if (!pair(m.title)) fail(`${w}: title missing`);
     if (m.file ? !Number.isInteger(m.lessons) || m.lessons < 1 : m.lessons != null && !Number.isInteger(m.lessons)) fail(`${w}: lesson count missing or not a whole number`);
     if (!m.file) return;
@@ -112,7 +125,7 @@ for (const c of COURSES) {
       lessons += 1;
     });
     if (!Array.isArray(mod.quiz) || !mod.quiz.length) fail(`${m.file}: quiz missing`);
-    (mod.quiz || []).forEach((q, k) => checkQuestion(`${m.file} quiz ${k + 1}`, q));
+    (mod.quiz || []).forEach((q, k) => checkQuestion(`${m.file} quiz ${k + 1}`, q, optsOf[m.id]));
     quiz += (mod.quiz || []).length;
     (mod.terms || []).forEach((t, k) => {
       if (!Array.isArray(t) || t.length !== 4 || !pair([t[0], t[1]]) || !pair([t[2], t[3]])) fail(`${m.file} term ${k + 1}: expected [zh, en, definition zh, definition en]`);
@@ -122,6 +135,8 @@ for (const c of COURSES) {
   });
 }
 
+Object.entries(volW).forEach(([v, t]) => { if (Math.abs(t - 100) > 0.01) fail(`CSC exam ${v}: section weights add up to ${t}, not 100`); });
+
 // 3. mock-exam banks
 const onDisk = walk('content/exam').filter((f) => f.endsWith('.js')).map((f) => f.split('\\').join('/')).sort();
 if (JSON.stringify([...examFiles].sort()) !== JSON.stringify(onDisk)) fail(`assets/exam.js lists ${examFiles.join(', ')} but content/exam has ${onDisk.join(', ')}`);
@@ -129,7 +144,7 @@ examFiles.forEach((f) => (existsSync(join(root, f)) ? run(f) : fail(`exam bank $
 for (const [mid, qs] of Object.entries(ctx.IF.exam)) {
   if (!modIds.has(mid)) fail(`exam bank: unknown module ${mid}`);
   if (!Array.isArray(qs) || !qs.length) { fail(`exam bank ${mid}: no questions`); continue; }
-  qs.forEach((q, k) => checkQuestion(`exam ${mid} ${k + 1}`, q));
+  qs.forEach((q, k) => checkQuestion(`exam ${mid} ${k + 1}`, q, optsOf[mid]));
   bank += qs.length;
 }
 
