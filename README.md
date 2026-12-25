@@ -64,7 +64,7 @@ python tests/smoke.py
 | CSC 部分 | 章 | 第一／二試比重 | 狀態 |
 |---|---|---|---|
 | 第 1 部分 加拿大投資市場 | 1–3 | 第一試 15% | 已完成（10 課） |
-| 第 2 部分 經濟 | 4–5 | 第一試 13% | 撰寫中 |
+| 第 2 部分 經濟 | 4–5 | 第一試 13% | 已完成（7 課） |
 | 第 3 部分 投資產品 | 6–10 | 第一試 56% | 撰寫中 |
 | 第 4 部分 公司 | 11–12 | 第一試 16% | 撰寫中 |
 | 第 5 部分 投資分析 | 13–14 | 第二試 18% | 撰寫中 |
@@ -88,6 +88,7 @@ assets/widgets-fi.js  CFA Level I 固定收益的計算器（應計利息、矩�
 assets/widgets-dr.js  CFA Level I 衍生工具的計算器（持有成本和套利、遠期合約價值、FRA、利率掉期、期權價值的影響因素、認沽認購平價）
 assets/widgets-ai.js  CFA Level I 另類投資的計算器（全基金分配次序、商品期貨回報拆解、估值平滑）
 assets/widgets-pc.js  CFA Level I 投資組合建構的計算器（有效前緣與最佳組合、資本市場線、貝他與 CAPM）
+assets/widgets-csc.js CSC 的計算器（勞動力調查比率、CPI 通脹、加元匯率對進出口商的影響、加拿大銀行操作範圍和浮息按揭）
 assets/exam.js        模擬考：抽題、計時、作答、成績分析和紀錄
 content/courses.js    Investment Foundations：5 個課程、23 個單元的大綱
 content/c1/m1.js …    每個單元一個檔案（講解、測驗、詞彙）
