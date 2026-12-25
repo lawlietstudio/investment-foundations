@@ -327,4 +327,137 @@
     el.addEventListener('input', calc);
     calc();
   };
+  /* ma: moving averages on an illustrative price path, with crossover signals.
+     params: { short (days), long (days) } */
+  W.ma = function (el, p, h) {
+    const { L, T } = h;
+    const id = nid();
+    // a fixed, made-up path: a rise, a top, a fall and a recovery, with some noise
+    const N = 160, px = [];
+    let v = 40, seed = 7;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 - 0.5; };
+    for (let i = 0; i < N; i++) {
+      const drift = i < 55 ? 0.18 : i < 75 ? 0 : i < 115 ? -0.2 : 0.16;
+      v = Math.max(5, v + drift + rnd() * 1.6);
+      px.push(v);
+    }
+    const avg = (n) => px.map((_, i) => (i + 1 < n ? null : px.slice(i + 1 - n, i + 1).reduce((a, b) => a + b, 0) / n));
+    el.innerHTML = head(L, p) +
+      `<div class="wf">${inp(L, id + '-s', ['短期移動平均（日）', 'Short moving average (days)'], d(p.short, 10), '1', 'min="2" max="60"')}${inp(L, id + '-l', ['長期移動平均（日）', 'Long moving average (days)'], d(p.long, 40), '1', 'min="3" max="120"')}</div>
+      <div class="ma-chart"></div>
+      <div class="wr" aria-live="polite"></div>
+      <p class="note2">${L(['示例價格走勢，並非真實股票。短期平均線向上穿越長期平均線（「黃金交叉」）常被視為買入訊號，向下穿越（「死亡交叉」）常被視為賣出訊號。移動平均線是落後指標：訊號一定在轉勢之後才出現，橫行市況中亦會產生很多錯誤訊號。', 'An illustrative price path, not a real stock. The short average crossing above the long one (a "golden cross") is often read as a buy signal, and crossing below (a "death cross") as a sell signal. Moving averages lag: signals always come after the turn, and sideways markets produce many false ones.'])}</p>`;
+    function calc() {
+      let a = Math.round(val(el, id + '-s')), b = Math.round(val(el, id + '-l'));
+      a = Math.min(60, Math.max(2, a || 10)); b = Math.min(120, Math.max(3, b || 40));
+      if (a >= b) b = Math.min(120, a + 1);
+      const sa = avg(a), lb = avg(b);
+      const W0 = 340, H0 = 180, x0 = 30, x1 = W0 - 8, y0 = 12, y1 = H0 - 22;
+      const lo = Math.floor(Math.min(...px) / 5) * 5, hi = Math.ceil(Math.max(...px) / 5) * 5;
+      const X = (i) => x0 + (x1 - x0) * i / (N - 1), Y = (q) => y1 - (y1 - y0) * (q - lo) / (hi - lo);
+      const line = (arr) => arr.map((q, i) => (q == null ? '' : `${X(i).toFixed(1)},${Y(q).toFixed(1)}`)).filter(Boolean).join(' ');
+      const marks = [];
+      let last = null;
+      for (let i = 1; i < N; i++) {
+        if (sa[i - 1] == null || lb[i - 1] == null) continue;
+        const was = sa[i - 1] - lb[i - 1], now = sa[i] - lb[i];
+        if (was <= 0 && now > 0) { marks.push([i, 'up']); last = ['up', i]; }
+        if (was >= 0 && now < 0) { marks.push([i, 'down']); last = ['down', i]; }
+      }
+      const grid = [lo, (lo + hi) / 2, hi].map((q) => `<line x1="${x0}" x2="${x1}" y1="${Y(q)}" y2="${Y(q)}" stroke="currentColor" stroke-opacity=".12"/><text x="${x0 - 4}" y="${Y(q) + 4}" text-anchor="end" font-size="10" fill="currentColor">${fmt(q, 0)}</text>`).join('');
+      const dots = marks.map(([i, k]) => `<circle cx="${X(i).toFixed(1)}" cy="${Y(sa[i]).toFixed(1)}" r="4.5" fill="${k === 'up' ? 'var(--g)' : '#c0392b'}" stroke="var(--card)" stroke-width="1.5"/>`).join('');
+      el.querySelector('.ma-chart').innerHTML =
+        `<svg viewBox="0 0 ${W0} ${H0}" width="100%" role="img" aria-label="${T(['股價和移動平均線', 'Price and moving averages'])}" style="max-width:640px;display:block;margin:10px 0">${grid}
+        <polyline points="${line(px)}" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="1.2"/>
+        <polyline points="${line(lb)}" fill="none" stroke="#b9770e" stroke-width="2"/>
+        <polyline points="${line(sa)}" fill="none" stroke="var(--g)" stroke-width="2"/>${dots}
+        <text x="${x0 + 4}" y="${H0 - 6}" font-size="10" fill="currentColor">${T(['灰：股價　綠：', 'Grey: price  Green: '])}${a}${T(['日平均　橙：', '-day  Orange: '])}${b}${T(['日平均', '-day'])}</text></svg>`;
+      const ups = marks.filter((m) => m[1] === 'up').length, downs = marks.length - ups;
+      el.querySelector('.wr').innerHTML =
+        fig(L, ['黃金交叉（買入訊號）次數', 'Golden crosses (buy signals)'], fmt(ups, 0), 'pos') +
+        fig(L, ['死亡交叉（賣出訊號）次數', 'Death crosses (sell signals)'], fmt(downs, 0), downs ? 'neg' : '') +
+        fig(L, ['最近的訊號', 'Latest signal'], last ? `${L(last[0] === 'up' ? ['黃金交叉', 'Golden cross'] : ['死亡交叉', 'Death cross'])} · ${L(['第', 'day '])}${last[1] + 1}${L(['日', ''])}` : '—', 'sm');
+      h.tag(el);
+    }
+    el.addEventListener('input', calc);
+    if (h.onLang) h.onLang(calc);
+    calc();
+  };
+
+  /* cliq: liquidity and risk (debt) ratios from a compact balance sheet and income statement, in $ millions.
+     params: { ca, inv, cl, std (short-term debt, inside cl), ta, intang, ltd, eq (total equity), cfo, ebit, int } */
+  W.cliq = function (el, p, h) {
+    const { L } = h;
+    const id = nid();
+    const F = [
+      ['ca', ['流動資產', 'Current assets'], 900], ['inv', ['存貨', 'Inventory'], 350], ['cl', ['流動負債', 'Current liabilities'], 500],
+      ['std', ['短期債務（包括在流動負債內）', 'Short-term debt (part of current liabilities)'], 100], ['ta', ['總資產', 'Total assets'], 3000],
+      ['intang', ['無形資產和商譽', 'Intangibles and goodwill'], 300], ['ltd', ['長期債務', 'Long-term debt'], 900], ['eq', ['股東權益', 'Shareholders\u2019 equity'], 1300],
+      ['cfo', ['經營現金流', 'Operating cash flow'], 320], ['ebit', ['未計利息和稅項前盈利（EBIT）', 'Earnings before interest and taxes (EBIT)'], 360], ['int', ['利息開支', 'Interest expense'], 60]
+    ];
+    el.innerHTML = head(L, p) +
+      `<div class="wf">${F.map(([k, lab, def]) => inp(L, id + '-' + k, [lab[0] + '（百萬元）', lab[1] + ' ($M)'], d(p[k], def), '10', 'min="0"')).join('')}</div>
+      <div class="cmp2" aria-live="polite"><div><p class="wt">${L(['流動性', 'Liquidity'])}</p><div class="wr" data-a="1"></div></div><div><p class="wt">${L(['風險（債務）', 'Risk (debt)'])}</p><div class="wr" data-b="1"></div></div></div>
+      <p class="note2">${L(['總債務 = 短期債務 + 長期債務。資產保障 = (總資產 − 無形資產 − (流動負債 − 短期債務)) ÷ 總債務，即每 1 元債務有多少有形資產支持。比率要與同業和公司過往比較才有意義。示例數字。', 'Total debt = short-term + long-term debt. Asset coverage = (total assets − intangibles − (current liabilities − short-term debt)) ÷ total debt: the tangible assets behind each $1 of debt. Ratios mean most when compared with peers and the company\u2019s own history. Illustrative numbers.'])}</p>`;
+    function calc() {
+      const g = {};
+      F.forEach(([k]) => { g[k] = Math.max(0, val(el, id + '-' + k)); });
+      const debt = g.std + g.ltd;
+      const r = (a, b, k = 2) => (b > 0 ? fmt(a / b, k) : '—');
+      const x = (a, b) => (b > 0 ? fmt(a / b, 2) + '×' : '—');
+      const pct = (a, b) => (b > 0 ? fmt(a / b * 100, 1) + '%' : '—');
+      el.querySelector('[data-a]').innerHTML =
+        fig(L, ['營運資金（百萬元）', 'Working capital ($M)'], fmt(g.ca - g.cl, 0), tone(g.ca - g.cl)) +
+        fig(L, ['流動比率', 'Current ratio'], x(g.ca, g.cl)) +
+        fig(L, ['速動比率', 'Quick ratio'], x(g.ca - g.inv, g.cl)) +
+        fig(L, ['經營現金流比率', 'Operating cash flow ratio'], x(g.cfo, g.cl));
+      el.querySelector('[data-b]').innerHTML =
+        fig(L, ['債務對股東權益', 'Debt-to-equity'], pct(debt, g.eq)) +
+        fig(L, ['資產保障（每 1 元債務）', 'Asset coverage (per $1 of debt)'], debt > 0 ? '$' + r(g.ta - g.intang - (g.cl - g.std), debt) : '—') +
+        fig(L, ['現金流對總債務', 'Cash flow to total debt'], pct(g.cfo, debt)) +
+        fig(L, ['利息保障倍數', 'Interest coverage'], x(g.ebit, g.int));
+      h.tag(el);
+    }
+    el.addEventListener('input', calc);
+    calc();
+  };
+
+  /* cval: operating performance and value ratios, in $ millions except per-share figures.
+     params: { rev, cogs, ebit, ni, pd (preferred dividends), inv, eq (common equity), sh (shares, millions), price, dps } */
+  W.cval = function (el, p, h) {
+    const { L } = h;
+    const id = nid();
+    const F = [
+      ['rev', ['收入（百萬元）', 'Revenue ($M)'], 4000, '10'], ['cogs', ['銷售成本（百萬元）', 'Cost of sales ($M)'], 2600, '10'], ['ebit', ['EBIT（百萬元）', 'EBIT ($M)'], 360, '10'],
+      ['ni', ['淨收入（百萬元）', 'Net income ($M)'], 220, '10'], ['pd', ['優先股股息（百萬元）', 'Preferred dividends ($M)'], 20, '1'], ['inv', ['存貨（百萬元）', 'Inventory ($M)'], 350, '10'],
+      ['eq', ['普通股股東權益（百萬元）', 'Common equity ($M)'], 1150, '10'], ['sh', ['普通股數目（百萬股）', 'Common shares (millions)'], 100, '1'],
+      ['price', ['股價（元）', 'Share price ($)'], 30, '0.5'], ['dps', ['每股股息（元）', 'Dividend per share ($)'], 0.8, '0.05']
+    ];
+    el.innerHTML = head(L, p) +
+      `<div class="wf">${F.map(([k, lab, def, st]) => inp(L, id + '-' + k, lab, d(p[k], def), st, 'min="0"')).join('')}</div>
+      <div class="cmp2" aria-live="polite"><div><p class="wt">${L(['營運表現', 'Operating performance'])}</p><div class="wr" data-a="1"></div></div><div><p class="wt">${L(['價值', 'Value'])}</p><div class="wr" data-b="1"></div></div></div>
+      <p class="note2">${L(['每股盈利 = (淨收入 − 優先股股息) ÷ 普通股數目；普通股股本回報 = (淨收入 − 優先股股息) ÷ 普通股股東權益。這裏用期末數字簡化計算，實際分析常用期內平均數。示例數字。', 'EPS = (net income − preferred dividends) ÷ common shares; return on common equity = (net income − preferred dividends) ÷ common equity. Year-end figures are used here for simplicity; analysts often use averages for the period. Illustrative numbers.'])}</p>`;
+    function calc() {
+      const g = {};
+      F.forEach(([k]) => { g[k] = Math.max(0, val(el, id + '-' + k)); });
+      const earn = g.ni - g.pd, eps = g.sh > 0 ? earn / g.sh : NaN;
+      const pct = (a, b) => (b > 0 && Number.isFinite(a) ? fmt(a / b * 100, 1) + '%' : '—');
+      el.querySelector('[data-a]').innerHTML =
+        fig(L, ['毛利率', 'Gross profit margin'], pct(g.rev - g.cogs, g.rev)) +
+        fig(L, ['經營利潤率', 'Operating profit margin'], pct(g.ebit, g.rev)) +
+        fig(L, ['淨利潤率', 'Net profit margin'], pct(g.ni, g.rev)) +
+        fig(L, ['普通股股本回報', 'Return on common equity'], pct(earn, g.eq)) +
+        fig(L, ['存貨周轉率', 'Inventory turnover'], g.inv > 0 ? fmt(g.cogs / g.inv, 2) + '×' : '—');
+      el.querySelector('[data-b]').innerHTML =
+        fig(L, ['每股盈利', 'Earnings per share'], Number.isFinite(eps) ? '$' + fmt(eps, 2) : '—', tone(eps)) +
+        fig(L, ['市盈率', 'Price-earnings ratio'], eps > 0 ? fmt(g.price / eps, 1) + '×' : '—') +
+        fig(L, ['股息率', 'Dividend yield'], pct(g.dps, g.price)) +
+        fig(L, ['派息比率', 'Dividend payout ratio'], eps > 0 ? fmt(g.dps / eps * 100, 1) + '%' : '—') +
+        fig(L, ['每股賬面價值', 'Book value per share'], g.sh > 0 ? '$' + fmt(g.eq / g.sh, 2) : '—') +
+        fig(L, ['市賬率', 'Price-to-book'], g.sh > 0 && g.eq > 0 ? fmt(g.price / (g.eq / g.sh), 2) + '×' : '—');
+      h.tag(el);
+    }
+    el.addEventListener('input', calc);
+    calc();
+  };
 })();
