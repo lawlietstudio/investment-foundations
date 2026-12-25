@@ -531,4 +531,218 @@
     el.addEventListener('input', calc);
     calc();
   };
+  /* navps: a mutual fund's net asset value per unit, and what a purchase with a front-end charge buys.
+     params: { assets ($M), liab ($M), units (millions), buy ($), fe (front-end charge %) } */
+  W.navps = function (el, p, h) {
+    const { L } = h;
+    const id = nid();
+    el.innerHTML = head(L, p) +
+      `<div class="wf">${inp(L, id + '-a', ['基金資產市值（百萬元）', 'Market value of fund assets ($M)'], d(p.assets, 505), '1', 'min="0"')}${inp(L, id + '-l', ['基金負債（百萬元）', 'Fund liabilities ($M)'], d(p.liab, 5), '0.5', 'min="0"')}${inp(L, id + '-u', ['已發行單位（百萬個）', 'Units outstanding (millions)'], d(p.units, 40), '0.5', 'min="0"')}${inp(L, id + '-b', ['投資金額（元）', 'Amount invested ($)'], d(p.buy, 10000), '500', 'min="0"')}${inp(L, id + '-f', ['前收費（%，可議價）', 'Front-end charge (%, negotiable)'], d(p.fe, 2), '0.5', 'min="0" max="9"')}</div>
+      <div class="wr" aria-live="polite"></div>
+      <p class="note2">${L(['每單位資產淨值（NAVPS）= (資產 − 負債) ÷ 已發行單位。前收費從投資金額中扣除，餘下的才以 NAVPS 購買單位；不收前收費的「免佣」基金把佣金計入較高的管理費。延遲銷售費（DSC）已在全國禁止。示例數字。', 'NAVPS = (assets − liabilities) ÷ units outstanding. A front-end charge comes out of the amount invested, and the rest buys units at NAVPS; no-load funds build dealer pay into higher fees instead. Deferred sales charges are now banned across Canada. Illustrative numbers.'])}</p>`;
+    function calc() {
+      const a = Math.max(0, val(el, id + '-a')), li = Math.max(0, val(el, id + '-l')), u = Math.max(0, val(el, id + '-u'));
+      const b = Math.max(0, val(el, id + '-b')), f = Math.min(9, Math.max(0, val(el, id + '-f'))) / 100;
+      const nav = u > 0 ? (a - li) / u : NaN;
+      const fee = b * f, net = b - fee, units = nav > 0 ? net / nav : NaN;
+      el.querySelector('.wr').innerHTML =
+        fig(L, ['每單位資產淨值（NAVPS）', 'Net asset value per unit (NAVPS)'], Number.isFinite(nav) ? '$' + fmt(nav, 4) : '—') +
+        fig(L, ['前收費（元）', 'Front-end charge ($)'], fmt(fee, 2)) +
+        fig(L, ['實際投入基金的金額（元）', 'Amount actually invested ($)'], fmt(net, 2)) +
+        fig(L, ['購入單位', 'Units bought'], Number.isFinite(units) ? fmt(units, 3) : '—');
+      h.tag(el);
+    }
+    el.addEventListener('input', calc);
+    calc();
+  };
+
+  /* etfcost: an ETF's premium or discount to NAV and the cost of a round trip.
+     params: { nav, bid, ask, amt ($), mer (%), years } */
+  W.etfcost = function (el, p, h) {
+    const { L } = h;
+    const id = nid();
+    el.innerHTML = head(L, p) +
+      `<div class="wf">${inp(L, id + '-n', ['每單位資產淨值（元）', 'NAV per unit ($)'], d(p.nav, 25.00), '0.01', 'min="0"')}${inp(L, id + '-b', ['買入價（bid，元）', 'Bid price ($)'], d(p.bid, 24.98), '0.01', 'min="0"')}${inp(L, id + '-a', ['賣出價（ask，元）', 'Ask price ($)'], d(p.ask, 25.03), '0.01', 'min="0"')}${inp(L, id + '-m', ['投資金額（元）', 'Amount invested ($)'], d(p.amt, 20000), '1000', 'min="0"')}${inp(L, id + '-e', ['管理費用比率 MER（%）', 'Management expense ratio (%)'], d(p.mer, 0.20), '0.05', 'min="0"')}${inp(L, id + '-y', ['持有年期', 'Years held'], d(p.years, 5), '1', 'min="0" max="50"')}</div>
+      <div class="wr" aria-live="polite"></div>
+      <p class="note2">${L(['買入時付賣出價（ask），賣出時收買入價（bid），兩者之差就是買賣差價。市價高於 NAV 是溢價，低於 NAV 是折讓；指定經紀商的增設和贖回機制通常令差距很小。這裏假設賣出時差價相同，MER 按每年平均資產計算，不計佣金。示例數字。', 'You pay the ask to buy and receive the bid to sell; the gap is the bid-ask spread. A market price above NAV is a premium, below it a discount; creation and redemption by designated brokers usually keep the gap small. This assumes the same spread when selling and the MER on average assets, before commissions. Illustrative numbers.'])}</p>`;
+    function calc() {
+      const nav = Math.max(0, val(el, id + '-n')), bid = Math.max(0, val(el, id + '-b')), ask = Math.max(0, val(el, id + '-a'));
+      const amt = Math.max(0, val(el, id + '-m')), mer = Math.max(0, val(el, id + '-e')) / 100, yrs = Math.min(50, Math.max(0, val(el, id + '-y')));
+      const mid = (bid + ask) / 2, prem = nav > 0 ? (mid / nav - 1) * 100 : NaN;
+      const spreadPct = mid > 0 ? (ask - bid) / mid : NaN;
+      const tradeCost = amt * spreadPct; // half on entry, half on exit
+      const merCost = amt * (1 - Math.pow(1 - mer, yrs));
+      el.querySelector('.wr').innerHTML =
+        fig(L, ['相對 NAV 的溢價（+）或折讓（−）', 'Premium (+) or discount (−) to NAV'], Number.isFinite(prem) ? sgn(prem, 2) + '%' : '—', tone(-prem)) +
+        fig(L, ['買賣差價', 'Bid-ask spread'], Number.isFinite(spreadPct) ? `${fmt(ask - bid, 2)} (${fmt(spreadPct * 100, 2)}%)` : '—') +
+        fig(L, ['一買一賣的差價成本（元）', 'Spread cost of a round trip ($)'], Number.isFinite(tradeCost) ? fmt(tradeCost, 2) : '—') +
+        fig(L, [`${fmt(yrs, 0)} 年的 MER 成本（約，元）`, `MER cost over ${fmt(yrs, 0)} years (approx., $)`], fmt(merCost, 2));
+      h.tag(el);
+    }
+    el.addEventListener('input', calc);
+    calc();
+  };
+
+  /* levetf: how daily resetting makes a leveraged or inverse ETF stray from a multiple of the index over several days.
+     params: { lev (daily multiple, e.g. 2 or -1), path (daily index moves %) } */
+  W.levetf = function (el, p, h) {
+    const { L } = h;
+    const id = nid();
+    const path0 = p.path || [5, -6, 4, -5, 6, -4];
+    el.innerHTML = head(L, p) +
+      `<div class="wf">${inp(L, id + '-k', ['每日回報倍數（例如 2、3、−1、−2）', 'Daily multiple (e.g. 2, 3, −1, −2)'], d(p.lev, 2), '1', 'min="-3" max="3"')}<label for="${id}-p"><span>${L(['指數每日變動（%，以逗號分隔）', 'Daily index moves (%, comma-separated)'])}</span><input id="${id}-p" type="text" value="${path0.join(', ')}" autocomplete="off" spellcheck="false"></label></div>
+      <div class="tw" data-o="1" aria-live="polite"></div>
+      <p class="note2">${L(['槓桿和反向 ETF 每日重設，只追求「一日」回報的倍數。持有多於一日，複利效果會令累積回報偏離指數累積回報乘以倍數；市況反覆時尤其明顯。示例數字，不計費用。', 'Leveraged and inverse ETFs reset daily and aim only for a multiple of one day\u2019s return. Held longer, compounding makes their cumulative return stray from the multiple times the index\u2019s cumulative return, especially in choppy markets. Illustrative numbers, before fees.'])}</p>`;
+    function calc() {
+      const k = Math.max(-3, Math.min(3, val(el, id + '-k')));
+      const raw = (el.querySelector('#' + id + '-p').value || '').split(/[,，\s]+/).map(Number).filter((x) => Number.isFinite(x)).slice(0, 20);
+      let ix = 100, ef = 100;
+      const rows = raw.map((m, i) => {
+        ix *= 1 + m / 100;
+        ef *= Math.max(0, 1 + k * m / 100);
+        return `<tr><td>${L(['第 ', 'Day '])}${i + 1}${L([' 日', ''])}</td><td class="${tone(m)}">${sgn(m, 1)}%</td><td>${fmt(ix, 2)}</td><td>${fmt(ef, 2)}</td></tr>`;
+      }).join('');
+      const ir = ix - 100, er = ef - 100;
+      el.querySelector('[data-o]').innerHTML = raw.length ? `<table><thead><tr><th>${L(['日子', 'Day'])}</th><th>${L(['指數變動', 'Index move'])}</th><th>${L(['指數（由 100 開始）', 'Index (from 100)'])}</th><th>${L([`${fmt(k, 0)} 倍 ETF`, `${fmt(k, 0)}× ETF`])}</th></tr></thead><tbody>${rows}</tbody></table>
+        <div class="wr">${fig(L, ['指數累積回報', 'Index cumulative return'], sgn(ir, 2) + '%', tone(ir))}${fig(L, ['指數累積回報 × 倍數', 'Index return × multiple'], sgn(ir * k, 2) + '%', tone(ir * k))}${fig(L, ['ETF 實際累積回報', 'ETF actual cumulative return'], sgn(er, 2) + '%', tone(er))}</div>` :
+        `<p class="note2">${L(['請輸入每日變動，例如 5, -6, 4', 'Enter daily moves, such as 5, -6, 4'])}</p>`;
+      h.tag(el);
+    }
+    el.addEventListener('input', calc);
+    calc();
+  };
+
+  /* lsexp: gross and net exposure of a long/short equity fund, and its result if the market moves.
+     params: { nav ($M), long ($M), short ($M), bl, bs (betas of the long and short books), mkt (% market move) } */
+  W.lsexp = function (el, p, h) {
+    const { L } = h;
+    const id = nid();
+    el.innerHTML = head(L, p) +
+      `<div class="wf">${inp(L, id + '-n', ['基金資產淨值（百萬元）', 'Fund NAV ($M)'], d(p.nav, 100), '5', 'min="1"')}${inp(L, id + '-l', ['好倉（百萬元）', 'Long positions ($M)'], d(p.long, 130), '5', 'min="0"')}${inp(L, id + '-s', ['淡倉（百萬元）', 'Short positions ($M)'], d(p.short, 70), '5', 'min="0"')}${inp(L, id + '-bl', ['好倉的貝他', 'Beta of the longs'], d(p.bl, 1.1), '0.1', 'min="0"')}${inp(L, id + '-bs', ['淡倉的貝他', 'Beta of the shorts'], d(p.bs, 1.2), '0.1', 'min="0"')}${inp(L, id + '-m', ['市場變動（%）', 'Market move (%)'], d(p.mkt, -10), '1', '')}</div>
+      <div class="wr" aria-live="polite"></div>
+      <p class="note2">${L(['總持倉 = 好倉 + 淡倉；淨持倉 = 好倉 − 淡倉。這裏只計算市場變動透過貝他帶來的盈虧，假設選股的超額回報為零，亦不計費用和融資成本。示例數字。', 'Gross exposure = longs + shorts; net exposure = longs − shorts. Only the market effect through beta is counted here, assuming no stock-picking gain, fees or financing costs. Illustrative numbers.'])}</p>`;
+    function calc() {
+      const nav = Math.max(1e-9, val(el, id + '-n')), lg = Math.max(0, val(el, id + '-l')), sh = Math.max(0, val(el, id + '-s'));
+      const bl = Math.max(0, val(el, id + '-bl')), bs = Math.max(0, val(el, id + '-bs')), m = val(el, id + '-m') / 100;
+      const pnl = lg * bl * m - sh * bs * m;
+      const betaNet = (lg * bl - sh * bs) / nav;
+      el.querySelector('.wr').innerHTML =
+        fig(L, ['總持倉（佔 NAV）', 'Gross exposure (% of NAV)'], fmt((lg + sh) / nav * 100, 0) + '%') +
+        fig(L, ['淨持倉（佔 NAV）', 'Net exposure (% of NAV)'], sgn((lg - sh) / nav * 100, 0) + '%') +
+        fig(L, ['組合的淨貝他', 'Net beta of the fund'], fmt(betaNet, 2)) +
+        fig(L, ['市場變動帶來的盈虧（百萬元）', 'Gain or loss from the market move ($M)'], sgn(pnl, 2), tone(pnl)) +
+        fig(L, ['基金回報（只計市場因素）', 'Fund return (market effect only)'], sgn(pnl / nav * 100, 2) + '%', tone(pnl)) +
+        fig(L, ['同期市場回報', 'Market return'], sgn(m * 100, 1) + '%', tone(m));
+      h.tag(el);
+    }
+    el.addEventListener('input', calc);
+    calc();
+  };
+
+  /* cef: a closed-end fund trading at a premium or discount to its NAV, and what that does to yield.
+     params: { nav, price, dist (annual distribution per unit) } */
+  W.cef = function (el, p, h) {
+    const { L } = h;
+    const id = nid();
+    el.innerHTML = head(L, p) +
+      `<div class="wf">${inp(L, id + '-n', ['每單位資產淨值（元）', 'NAV per unit ($)'], d(p.nav, 12.00), '0.1', 'min="0"')}${inp(L, id + '-p', ['市價（元）', 'Market price ($)'], d(p.price, 10.80), '0.1', 'min="0"')}${inp(L, id + '-d', ['每年分派（每單位，元）', 'Annual distribution per unit ($)'], d(p.dist, 0.72), '0.01', 'min="0"')}</div>
+      <div class="wr" aria-live="polite"></div>
+      <p class="note2">${L(['封閉式基金的單位數目固定，在交易所按供求定價，所以市價可以高於（溢價）或低於（折讓）資產淨值。以折讓價買入，同樣的分派相對買入價的收益率較高；但折讓可以持續甚至擴大。示例數字。', 'A closed-end fund has a fixed number of units priced by supply and demand on an exchange, so its price can sit above (premium) or below (discount) NAV. Buying at a discount gives a higher yield on the price paid for the same distribution, but discounts can persist or widen. Illustrative numbers.'])}</p>`;
+    function calc() {
+      const nav = Math.max(0, val(el, id + '-n')), pr = Math.max(0, val(el, id + '-p')), dist = Math.max(0, val(el, id + '-d'));
+      const pd = nav > 0 ? (pr / nav - 1) * 100 : NaN;
+      el.querySelector('.wr').innerHTML =
+        fig(L, [pd < 0 ? '相對 NAV 的折讓' : '相對 NAV 的溢價', pd < 0 ? 'Discount to NAV' : 'Premium to NAV'], Number.isFinite(pd) ? fmt(Math.abs(pd), 2) + '%' : '—', pd < 0 ? 'pos' : pd > 0 ? 'neg' : '') +
+        fig(L, ['以市價計的分派收益率', 'Distribution yield on price'], pr > 0 ? fmt(dist / pr * 100, 2) + '%' : '—') +
+        fig(L, ['以 NAV 計的分派收益率', 'Distribution yield on NAV'], nav > 0 ? fmt(dist / nav * 100, 2) + '%' : '—');
+      h.tag(el);
+    }
+    el.addEventListener('input', calc);
+    calc();
+  };
+
+  /* segf: what a segregated fund contract pays at maturity or death under its guarantee.
+     params: { dep (deposits $), g (guarantee %), mv (market value at maturity or death $) } */
+  W.segf = function (el, p, h) {
+    const { L } = h;
+    const id = nid();
+    el.innerHTML = head(L, p) +
+      `<div class="wf">${inp(L, id + '-d', ['存入金額（元）', 'Deposits ($)'], d(p.dep, 100000), '5000', 'min="0"')}${inp(L, id + '-g', ['保證比率（75% 至 100%）', 'Guarantee (75% to 100%)'], d(p.g, 75), '5', 'min="75" max="100"')}${inp(L, id + '-m', ['到期或身故時的市值（元）', 'Market value at maturity or death ($)'], d(p.mv, 62000), '1000', 'min="0"')}</div>
+      <div class="wr" aria-live="polite"></div>
+      <p class="note2">${L(['獨立基金是保險合約：到期（一般最少 10 年）或身故時，受益人收到市值與保證金額兩者中的較高者，差額由保險公司補足。提款會按比例減少保證金額；部分合約可以「重設」，把保證鎖定在較高的市值。示例數字，不計費用和提款。', 'A segregated fund is an insurance contract: at maturity (usually at least 10 years) or death, the payout is the higher of market value and the guaranteed amount, with the insurer topping up any shortfall. Withdrawals reduce the guarantee proportionally, and some contracts allow resets that lock in a higher market value. Illustrative numbers, before fees and withdrawals.'])}</p>`;
+    function calc() {
+      const dep = Math.max(0, val(el, id + '-d')), g = Math.min(100, Math.max(75, val(el, id + '-g'))) / 100, mv = Math.max(0, val(el, id + '-m'));
+      const ga = dep * g, pay = Math.max(ga, mv), top = Math.max(0, ga - mv);
+      el.querySelector('.wr').innerHTML =
+        fig(L, ['保證金額', 'Guaranteed amount'], fmt(ga, 0)) +
+        fig(L, ['實際支付', 'Amount paid'], fmt(pay, 0)) +
+        fig(L, ['保險公司補足的金額', 'Top-up paid by the insurer'], fmt(top, 0), top > 0 ? 'pos' : '') +
+        fig(L, ['相對存入金額的回報', 'Return on deposits'], dep > 0 ? sgn((pay / dep - 1) * 100, 1) + '%' : '—', tone(pay - dep));
+      h.tag(el);
+    }
+    el.addEventListener('input', calc);
+    calc();
+  };
+
+  /* snote: the payoff of an index-linked note at maturity: participation, a cap, and either full principal protection or a buffer.
+     params: { idx (% index change over the term), part (% participation), cap (% maximum return, 0 for none), kind ('ppn' | 'buffer'), buf (% buffer) } */
+  W.snote = function (el, p, h) {
+    const { L } = h;
+    const id = nid();
+    let kind = p.kind === 'buffer' ? 'buffer' : 'ppn';
+    el.innerHTML = head(L, p) +
+      `<div class="seg" role="group">${[['ppn', ['保本票據', 'Principal-protected']], ['buffer', ['緩衝票據', 'Buffered']]].map(([k, n]) => `<button type="button" data-k="${k}" aria-pressed="${k === kind}">${L(n)}</button>`).join('')}</div>
+      <div class="wf">${inp(L, id + '-i', ['年期內指數變動（%）', 'Index change over the term (%)'], d(p.idx, 25), '5', '')}${inp(L, id + '-p', ['參與率（%）', 'Participation rate (%)'], d(p.part, 80), '5', 'min="0" max="300"')}${inp(L, id + '-c', ['回報上限（%，0 = 沒有上限）', 'Return cap (%, 0 = none)'], d(p.cap, 30), '5', 'min="0"')}${inp(L, id + '-b', ['緩衝（%，只適用緩衝票據）', 'Buffer (%, buffered notes only)'], d(p.buf, 15), '5', 'min="0" max="100"')}</div>
+      <div class="wr" aria-live="polite"></div>
+      <p class="note2">${L(['保本票據到期時最少取回本金；緩衝票據在指數下跌不多於緩衝時保本，跌幅超出緩衝的部分則由投資者承擔。兩者的回報一般都有參與率和上限，亦視乎發行人能否償還（信貸風險），而且通常不計指數的股息。示例數字。', 'A principal-protected note returns at least the principal at maturity; a buffered note protects against index falls up to the buffer, and the investor bears losses beyond it. Both usually have a participation rate and a cap, depend on the issuer being able to pay (credit risk), and generally exclude index dividends. Illustrative numbers.'])}</p>`;
+    function calc() {
+      const ix = val(el, id + '-i'), part = Math.max(0, val(el, id + '-p')) / 100, cap = Math.max(0, val(el, id + '-c')), buf = Math.min(100, Math.max(0, val(el, id + '-b')));
+      let r;
+      if (ix >= 0) r = ix * part; else r = kind === 'ppn' ? 0 : Math.min(0, ix + buf);
+      if (cap > 0) r = Math.min(r, cap);
+      el.querySelector('.wr').innerHTML =
+        fig(L, ['指數回報', 'Index return'], sgn(ix, 1) + '%', tone(ix)) +
+        fig(L, ['票據到期回報', 'Note return at maturity'], sgn(r, 1) + '%', tone(r)) +
+        fig(L, ['每 10,000 元本金到期取回', 'Paid back per $10,000'], fmt(10000 * (1 + r / 100), 0));
+      el.querySelectorAll('.seg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === kind)));
+      h.tag(el);
+    }
+    el.addEventListener('input', calc);
+    el.addEventListener('click', (e) => { const b = e.target.closest('button[data-k]'); if (!b) return; kind = b.dataset.k; calc(); });
+    calc();
+  };
+  /* acb: adjusted cost base of fund units with reinvested distributions, and the capital gain on a redemption.
+     params: { u1, p1, u2, p2 (two purchases), dist ($ reinvested), rnav (NAVPS at reinvestment), ru (units redeemed), rp (redemption NAVPS) } */
+  W.acb = function (el, p, h) {
+    const { L } = h;
+    const id = nid();
+    const F = [
+      ['u1', ['第一次購入：單位', 'First purchase: units'], 1000, '10'], ['p1', ['第一次購入：每單位價格（元）', 'First purchase: price per unit ($)'], 10, '0.1'],
+      ['u2', ['第二次購入：單位', 'Second purchase: units'], 500, '10'], ['p2', ['第二次購入：每單位價格（元）', 'Second purchase: price per unit ($)'], 12, '0.1'],
+      ['dist', ['再投資的分派（元）', 'Distributions reinvested ($)'], 600, '10'], ['rnav', ['再投資時的 NAVPS（元）', 'NAVPS at reinvestment ($)'], 12, '0.1'],
+      ['ru', ['贖回單位', 'Units redeemed'], 800, '10'], ['rp', ['贖回時的 NAVPS（元）', 'NAVPS at redemption ($)'], 13, '0.1']
+    ];
+    el.innerHTML = head(L, p) +
+      `<div class="wf">${F.map(([k, lab, def, st]) => inp(L, id + '-' + k, lab, d(p[k], def), st, 'min="0"')).join('')}</div>
+      <div class="wr" aria-live="polite"></div>
+      <p class="note2">${L(['在非登記戶口，再投資的分派在當年已經課稅，所以會加入調整成本基礎（ACB），避免日後重複課稅；資本返還則會減少 ACB。贖回時，資本增值 = 贖回所得 − 贖回單位的 ACB；一般只有一半要計入應課稅收入。示例數字，不計費用。', 'In a non-registered account, reinvested distributions were taxed in the year paid, so they are added to the adjusted cost base (ACB) to avoid being taxed again; return of capital reduces the ACB. On a redemption, capital gain = proceeds − ACB of the units redeemed; generally half is taxable. Illustrative numbers, before fees.'])}</p>`;
+    function calc() {
+      const g = {};
+      F.forEach(([k]) => { g[k] = Math.max(0, val(el, id + '-' + k)); });
+      const newU = g.rnav > 0 ? g.dist / g.rnav : 0;
+      const units = g.u1 + g.u2 + newU, cost = g.u1 * g.p1 + g.u2 * g.p2 + g.dist;
+      const acbu = units > 0 ? cost / units : NaN;
+      const ru = Math.min(g.ru, units), proceeds = ru * g.rp, gain = proceeds - ru * acbu;
+      el.querySelector('.wr').innerHTML =
+        fig(L, ['持有單位（包括再投資）', 'Units held (with reinvestment)'], fmt(units, 2)) +
+        fig(L, ['總 ACB（元）', 'Total ACB ($)'], fmt(cost, 2)) +
+        fig(L, ['每單位 ACB（元）', 'ACB per unit ($)'], Number.isFinite(acbu) ? fmt(acbu, 4) : '—') +
+        fig(L, ['贖回所得（元）', 'Redemption proceeds ($)'], fmt(proceeds, 2)) +
+        fig(L, ['資本增值（虧損）', 'Capital gain (loss)'], Number.isFinite(gain) ? sgn(gain, 2) : '—', tone(gain)) +
+        fig(L, ['應課稅部分（一半）', 'Taxable portion (half)'], Number.isFinite(gain) ? sgn(gain / 2, 2) : '—', tone(gain));
+      h.tag(el);
+    }
+    el.addEventListener('input', calc);
+    calc();
+  };
 })();
