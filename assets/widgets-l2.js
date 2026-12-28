@@ -146,4 +146,76 @@
       note: () => ['比率愈高，利潤愈依賴應計項目，持續性通常愈低。要與同業和過往比較。', 'The higher the ratio, the more profit rests on accruals and the less persistent it tends to be. Compare with peers and past years.']
     });
   };
+
+  /* bbeps: buyback with cash or debt, effect on EPS and book value per share. params: { ni, sh, px, buy, r, t, bv } */
+  W.bbeps = function (el, p, h) {
+    tool(el, p, h, {
+      in: [['ni', ['淨利潤（百萬）', 'Net income (million)'], 250, '10'], ['sh', ['股數（百萬）', 'Shares (million)'], 100, '5'], ['px', ['回購價', 'Buyback price'], 40, '1'], ['buy', ['回購股數（百萬）', 'Shares bought (million)'], 10, '1'], ['r', ['稅前資金成本（%）', 'Pre-tax cost of funds (%)'], 5, '0.5'], ['t', ['稅率（%）', 'Tax rate (%)'], 25, '1'], ['bv', ['股東權益（百萬）', "Shareholders' equity (million)"], 2000, '50']],
+      out: (v) => { const n = Math.max(1e-6, v.sh - v.buy), e0 = v.ni / (v.sh || 1), k = v.r * (1 - v.t / 100), e1 = (v.ni - v.buy * v.px * k / 100) / n; return [[['回購前每股盈利', 'EPS before'], fmt(e0, 3)], [['回購後每股盈利', 'EPS after'], fmt(e1, 3), tone(e1 - e0)], [['盈利收益率', 'Earnings yield'], pc(e0 / (v.px || 1) * 100)], [['稅後資金成本', 'After-tax cost of funds'], pc(k)], [['每股帳面值', 'Book value per share'], `${fmt(v.bv / (v.sh || 1), 2)} → ${fmt((v.bv - v.buy * v.px) / n, 2)}`]]; },
+      note: () => ['盈利收益率高於稅後資金成本，每股盈利才會上升。以高於每股帳面值的價格回購，每股帳面值會下降。', 'EPS rises only when the earnings yield exceeds the after-tax cost of funds. Buying above book value per share lowers it.']
+    });
+  };
+
+  /* gkroner: Grinold–Kroner equity risk premium (percent). params: { dy, ds, i, g, pe, rf } */
+  W.gkroner = function (el, p, h) {
+    tool(el, p, h, {
+      in: [['dy', ['股息率（%）', 'Dividend yield (%)'], 2.5, '0.1'], ['ds', ['股數變化（%，回購為負）', 'Change in shares (%, buybacks negative)'], -0.5, '0.1'], ['i', ['預期通脹（%）', 'Expected inflation (%)'], 2.2, '0.1'], ['g', ['實質盈利增長（%）', 'Real earnings growth (%)'], 1.8, '0.1'], ['pe', ['市盈率變化（%）', 'Change in P/E (%)'], -0.3, '0.1'], ['rf', ['無風險利率（%）', 'Risk-free rate (%)'], 3.5, '0.1']],
+      out: (v) => { const inc = v.dy - v.ds, r = inc + v.i + v.g + v.pe; return [[['收益部分', 'Income return'], pc(inc)], [['名義盈利增長', 'Nominal earnings growth'], pc(v.i + v.g)], [['預期股票回報', 'Expected equity return'], pc(r)], [['股票風險溢價', 'Equity risk premium'], pc(r - v.rf), tone(r - v.rf)]]; },
+      note: () => ['股數變化要減去：發行新股拖低每股回報，回購則提高。', 'The change in shares is subtracted: new issues cut the return per share and buybacks add to it.']
+    });
+  };
+
+  /* accretion: EPS effect of an acquisition. params: { ni, sh, px, tni, cost, dp, r, t, syn } */
+  W.accretion = function (el, p, h) {
+    tool(el, p, h, {
+      in: [['ni', ['收購方淨利潤（百萬）', "Acquirer's net income (million)"], 400, '10'], ['sh', ['收購方股數（百萬）', "Acquirer's shares (million)"], 200, '5'], ['px', ['收購方股價', "Acquirer's share price"], 40, '1'], ['tni', ['目標公司淨利潤（百萬）', "Target's net income (million)"], 100, '10'], ['cost', ['收購代價（百萬）', 'Purchase price (million)'], 1600, '50'], ['dp', ['以債務支付（%）', 'Paid with debt (%)'], 50, '10', 'min="0" max="100"'], ['r', ['債務利率（%）', 'Interest rate (%)'], 6, '0.5'], ['t', ['稅率（%）', 'Tax rate (%)'], 25, '1'], ['syn', ['稅後協同效益（百萬）', 'After-tax synergies (million)'], 30, '10']],
+      out: (v) => { const d = Math.min(100, Math.max(0, v.dp)) / 100, ns = v.cost * (1 - d) / (v.px || 1), i = v.cost * d * v.r / 100 * (1 - v.t / 100), e0 = v.ni / (v.sh || 1), e1 = (v.ni + v.tni - i + v.syn) / (v.sh + ns || 1); return [[['收購前每股盈利', 'EPS before'], fmt(e0, 3)], [['新發行股數（百萬）', 'New shares (million)'], fmt(ns, 1)], [['備考每股盈利', 'Pro forma EPS'], fmt(e1, 3)], [['增厚或攤薄', 'Accretion or dilution'], sgn((e1 / e0 - 1) * 100, 1) + '%', tone(e1 - e0)]]; },
+      note: () => ['每股盈利增厚，不代表收購創造價值；還要比較付出的溢價與協同效益的現值。', 'EPS accretion doesn’t prove a deal creates value; compare the premium paid with the present value of synergies.']
+    });
+  };
+
+  /* hmodel: H-model and Gordon value. params: { d0, r, gs, gl, yrs } */
+  W.hmodel = function (el, p, h) {
+    tool(el, p, h, {
+      in: [['d0', ['現時股息 D₀', 'Current dividend D₀'], 2, '0.1'], ['r', ['股本回報要求（%）', 'Required return (%)'], 9, '0.5'], ['gs', ['初期增長率（%）', 'Initial growth (%)'], 14, '1'], ['gl', ['長期增長率（%）', 'Long-run growth (%)'], 4, '0.5'], ['yrs', ['增長率下降所需年數', 'Years for growth to decline'], 8, '1', 'min="0"']],
+      out: (v) => { const d = (v.r - v.gl) / 100; if (d <= 0) return [[['價值', 'Value'], '—']]; const base = v.d0 * (1 + v.gl / 100) / d, ex = v.d0 * v.yrs / 2 * (v.gs - v.gl) / 100 / d; return [[['只按長期增長的價值', 'Value at long-run growth only'], fmt(base, 2)], [['高增長帶來的額外價值', 'Extra value from high growth'], fmt(ex, 2)], [['H 模型價值', 'H-model value'], fmt(base + ex, 2)]]; },
+      note: (v) => (v.r > v.gl ? ['H 是下降期的一半。增長率由高位直線下降至長期水平。', 'H is half the decline period. Growth falls in a straight line from its initial to its long-run rate.'] : ['回報要求必須高於長期增長率。', 'The required return must exceed long-run growth.'])
+    });
+  };
+
+  /* fcfadj: FCFF and FCFE from net income, with single-stage values. params: { ni, ncc, int, t, fc, wc, nb } */
+  W.fcfadj = function (el, p, h) {
+    tool(el, p, h, {
+      in: [['ni', ['淨利潤', 'Net income'], 240, '10'], ['ncc', ['非現金費用（折舊）', 'Non-cash charges (depreciation)'], 100, '10'], ['int', ['利息支出', 'Interest expense'], 60, '5'], ['t', ['稅率（%）', 'Tax rate (%)'], 25, '1'], ['fc', ['固定資本投資', 'Fixed capital investment'], 150, '10'], ['wc', ['營運資金投資', 'Working capital investment'], 30, '5'], ['nb', ['淨借貸', 'Net borrowing'], 40, '10'], ['w', ['WACC（%）', 'WACC (%)'], 8.5, '0.25'], ['re', ['股本回報要求（%）', 'Required return on equity (%)'], 10.5, '0.25'], ['g', ['長期增長率（%）', 'Long-run growth (%)'], 4, '0.25']],
+      out: (v) => { const i = v.int * (1 - v.t / 100), ff = v.ni + v.ncc + i - v.fc - v.wc, fe = ff - i + v.nb, cap = (c, r) => (r > v.g ? fmt(c * (1 + v.g / 100) / ((r - v.g) / 100), 0) : '—'); return [[['公司自由現金流 FCFF', 'FCFF'], fmt(ff, 1)], [['權益自由現金流 FCFE', 'FCFE'], fmt(fe, 1)], [['公司價值（單階段）', 'Firm value (single stage)'], cap(ff, v.w)], [['股權價值（單階段，由 FCFE）', 'Equity value (single stage, from FCFE)'], cap(fe, v.re)]]; },
+      note: () => ['FCFF 配 WACC，FCFE 配股本回報要求。公司價值要減去債務才是股權價值。', 'Discount FCFF at WACC and FCFE at the required return on equity. Subtract debt from firm value to get equity value.']
+    });
+  };
+
+  /* justmult: justified multiples from fundamentals. params: { roe, b, r, m } */
+  W.justmult = function (el, p, h) {
+    tool(el, p, h, {
+      in: [['roe', ['ROE（%）', 'ROE (%)'], 12.5, '0.5'], ['b', ['保留比率（%）', 'Retention ratio (%)'], 40, '5', 'min="0" max="100"'], ['r', ['股本回報要求（%）', 'Required return (%)'], 10, '0.5'], ['m', ['淨利潤率（%）', 'Net margin (%)'], 8, '0.5']],
+      out: (v) => { const b = Math.min(1, Math.max(0, v.b / 100)), g = b * v.roe / 100, d = v.r / 100 - g; const f = (x) => (d > 0 ? fmt(x / d, 2) : '—'); return [[['可持續增長率', 'Sustainable growth'], pc(g * 100)], [['合理預測市盈率', 'Justified leading P/E'], f(1 - b)], [['合理往績市盈率', 'Justified trailing P/E'], f((1 - b) * (1 + g))], [['合理市帳率', 'Justified P/B'], f(v.roe / 100 - g)], [['合理市銷率', 'Justified P/S'], f(v.m / 100 * (1 - b) * (1 + g))]]; },
+      note: () => ['ROE 等於回報要求時，市帳率是 1，提高保留比率亦不會提高市盈率。', 'When ROE equals the required return, P/B is 1 and retaining more earnings does not raise the P/E.']
+    });
+  };
+
+  /* resinc: single-stage residual income. params: { b0, roe, r, g, px } */
+  W.resinc = function (el, p, h) {
+    tool(el, p, h, {
+      in: [['b0', ['每股帳面值', 'Book value per share'], 20, '1'], ['roe', ['ROE（%）', 'ROE (%)'], 14, '0.5'], ['r', ['股本回報要求（%）', 'Required return (%)'], 10, '0.5'], ['g', ['剩餘收益增長率（%）', 'Growth in residual income (%)'], 5, '0.5'], ['px', ['市價', 'Market price'], 30, '1']],
+      out: (v) => { const ri = v.b0 * (v.roe - v.r) / 100, d = (v.r - v.g) / 100, x = d > 0 ? v.b0 + ri / d : NaN, ig = v.px !== v.b0 ? v.r - ri / (v.px - v.b0) * 100 : NaN; return [[['第一年剩餘收益', 'First-year residual income'], fmt(ri, 2), tone(ri)], [['內在價值', 'Intrinsic value'], Number.isFinite(x) ? fmt(x, 2) : '—'], [['合理市帳率', 'Justified P/B'], Number.isFinite(x) && v.b0 ? fmt(x / v.b0, 2) : '—'], [['市價隱含的增長率', 'Growth implied by the price'], Number.isFinite(ig) ? pc(ig) : '—']]; },
+      note: () => ['ROE 高於回報要求，價值才會高於帳面值。', 'Value exceeds book only when ROE exceeds the required return.']
+    });
+  };
+
+  /* pvtdisc: private company discounts. params: { v, cp, dlom } */
+  W.pvtdisc = function (el, p, h) {
+    tool(el, p, h, {
+      in: [['v', ['控制權基礎的股權價值', 'Equity value on a control basis'], 1000, '50'], ['s', ['出售的股權（%）', 'Stake being sold (%)'], 10, '5'], ['cp', ['控制權溢價（%）', 'Control premium (%)'], 25, '5'], ['dlom', ['缺乏市場流通性折讓（%）', 'Discount for lack of marketability (%)'], 15, '1']],
+      out: (v) => { const c = 1 - 1 / (1 + v.cp / 100), m = v.dlom / 100, t = 1 - (1 - c) * (1 - m), a = v.v * v.s / 100; return [[['缺乏控制權折讓', 'Discount for lack of control'], pc(c * 100, 1)], [['合併折讓', 'Combined discount'], pc(t * 100, 1)], [['折讓前股權價值', 'Stake before discounts'], fmt(a, 1)], [['折讓後股權價值', 'Stake after discounts'], fmt(a * (1 - t), 1)]]; },
+      note: () => ['兩個折讓相乘，不是相加。', 'The two discounts multiply; they do not add.']
+    });
+  };
 })();
