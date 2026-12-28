@@ -18,7 +18,7 @@
     const calc = () => {
       const v = {};
       o.in.forEach(([k]) => { v[k] = val(el, `${id}-${k}`) || 0; });
-      el.querySelector('.wr').innerHTML = o.out(v).map(([lab, x, t]) => fig(L, lab, x, t || '')).join('');
+      el.querySelector('.wr').innerHTML = o.out(v).map(([lab, x, t]) => fig(L, typeof lab === 'string' ? [lab, lab] : lab, x, t || '')).join('');
       el.querySelector('[data-x]').innerHTML = o.note ? L(o.note(v)) : '';
       h.tag(el);
     };
@@ -216,6 +216,83 @@
       in: [['v', ['控制權基礎的股權價值', 'Equity value on a control basis'], 1000, '50'], ['s', ['出售的股權（%）', 'Stake being sold (%)'], 10, '5'], ['cp', ['控制權溢價（%）', 'Control premium (%)'], 25, '5'], ['dlom', ['缺乏市場流通性折讓（%）', 'Discount for lack of marketability (%)'], 15, '1']],
       out: (v) => { const c = 1 - 1 / (1 + v.cp / 100), m = v.dlom / 100, t = 1 - (1 - c) * (1 - m), a = v.v * v.s / 100; return [[['缺乏控制權折讓', 'Discount for lack of control'], pc(c * 100, 1)], [['合併折讓', 'Combined discount'], pc(t * 100, 1)], [['折讓前股權價值', 'Stake before discounts'], fmt(a, 1)], [['折讓後股權價值', 'Stake after discounts'], fmt(a * (1 - t), 1)]]; },
       note: () => ['兩個折讓相乘，不是相加。', 'The two discounts multiply; they do not add.']
+    });
+  };
+
+  /* bootstrap: spot and forward rates from annual par rates. */
+  W.bootstrap = function (el, p, h) {
+    tool(el, p, h, {
+      in: [['p1', ['1 年期平價利率（%）', '1-year par rate (%)'], 3, '0.1'], ['p2', ['2 年期平價利率（%）', '2-year par rate (%)'], 3.5, '0.1'], ['p3', ['3 年期平價利率（%）', '3-year par rate (%)'], 4, '0.1']],
+      out: (v) => { const c = [v.p1, v.p2, v.p3], D = []; c.forEach((x) => { D.push((1 - x / 100 * D.reduce((a, b) => a + b, 0)) / (1 + x / 100)); }); const s = D.map((d, i) => (Math.pow(d, -1 / (i + 1)) - 1) * 100); return [[['1 年期即期利率', '1-year spot'], pc(s[0], 3)], [['2 年期即期利率', '2-year spot'], pc(s[1], 3)], [['3 年期即期利率', '3-year spot'], pc(s[2], 3)], [['1 年後的 1 年期遠期利率', '1-year rate, 1 year forward'], pc((D[0] / D[1] - 1) * 100, 3)], [['2 年後的 1 年期遠期利率', '1-year rate, 2 years forward'], pc((D[1] / D[2] - 1) * 100, 3)]]; },
+      note: (v) => (v.p3 > v.p1 ? ['曲線向上：遠期利率高於即期利率，即期利率高於平價利率。', 'Upward-sloping: forwards lie above spots, and spots above par rates.'] : ['曲線平坦或向下：次序會相同或倒轉。', 'Flat or downward-sloping: the rates coincide or the order reverses.'])
+    });
+  };
+
+  /* ratetree: three-year binomial tree calibrated to par rates; straight, callable, putable values. params: { cpn, vol, call, put } */
+  W.ratetree = function (el, p, h) {
+    const PAR = [3, 3.5, 4];
+    const rates = (ls, sig) => ls.map((l, i) => Array.from({ length: i + 1 }, (_, j) => l * Math.exp(2 * sig * j)));
+    const val = (ls, sig, c, n, o) => { const T = rates(ls, sig); let V = Array(n + 1).fill(100); for (let t = n - 1; t >= 0; t--) { V = T[t].map((r, j) => { let x = ((V[j] + V[j + 1]) / 2 + c) / (1 + r + (o.s || 0)); if (t > 0 && o.call) x = Math.min(x, o.call); if (t > 0 && o.put) x = Math.max(x, o.put); return x; }); } return V[0]; };
+    const calib = (sh, sig) => { const ls = [(PAR[0] + sh) / 100]; for (let n = 1; n < 3; n++) { let a = 0, b = 0.4; for (let i = 0; i < 50; i++) { const m = (a + b) / 2; if (val(ls.concat(m), sig, PAR[n] + sh, n + 1, {}) > 100) a = m; else b = m; } ls.push((a + b) / 2); } return ls; };
+    tool(el, p, h, {
+      in: [['c', ['票息（%）', 'Coupon (%)'], 4.5, '0.25'], ['vol', ['利率波幅（%）', 'Rate volatility (%)'], 15, '5', 'min="0" max="50"'], ['k', ['贖回或回售價', 'Call or put price'], 100, '0.5'], ['sh', ['平價曲線移動（%）', 'Shift in par curve (%)'], 0, '0.25', 'min="-2.5" max="5"']],
+      out: (v) => { const sig = Math.min(50, Math.max(0, v.vol)) / 100, sh = Math.min(5, Math.max(-2.5, v.sh)), ls = calib(sh, sig), s = val(ls, sig, v.c, 3, {}), c = val(ls, sig, v.c, 3, { call: v.k }), u = val(ls, sig, v.c, 3, { put: v.k }); return [[['普通債券', 'Straight bond'], fmt(s, 3)], [['可贖回債券', 'Callable bond'], fmt(c, 3)], [['可回售債券', 'Putable bond'], fmt(u, 3)], [['發行人贖回權價值', 'Value of issuer’s call'], fmt(s - c, 3)], [['投資者回售權價值', 'Value of investor’s put'], fmt(u - s, 3)]]; },
+      note: () => ['三年期、每年派息，第 1 和第 2 年末可行使；曲線的平價利率是 3.0%、3.5%、4.0%。提高波幅：普通債券價值不變，可贖回債券下跌，可回售債券上升。', 'Three-year annual-pay bond, exercisable at the end of years 1 and 2; par rates are 3.0%, 3.5% and 4.0%. Raise volatility: the straight bond is unchanged, the callable falls and the putable rises.']
+    });
+  };
+
+  /* convert: convertible bond analysis. params: { par, ratio, s, px, sv } */
+  W.convert = function (el, p, h) {
+    tool(el, p, h, {
+      in: [['ratio', ['轉換比率（股）', 'Conversion ratio (shares)'], 25, '1'], ['s', ['股價', 'Share price'], 36, '1'], ['px', ['可轉換債券市價', 'Convertible’s market price'], 1050, '10'], ['sv', ['普通債券價值', 'Straight bond value'], 880, '10']],
+      out: (v) => { const cv = v.ratio * v.s, mn = Math.max(cv, v.sv), mc = v.px / v.ratio; return [[['轉換價值', 'Conversion value'], fmt(cv, 0)], [['最低價值', 'Minimum value'], fmt(mn, 0)], [['市場轉換價', 'Market conversion price'], fmt(mc, 2)], [['轉換溢價比率', 'Conversion premium ratio'], pc((mc / v.s - 1) * 100, 1)], [['相對普通債券的溢價', 'Premium over straight value'], pc((v.px / v.sv - 1) * 100, 1)]]; },
+      note: (v) => (v.ratio * v.s > v.sv * 1.2 ? ['股價高，表現較似股票。', 'The share price is high, so it behaves more like equity.'] : v.ratio * v.s < v.sv * 0.6 ? ['股價低，表現較似債券。', 'The share price is low, so it behaves more like a bond.'] : ['介乎兩者之間的混合型。', 'A hybrid, between bond and equity.'])
+    });
+  };
+
+  /* cva: credit valuation adjustment of a zero-coupon bond. params: { n, h, rr, rf } */
+  W.cva = function (el, p, h) {
+    tool(el, p, h, {
+      in: [['n', ['年期（年）', 'Maturity (years)'], 4, '1', 'min="1" max="30"'], ['hz', ['每年違約機率（危險率，%）', 'Annual hazard rate (%)'], 2, '0.25', 'min="0" max="100"'], ['rr', ['回收率（%）', 'Recovery rate (%)'], 40, '5', 'min="0" max="100"'], ['rf', ['無風險利率（%）', 'Risk-free rate (%)'], 3, '0.25']],
+      out: (v) => { const n = Math.min(30, Math.max(1, Math.round(v.n))), hz = v.hz / 100, r = 1 + v.rf / 100, vnd = 1000 / Math.pow(r, n); let s = 1, c = 0; for (let t = 1; t <= n; t++) { c += 1000 / Math.pow(r, n - t) * (1 - v.rr / 100) * s * hz / Math.pow(r, t); s *= 1 - hz; } const f = vnd - c, y = (Math.pow(1000 / f, 1 / n) - 1) * 100; return [[['無違約價值', 'Value with no default'], fmt(vnd, 2)], ['CVA', fmt(c, 2), 'bad'], [['公允價值', 'Fair value'], fmt(f, 2)], [['存活至到期的機率', 'Probability of survival'], pc(s * 100, 1)], [['信用息差', 'Credit spread'], fmt((y - v.rf) * 100, 0) + ' bp']]; },
+      note: () => ['面值 1,000 的零息債券。息差大約等於違約機率乘以違約損失率。', 'A zero-coupon bond with par of 1,000. The spread is roughly the default probability times loss given default.']
+    });
+  };
+
+  /* cds: upfront premium and profit on a spread change. params: { n, s0, s1, c, d } */
+  W.cds = function (el, p, h) {
+    tool(el, p, h, {
+      in: [['n', ['名義本金（百萬）', 'Notional (millions)'], 10, '1'], ['c', ['固定票息（%）', 'Fixed coupon (%)'], 1, '1'], ['s0', ['開始時的信用息差（%）', 'Credit spread at start (%)'], 1.8, '0.1'], ['s1', ['其後的信用息差（%）', 'Credit spread later (%)'], 2.3, '0.1'], ['d', ['有效息差存續期', 'Effective spread duration'], 4.5, '0.1']],
+      out: (v) => { const u = (v.s0 - v.c) * v.d, g = (v.s1 - v.s0) * v.d * v.n * 10; return [[['前期溢價（佔本金）', 'Upfront premium (% of notional)'], sgn(u, 2) + '%'], [['每 100 元的 CDS 價格', 'CDS price per 100'], fmt(100 - u, 2)], [['前期付款（千元）', 'Upfront payment (thousands)'], fmt(Math.abs(u) * v.n * 10, 0)], [['保障買方其後損益（千元）', 'Protection buyer’s later gain (thousands)'], sgn(g, 0), tone(g)]]; },
+      note: (v) => (v.s0 >= v.c ? ['息差高於票息：保障買方先付前期溢價。息差擴闊，買方賺錢。', 'Spread above coupon: the protection buyer pays upfront. The buyer gains when spreads widen.'] : ['息差低於票息：保障賣方先付款給買方。', 'Spread below coupon: the protection seller pays the buyer upfront.'])
+    });
+  };
+
+  /* swapval: price a new swap and value an old one from discount factors built from spot rates. */
+  W.swapval = function (el, p, h) {
+    tool(el, p, h, {
+      in: [['f', ['原來的固定利率（%）', 'Original fixed rate (%)'], 4, '0.1'], ['s1', ['現時 1 年期即期利率（%）', '1-year spot now (%)'], 4.5, '0.1'], ['s2', ['現時 2 年期即期利率（%）', '2-year spot now (%)'], 4.7, '0.1'], ['n', ['名義本金（百萬）', 'Notional (millions)'], 100, '10']],
+      out: (v) => { const a = 1 / (1 + v.s1 / 100), b = 1 / Math.pow(1 + v.s2 / 100, 2), k = (1 - b) / (a + b) * 100, x = (k - v.f) / 100 * (a + b) * v.n; return [[['折現因子', 'Discount factors'], fmt(a, 4) + ' / ' + fmt(b, 4)], [['新的掉期利率', 'New swap rate'], pc(k, 3)], [['付固定一方的價值（百萬）', 'Value to fixed payer (millions)'], sgn(x, 3), tone(x)], [['收固定一方的價值（百萬）', 'Value to fixed receiver (millions)'], sgn(-x, 3), tone(-x)]]; },
+      note: () => ['餘下兩次每年付款。利率上升，付固定的一方獲利。', 'Two annual payments remain. The fixed payer gains when rates rise.']
+    });
+  };
+
+  /* binom2: two-period binomial, European and American. params: { s, k, u, d, r } */
+  W.binom2 = function (el, p, h) {
+    tool(el, p, h, {
+      in: [['s', ['股價', 'Share price'], 50, '1'], ['k', ['行使價', 'Exercise price'], 52, '1'], ['u', ['上升因子 u', 'Up factor u'], 1.2, '0.05'], ['d', ['下跌因子 d', 'Down factor d'], 0.85, '0.05'], ['r', ['每期無風險利率（%）', 'Risk-free rate per period (%)'], 3, '0.5']],
+      out: (v) => { const R = 1 + v.r / 100, q = (R - v.d) / (v.u - v.d); if (!(q > 0 && q < 1)) return [[['風險中性機率', 'Risk-neutral probability'], '—']]; const f = (put, am) => { const x = (s) => Math.max(put ? v.k - s : s - v.k, 0), e = (a, b, s) => { const c = (q * a + (1 - q) * b) / R; return am ? Math.max(c, x(s)) : c; }; const m = x(v.s * v.u * v.d); return e(e(x(v.s * v.u * v.u), m, v.s * v.u), e(m, x(v.s * v.d * v.d), v.s * v.d), v.s); }; const ep = f(1, 0), ap = f(1, 1); return [[['上升的風險中性機率', 'Risk-neutral up probability'], pc(q * 100, 1)], [['歐式認購', 'European call'], fmt(f(0, 0), 2)], [['歐式認沽', 'European put'], fmt(ep, 2)], [['美式認沽', 'American put'], fmt(ap, 2)], [['提早行使溢價', 'Early exercise premium'], fmt(ap - ep, 2)]]; },
+      note: (v) => { const R = 1 + v.r / 100; return R > v.d && R < v.u ? ['沒有股息時，美式認購與歐式認購價值相同。', 'With no dividends, an American call is worth the same as a European one.'] : ['必須 d < 1 + r < u，否則有套利機會。', 'd < 1 + r < u must hold, or there is an arbitrage.']; }
+    });
+  };
+
+  /* bsm: Black–Scholes–Merton values and Greeks. params: { s, k, r, v, t, q } */
+  W.bsm = function (el, p, h) {
+    const N = (x) => { const t = 1 / (1 + 0.2316419 * Math.abs(x)), y = 0.3989422804 * Math.exp(-x * x / 2) * t * (0.31938153 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429)))); return x >= 0 ? 1 - y : y; };
+    tool(el, p, h, {
+      in: [['s', ['股價', 'Share price'], 100, '1'], ['k', ['行使價', 'Exercise price'], 100, '1'], ['r', ['無風險利率（%）', 'Risk-free rate (%)'], 3, '0.25'], ['v', ['波幅（%）', 'Volatility (%)'], 20, '1'], ['t', ['年期（年）', 'Time (years)'], 0.5, '0.05'], ['q', ['股息率（%）', 'Dividend yield (%)'], 0, '0.25']],
+      out: (o) => { if (!(o.s > 0 && o.k > 0 && o.v > 0 && o.t > 0)) return [[['價值', 'Value'], '—']]; const r = o.r / 100, q = o.q / 100, v = o.v / 100, w = v * Math.sqrt(o.t), a = (Math.log(o.s / o.k) + (r - q + v * v / 2) * o.t) / w, b = a - w, n = 0.3989422804 * Math.exp(-a * a / 2), S = o.s * Math.exp(-q * o.t), K = o.k * Math.exp(-r * o.t), c = S * N(a) - K * N(b); return [[['認購期權', 'Call'], fmt(c, 2)], [['認沽期權', 'Put'], fmt(c - S + K, 2)], ['N(d₁)', fmt(N(a), 3)], ['N(d₂)', fmt(N(b), 3)], [['認購 delta', 'Call delta'], fmt(Math.exp(-q * o.t) * N(a), 3)], ['Gamma', fmt(Math.exp(-q * o.t) * n / (o.s * w), 4)], [['Vega（波幅每 1 點）', 'Vega (per 1 point)'], fmt(S * n * Math.sqrt(o.t) / 100, 3)]]; },
+      note: () => ['N(d₂) 是到期時價內的風險中性機率。', 'N(d₂) is the risk-neutral probability of finishing in the money.']
     });
   };
 })();
