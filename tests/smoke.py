@@ -15,6 +15,7 @@ import os
 import socketserver
 import sys
 import threading
+from concurrent.futures import ProcessPoolExecutor
 
 from playwright.sync_api import sync_playwright
 
@@ -60,7 +61,86 @@ RENDER_JS = """() => {
 }"""
 
 
-def main():
+def rest_checks(pg, go, info):
+    go(pg, "#/no-such-page")
+    check("unknown page", "找不到" in pg.inner_text("#main h1"))
+
+    # tabs: each opens its programme, and the contents list shows only that programme
+    for tab, first in (("IF", "c1"), ("CFA", "qm"), ("CSC", "cs1")):
+        go(pg, "#/")
+        pg.click(f".tabs a:has(.ts:text-is('{tab}'))")
+        pg.wait_for_timeout(80)
+        ids = pg.evaluate("[...document.querySelectorAll('#side .ch')].map((a) => a.getAttribute('href').slice(2))")
+        progs = pg.evaluate("(ids) => [...new Set(ids.map((i) => IF_COURSES.find((c) => c.id === i).prog || 'if'))]", ids)
+        check(f"tab {tab}", ids and ids[0] == first and len(progs) == 1, ids)
+        check(f"tab {tab} highlighted", pg.inner_text(".tabs a[aria-current]").strip() != "", "none")
+
+    # every module quiz
+    for r, answers in info["quizzes"]:
+        go(pg, r)
+        for i, a in enumerate(answers):
+            pg.click(f".opt[data-q='{i}'][data-o='{a}']")
+        n = len(answers)
+        check(f"quiz {r}", f"{n} / {n}" in pg.inner_text("#qs"), pg.inner_text("#qs"))
+
+    # glossary
+    go(pg, "#/glossary")
+    check("glossary count", f"{info['terms']} / {info['terms']}" in pg.inner_text("#gn"), pg.inner_text("#gn"))
+
+    # mock exam: 20 questions, all right
+    go(pg, "#/exam", 80)
+    pg.click("[data-x=size][data-v='20']")
+    pg.click("[data-x=start]")
+    pg.wait_for_selector("#xq .xo")
+    right = pg.evaluate("""() => { const a = JSON.parse(localStorage.getItem('if-exam-cur-v1'));
+      return a.ids.map((id) => { const [mid, t] = id.split('.'); const q = t[0] === 'q' ? IF.mods[mid].quiz[+t.slice(1)] : IF.exam[mid][+t.slice(1)]; return q[3]; }); }""")
+    for k, j in enumerate(right):
+        pg.click(f"#xq .xo[data-j='{j}']")
+        pg.click("[data-x=next]")
+    pg.click("[data-x=submit]")
+    pg.wait_for_function("location.hash.startsWith('#/exam/r/')")
+    pg.wait_for_timeout(80)
+    check("mock exam result", "100%" in pg.inner_text(".xsum") and "20 / 20" in pg.inner_text(".xsum"), pg.inner_text(".xsum"))
+
+    # CFA Level II: 20 questions are five whole item sets, each question under its case
+    go(pg, "#/exam", 80)
+    pg.click("[data-x=prog][data-v=l2]")
+    pg.wait_for_selector("[data-x=size][data-v='20']")
+    pg.click("[data-x=size][data-v='20']")
+    pg.click("[data-x=start]")
+    pg.wait_for_selector("#xq .xcase")
+    sets = pg.evaluate("""() => { const ids = JSON.parse(localStorage.getItem('if-exam-cur-v1')).ids;
+      return ids.map((id) => { const [mid, t] = id.split('.'); return IF.exam[mid][+t.slice(1)][6]; }); }""")
+    check("Level II item sets", len(sets) == 20 and all(len(set(sets[k:k + 4])) == 1 for k in range(0, 20, 4)) and len(set(sets)) == 5, sets)
+    for k in range(20):
+        check(f"Level II case shown {k + 1}", pg.query_selector("#xq .xcase h3"), "no case")
+        pg.click("[data-x=next]")
+    pg.click("[data-x=submit]")
+    pg.wait_for_function("location.hash.startsWith('#/exam/r/')")
+    pg.wait_for_timeout(80)
+    check("Level II review", len(pg.query_selector_all(".xr summary")) == 5, "cases missing from the review")
+
+    # CSC: the Exam 2 button switches the scope, and a 25-question draw stays within chapters 13–27
+    go(pg, "#/exam", 80)
+    pg.click("[data-x=prog][data-v=csc]")
+    pg.wait_for_selector("[data-x=vol][data-v='2']")
+    pg.click("[data-x=vol][data-v='2']")
+    pg.wait_for_timeout(80)
+    check("CSC Exam 2 button", pg.get_attribute("[data-x=vol][data-v='2']", "aria-pressed") == "true", "Exam 2 not selected")
+    pg.click("[data-x=size][data-v='25']")
+    pg.click("[data-x=start]")
+    pg.wait_for_selector("#xq .xo")
+    chs = pg.evaluate("JSON.parse(localStorage.getItem('if-exam-cur-v1')).ids.map((id) => +id.split('.')[0].slice(2))")
+    check("CSC Exam 2 draw", len(chs) == 25 and all(13 <= c <= 27 for c in chs), str(sorted(set(chs))))
+    check("CSC four options", len(pg.query_selector_all("#xq .xo")) == 4, "not four options")
+
+
+def run(part):
+    """One share of the checks, in its own process and browser: ("pages", i, n) and ("phone", i, n) take
+    every n-th page, "rest" does the tabs, quizzes, glossary and mock exams. Returns (problems, info)."""
+    kind, i0, step = part
+    problems.clear()
+    errors.clear()
     httpd, url = serve()
     with sync_playwright() as p:
         exe = os.environ.get("CHROME_PATH")
@@ -89,71 +169,20 @@ def main():
           quizzes: IF_COURSES.flatMap((c) => c.modules.filter((m) => m.file).map((m) => ['#/' + c.id + '/m' + m.n + '/quiz', IF.mods[m.id].quiz.map((q) => q[3])])),
           terms: Object.values(IF.mods).reduce((s, m) => s + m.terms.length, 0)
         })""")
-        routes = ["#/", "#/if", "#/l1", "#/csc", "#/glossary", "#/about", "#/exam"] + info["routes"]
+        routes = ["#/", "#/if", "#/l1", "#/l2", "#/csc", "#/glossary", "#/about", "#/exam"] + info["routes"]
 
         # every page renders
-        for r in routes:
+        for r in routes[i0::step] if kind == "pages" else []:
             go(pg, r)
             res = pg.evaluate(RENDER_JS)
             check(f"render {r}", res["h1"] and "找不到" not in res["h1"] and not res["empty"] and not res["bad"], res)
-        go(pg, "#/no-such-page")
-        check("unknown page", "找不到" in pg.inner_text("#main h1"))
-
-        # tabs: each opens its programme, and the contents list shows only that programme
-        for tab, first in (("IF", "c1"), ("CFA", "qm"), ("CSC", "cs1")):
-            go(pg, "#/")
-            pg.click(f".tabs a:has(.ts:text-is('{tab}'))")
-            pg.wait_for_timeout(80)
-            ids = pg.evaluate("[...document.querySelectorAll('#side .ch')].map((a) => a.getAttribute('href').slice(2))")
-            progs = pg.evaluate("(ids) => [...new Set(ids.map((i) => IF_COURSES.find((c) => c.id === i).prog || 'if'))]", ids)
-            check(f"tab {tab}", ids and ids[0] == first and len(progs) == 1, ids)
-            check(f"tab {tab} highlighted", pg.inner_text(".tabs a[aria-current]").strip() != "", "none")
-
-        # every module quiz
-        for r, answers in info["quizzes"]:
-            go(pg, r)
-            for i, a in enumerate(answers):
-                pg.click(f".opt[data-q='{i}'][data-o='{a}']")
-            n = len(answers)
-            check(f"quiz {r}", f"{n} / {n}" in pg.inner_text("#qs"), pg.inner_text("#qs"))
-
-        # glossary
-        go(pg, "#/glossary")
-        check("glossary count", f"{info['terms']} / {info['terms']}" in pg.inner_text("#gn"), pg.inner_text("#gn"))
-
-        # mock exam: 20 questions, all right
-        go(pg, "#/exam", 80)
-        pg.click("[data-x=size][data-v='20']")
-        pg.click("[data-x=start]")
-        pg.wait_for_selector("#xq .xo")
-        right = pg.evaluate("""() => { const a = JSON.parse(localStorage.getItem('if-exam-cur-v1'));
-          return a.ids.map((id) => { const [mid, t] = id.split('.'); const q = t[0] === 'q' ? IF.mods[mid].quiz[+t.slice(1)] : IF.exam[mid][+t.slice(1)]; return q[3]; }); }""")
-        for k, j in enumerate(right):
-            pg.click(f"#xq .xo[data-j='{j}']")
-            pg.click("[data-x=next]")
-        pg.click("[data-x=submit]")
-        pg.wait_for_function("location.hash.startsWith('#/exam/r/')")
-        pg.wait_for_timeout(80)
-        check("mock exam result", "100%" in pg.inner_text(".xsum") and "20 / 20" in pg.inner_text(".xsum"), pg.inner_text(".xsum"))
-
-        # CSC: the Exam 2 button switches the scope, and a 25-question draw stays within chapters 13–27
-        go(pg, "#/exam", 80)
-        pg.click("[data-x=prog][data-v=csc]")
-        pg.wait_for_selector("[data-x=vol][data-v='2']")
-        pg.click("[data-x=vol][data-v='2']")
-        pg.wait_for_timeout(80)
-        check("CSC Exam 2 button", pg.get_attribute("[data-x=vol][data-v='2']", "aria-pressed") == "true", "Exam 2 not selected")
-        pg.click("[data-x=size][data-v='25']")
-        pg.click("[data-x=start]")
-        pg.wait_for_selector("#xq .xo")
-        chs = pg.evaluate("JSON.parse(localStorage.getItem('if-exam-cur-v1')).ids.map((id) => +id.split('.')[0].slice(2))")
-        check("CSC Exam 2 draw", len(chs) == 25 and all(13 <= c <= 27 for c in chs), str(sorted(set(chs))))
-        check("CSC four options", len(pg.query_selector_all("#xq .xo")) == 4, "not four options")
+        if kind == "rest":
+            rest_checks(pg, go, info)
         pg.close()
 
         # phones: nothing scrolls sideways, in any language
         mp = page(390, 800)
-        for r in routes:
+        for r in routes[i0::step] if kind == "phone" else []:
             go(mp, r, 30)
             for lang in ("zh", "both", "en"):
                 mp.click(f".lang button[data-lang='{lang}']")
@@ -163,13 +192,22 @@ def main():
         browser.close()
     httpd.shutdown()
 
-    for e in errors:
-        problems.append("script error: " + e)
-    if problems:
-        print("\n".join("✗ " + p for p in problems[:60]))
-        print(f"\n{len(problems)} problem(s) on {len(routes)} pages")
+    problems.extend("script error: " + e for e in errors)
+    return list(problems), len(routes), len(info["quizzes"]), info["terms"]
+
+
+def main():
+    n = max(1, min(4, (os.cpu_count() or 2) // 2))
+    parts = [("rest", 0, 1)] + [(k, i, n) for k in ("pages", "phone") for i in range(n)]
+    with ProcessPoolExecutor(max_workers=min(len(parts), max(2, min(9, os.cpu_count() or 2)))) as pool:
+        done = list(pool.map(run, parts))
+    found = [p for d in done for p in d[0]]
+    _, pages, quizzes, terms = done[0]
+    if found:
+        print("\n".join("✗ " + p for p in found[:60]))
+        print(f"\n{len(found)} problem(s) on {pages} pages")
         sys.exit(1)
-    print(f"✓ Smoke test passed: {len(routes)} pages, {len(info['quizzes'])} quizzes, {info['terms']} terms, mock exam, 390 px in 3 languages")
+    print(f"✓ Smoke test passed: {pages} pages, {quizzes} quizzes, {terms} terms, mock exams, 390 px in 3 languages")
 
 
 if __name__ == "__main__":

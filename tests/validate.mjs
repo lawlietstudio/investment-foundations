@@ -26,8 +26,16 @@ for (const f of scripts) {
 // 2. load the outline and all content in a sandbox, the way the browser does
 const ctx = { console };
 ctx.window = ctx;
-ctx.IF = { mods: {}, exam: {} };
+ctx.IF = { mods: {}, exam: {}, cases: {} };
 ctx.IF.addModule = (m) => { if (ctx.IF.mods[m.id]) fail(`module ${m.id} is added twice`); ctx.IF.mods[m.id] = m; };
+// item sets (CFA Levels II and III): a case and exactly four questions
+ctx.IF.addCase = (mid, cs) => {
+  const w = `case ${mid}`;
+  if (!pair(cs.title) || !Array.isArray(cs.v) || !cs.v.length) fail(`${w}: title or text missing`);
+  if (!Array.isArray(cs.qs) || cs.qs.length !== 4) fail(`${w}: expected 4 questions`);
+  checkAll(w, cs.v);
+  (ctx.IF.exam[mid] = ctx.IF.exam[mid] || []).push(...cs.qs);
+};
 ctx.IF.addExam = (mid, qs) => { if (ctx.IF.exam[mid]) fail(`exam bank ${mid} is added twice`); ctx.IF.exam[mid] = qs; };
 vm.createContext(ctx);
 const run = (f) => {
@@ -89,7 +97,7 @@ let lessons = 0, quiz = 0, terms = 0, bank = 0, lastCh = 0;
 const volW = {};
 for (const c of COURSES) {
   if (!c.id || !Number.isInteger(c.n) || !pair(c.title) || !Array.isArray(c.modules)) { fail(`course ${c.id}: id, n, title or modules missing`); continue; }
-  if (c.prog === 'l1' && (!c.code || !Array.isArray(c.weight) || c.weight.length !== 2 || !(c.weight[0] < c.weight[1]))) fail(`topic ${c.id}: code or exam weight missing`);
+  if (/^l[123]$/.test(c.prog) && (!c.code || !Array.isArray(c.weight) || c.weight.length !== 2 || !(c.weight[0] < c.weight[1]))) fail(`topic ${c.id}: code or exam weight missing`);
   if (c.prog === 'csc') {
     if (![1, 2].includes(c.vol) || !(c.weight > 0) || !Array.isArray(c.groups) || !c.groups.length) fail(`section ${c.id}: volume, weight or weight groups missing`);
     volW[c.vol] = (volW[c.vol] || 0) + (c.weight || 0);
@@ -144,7 +152,7 @@ examFiles.forEach((f) => (existsSync(join(root, f)) ? run(f) : fail(`exam bank $
 for (const [mid, qs] of Object.entries(ctx.IF.exam)) {
   if (!modIds.has(mid)) fail(`exam bank: unknown module ${mid}`);
   if (!Array.isArray(qs) || !qs.length) { fail(`exam bank ${mid}: no questions`); continue; }
-  qs.forEach((q, k) => checkQuestion(`exam ${mid} ${k + 1}`, q, optsOf[mid]));
+  qs.forEach((q, k) => checkQuestion(`exam ${mid} ${k + 1}`, q.slice(0, 6), optsOf[mid]));
   bank += qs.length;
 }
 

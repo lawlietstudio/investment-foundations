@@ -12,7 +12,17 @@
   const IF = (window.IF = window.IF || {});
   IF.exam = IF.exam || {};
   IF.addExam = (mid, qs) => { IF.exam[mid] = qs; };
-  IF.examFiles = ['content/exam/c1.js', 'content/exam/c2.js', 'content/exam/c3.js', 'content/exam/c4.js', 'content/exam/c5.js', 'content/exam/l1-qm.js', 'content/exam/l1-ec.js', 'content/exam/l1-cf.js', 'content/exam/l1-fsa.js', 'content/exam/l1-eq.js', 'content/exam/l1-fi.js', 'content/exam/l1-dr.js', 'content/exam/l1-ai.js', 'content/exam/l1-pc.js', 'content/exam/l1-et.js', 'content/exam/csc-1.js', 'content/exam/csc-2.js', 'content/exam/csc-3.js', 'content/exam/csc-4.js'];
+  // CFA Levels II and III ask questions in item sets: a case, then four questions on it.
+  // IF.addCase(module, { title, v: [lesson blocks], qs: [questions] }) stores the case and adds its
+  // questions to the module's exam bank, each with the case id as a seventh element.
+  IF.cases = IF.cases || {};
+  IF.addCase = (mid, cs) => {
+    const bank = (IF.exam[mid] = IF.exam[mid] || []);
+    const id = `${mid}.c${Object.keys(IF.cases).filter((k) => k.startsWith(mid + '.c')).length}`;
+    IF.cases[id] = { id, mid, title: cs.title, v: cs.v, ids: cs.qs.map((q, i) => `${mid}.x${bank.length + i}`) };
+    cs.qs.forEach((q) => bank.push(q.concat(id)));
+  };
+  IF.examFiles = ['content/exam/c1.js', 'content/exam/c2.js', 'content/exam/c3.js', 'content/exam/c4.js', 'content/exam/c5.js', 'content/exam/l1-qm.js', 'content/exam/l1-ec.js', 'content/exam/l1-cf.js', 'content/exam/l1-fsa.js', 'content/exam/l1-eq.js', 'content/exam/l1-fi.js', 'content/exam/l1-dr.js', 'content/exam/l1-ai.js', 'content/exam/l1-pc.js', 'content/exam/l1-et.js', 'content/exam/l2-qm.js', 'content/exam/csc-1.js', 'content/exam/csc-2.js', 'content/exam/csc-3.js', 'content/exam/csc-4.js'];
 
   const KEY = 'if-exam-v1';
   const CUR = 'if-exam-cur-v1';
@@ -21,13 +31,15 @@
   const ABC = 'ABCD';
   // Per programme: exam sizes, seconds a question when timed, and a published pass mark if any
   // (Investment Foundations: 2 h 20 min for 100; CFA Level I: 135 min for each 90-question session;
+  // CFA Levels II and III: 22 sets in two sessions of 132 min, so 88 questions in 264 min, drawn set by set;
   // CSC: 2 h for each 100-question exam, 60% to pass).
   const PRESET = {
     if: { sizes: [20, 50, 100], full: 100, secs: 84 },
     l1: { sizes: [30, 90, 180], full: 180, secs: 90 },
+    l2: { sizes: [20, 44, 88], full: 88, secs: 180, sets: 4 },
     csc: { sizes: [25, 50, 100], full: 100, secs: 72, pass: 60 }
   };
-  const SHORT = { if: 'IF', l1: 'CFA L1', csc: 'CSC' };
+  const SHORT = { if: 'IF', l1: 'CFA L1', l2: 'CFA L2', csc: 'CSC' };
   const targetOf = (p) => (PRESET[p] && PRESET[p].pass) || TARGET;
   const progName = (p) => (IF.app.PROGS.find((x) => x.id === p) || IF.app.PROGS[0]).name;
 
@@ -133,6 +145,32 @@
     return shuffle(ids);
   }
 
+  // Levels II and III: whole item sets, split among topics by exam weight, least-seen sets first.
+  function drawSets(n, scope, size) {
+    const seen = db().seen;
+    const by = {};
+    IF.app.flat().forEach(({ c, m }) => {
+      if (!scope.includes(c.id)) return;
+      Object.values(IF.cases).filter((x) => x.mid === m.id).forEach((x) => { (by[c.id] = by[c.id] || { c, sets: [] }).sets.push(x); });
+    });
+    const list = Object.values(by);
+    const want = quotas(list.map((t) => ({ key: t.c.id, w: (t.c.weight[0] + t.c.weight[1]) / 2, cap: t.sets.length })), Math.round(n / size));
+    const out = [];
+    list.forEach((t) => t.sets.map((x) => ({ x, s: (seen[x.ids[0]] || 0) + Math.random() * 0.9 })).sort((a, b) => a.s - b.s).slice(0, want[t.c.id]).forEach((y) => out.push(y.x)));
+    return shuffle(out).flatMap((x) => x.ids);
+  }
+  const setPool = (scope) => pool(scope).filter((x) => x.q[6]);
+  // the case above a question, with where its questions sit in this exam
+  function caseHtml(ids, k) {
+    const x = byId(ids[k]);
+    const cs = x && x.q[6] && IF.cases[x.q[6]];
+    if (!cs) return '';
+    const at = ids.map((id, i) => (cs.ids.includes(id) ? i + 1 : 0)).filter(Boolean);
+    const run = at.every((v, i) => !i || v === at[i - 1] + 1) && at.length > 1;
+    const { L } = IF.h;
+    return `<div class="xcase"><p class="tag">${L(['個案', 'Case'])}${run ? ' · ' + L([`第 ${at[0]}–${at[at.length - 1]} 題`, `questions ${at[0]}–${at[at.length - 1]}`]) : ''}</p><h3>${L(cs.title)}</h3>${cs.v.map(IF.app.block).join('')}</div>`;
+  }
+
   // Where each right answer sits: spread evenly over the k positions (A, B, C and, for the CSC, D),
   // never three times running.
   function positions(n, k) {
@@ -195,11 +233,11 @@
     write(CUR, null);
     return r;
   }
-  // Settings are kept per programme: { prog, if: { n, scope, timed }, l1: { ... }, csc: { ... } }.
+  // Settings are kept per programme: { prog, if: { n, scope, timed }, l1: { ... }, l2: { ... }, csc: { ... } }.
   // An older flat { n, scope, timed } is read as the Investment Foundations settings.
   function settings(want) {
     const c = db().cfg;
-    const prog = want || (PRESET[c.prog] ? c.prog : 'if');
+    const prog = want || (PRESET[c.prog] && IF.app.PROGS.some((p) => p.id === c.prog) ? c.prog : 'if');
     const raw = c[prog] && typeof c[prog] === 'object' ? c[prog] : prog === 'if' && c.n ? c : {};
     const P = PRESET[prog];
     const all = IF.app.coursesOf(prog).map((x) => x.id);
@@ -211,11 +249,18 @@
   function saveSettings(s) {
     const d = db();
     const c = d.cfg || {};
-    const out = { prog: s.prog, if: c.if || (c.n ? { n: c.n, scope: c.scope, timed: c.timed } : undefined), l1: c.l1, csc: c.csc };
+    const out = { prog: s.prog, if: c.if || (c.n ? { n: c.n, scope: c.scope, timed: c.timed } : undefined) };
+    Object.keys(PRESET).forEach((p) => { if (p !== 'if' && c[p]) out[p] = c[p]; });
     out[s.prog] = { n: s.n, scope: s.scope, timed: s.timed };
     d.cfg = out;
     saveDb(d);
   }
+  const isCFA = (p) => /^l[123]$/.test(p);
+  // how Levels II and III are examined
+  const LV = {
+    l2: ['CFA Level II 有 22 組題目，每組先閱讀一個個案，再答 4 條選擇題，合共 88 題；分兩節，每節 132 分鐘，每題三個選項，答錯不扣分。',
+      'CFA Level II has 22 item sets, each a case followed by 4 multiple-choice questions, 88 in all, in two sessions of 132 minutes, with three options a question and no penalty for wrong answers.']
+  };
   const hasContent = (c) => c.modules.some((m) => IF.mods[m.id]);
 
   /* ---------- formatting ---------- */
@@ -259,6 +304,8 @@
     }
     const d = db();
     const s = settings();
+    const P2 = PRESET[s.prog];
+    const cfa = isCFA(s.prog);
     const all = pool(A.coursesOf(s.prog).map((c) => c.id));
     const nQuiz = all.filter((x) => x.id.indexOf('.q') > 0).length;
     const seenN = all.filter((x) => d.seen[x.id]).length;
@@ -272,6 +319,12 @@
         ? B(`按正式考試的形式練習：CFA Level I 有 180 條選擇題，分兩節，每節 90 題、約 135 分鐘；每題三個選項，答錯不扣分。這裏的題目全部原創，並非官方試題，按 2027 年各科目的考試比重抽題，並優先抽出你未做過的題目，其中模擬考專用的題目會先於各 LM 的測驗題出現。題庫共 ${all.length} 題（LM 測驗 ${nQuiz} 題，加上模擬考專用的 ${all.length - nQuiz} 題）${ready < topics.length ? `，只來自已完成的科目（${ready} / ${topics.length}）；其他科目完成後會自動加入` : ''}。你已做過其中 ${seenN} 題。`,
           `Practise in the format of the exam: CFA Level I has 180 multiple-choice questions in two sessions of 90, about 135 minutes each, with three options a question and no penalty for wrong answers. Every question here is original, not an official one, drawn by each topic's 2027 exam weight, with questions you haven't seen first and those written for the mock exam ahead of the LM quiz questions. The bank holds ${all.length} questions (${nQuiz} from the LM quizzes plus ${all.length - nQuiz} written for the mock exam)${ready < topics.length ? `, only from the topics written so far (${ready} of ${topics.length}); others join as they are finished` : ''}. You have seen ${seenN} of them.`)
         : B('CFA Level I 的內容正在撰寫中；第一個科目完成後，就可以在這裏做 Level I 模擬考。', 'CFA Level I is being written; once the first topic is finished, you can take a Level I mock exam here.');
+    } else if (P2.sets) {
+      const topics = A.coursesOf(s.prog);
+      const ready = topics.filter(hasContent).length;
+      const nSet = all.filter((x) => x.q[6]).length / P2.sets;
+      h += B(`按正式考試的形式練習：${LV[s.prog][0]}這裏的個案和題目全部原創，並非官方試題，按 2027 年各科目的考試比重抽出整組題目，並優先抽出你未做過的個案。現有 ${nSet} 個個案、${nSet * P2.sets} 題${ready < topics.length ? `，來自已完成的科目（${ready} / ${topics.length}）；其他科目完成後會自動加入` : ''}。`,
+        `Practise in the format of the exam: ${LV[s.prog][1]} Every case and question here is original, not an official one. Whole sets are drawn by each topic's 2027 exam weight, with cases you haven't seen first. There are ${nSet} cases with ${nSet * P2.sets} questions${ready < topics.length ? `, from the topics written so far (${ready} of ${topics.length}); others join as they are finished` : ''}.`);
     } else if (s.prog === 'csc') {
       h += all.length
         ? B(`按舊版 CSC 考試的形式練習：兩個考試各有 100 條選擇題、2 小時，每題四個選項，60% 合格；第一試考第 1–12 章（第 1–4 部分），第二試考第 13–27 章（第 5–8 部分）。這裏的題目全部原創，並非官方試題，按 CSI 公佈的各主題比重抽題，並優先抽出你未做過的題目，其中模擬考專用的題目會先於各章的測驗題出現。題庫共 ${all.length} 題（各章測驗 ${nQuiz} 題，加上模擬考專用的 ${all.length - nQuiz} 題）；你已做過其中 ${seenN} 題。`,
@@ -285,22 +338,26 @@
     h += `<section class="xcard" id="xsetup">${setupHtml(!!a)}</section>`;
     h += historyHtml(d);
     h += `<h2>${L(['作答須知', 'How it works'])}</h2>` + A.list('ul', [
-      `作答期間不會顯示答案；交卷後才會看到得分、每題的解釋，以及${s.prog === 'csc' ? '各部分和各章' : s.prog === 'l1' ? '各科目和各 LM' : '各課程和單元'}的表現。`,
+      `作答期間不會顯示答案；交卷後才會看到得分、每題的解釋，以及${s.prog === 'csc' ? '各部分和各章' : cfa ? '各科目和各 LM' : '各課程和單元'}的表現。`,
       '沒有把握的題目可以先「標記」，之後在「題目一覽」跳回去。',
       s.prog === 'csc' ? '鍵盤：1–4（或 A–D）選答案，← → 轉題，F 標記。' : '鍵盤：1、2、3（或 A、B、C）選答案，← → 轉題，F 標記。',
       '進度會自動儲存在這個瀏覽器，離開後可以回來繼續；計時的話，時鐘不會暫停，時間到會自動交卷。',
       s.prog === 'csc'
         ? `計時模式按每題 ${PRESET.csc.secs} 秒計算，100 題即 2 小時，與舊版正式考試相同（正式考試只考一試的範圍）。60% 是 CSI 公佈的合格分數；這裏的題目並非官方試題，成績只供參考。`
+        : P2.sets
+        ? `計時模式按每題 3 分鐘計算（包括閱讀個案）：一節 44 題是 132 分鐘，88 題是 264 分鐘；這裏不設節間休息。CFA Institute 沒有公佈合格分數，本網站以 ${TARGET}% 作參考目標。`
         : s.prog === 'l1'
         ? `計時模式按每題 ${PRESET.l1.secs} 秒計算：90 題一節是 135 分鐘，180 題是 270 分鐘（正式考試分兩節，中間有休息；這裏不設休息）。CFA Institute 沒有公佈合格分數，本網站以 ${TARGET}% 作參考目標。`
         : `計時模式按每題約 ${PRESET.if.secs} 秒計算，100 題即 2 小時 20 分鐘。CFA Institute 學生版的報名頁在評估介紹旁列出這個時間，但沒有註明是否就是考試時限；官方亦沒有公佈合格分數，本網站以 ${TARGET}% 作參考目標。`
     ], [
-      `No answers are shown during the exam; after you submit you see your score, an explanation for every question and how you did by ${s.prog === 'csc' ? 'section and chapter' : s.prog === 'l1' ? 'topic and LM' : 'course and module'}.`,
+      `No answers are shown during the exam; after you submit you see your score, an explanation for every question and how you did by ${s.prog === 'csc' ? 'section and chapter' : cfa ? 'topic and LM' : 'course and module'}.`,
       'Flag questions you are unsure of and jump back to them from "All questions".',
       s.prog === 'csc' ? 'Keyboard: 1–4 (or A–D) to answer, ← → to move, F to flag.' : 'Keyboard: 1, 2, 3 (or A, B, C) to answer, ← → to move, F to flag.',
       'Progress is saved in this browser, so you can leave and come back; when timed, the clock keeps running and the exam is submitted when time runs out.',
       s.prog === 'csc'
         ? `Timed mode allows ${PRESET.csc.secs} seconds a question, which is 2 hours for 100, as in the legacy exams (each real exam covers one volume only). 60% is the pass mark CSI published; these questions are not official ones, so treat your score as a guide.`
+        : P2.sets
+        ? `Timed mode allows 3 minutes a question, reading included: 132 minutes for a 44-question session and 264 minutes for all 88, with no break between sessions here. CFA Institute publishes no pass mark, so this site uses ${TARGET}% as a reference target.`
         : s.prog === 'l1'
         ? `Timed mode allows ${PRESET.l1.secs} seconds a question: 135 minutes for a 90-question session and 270 minutes for all 180 (the real exam has a break between its two sessions; there is none here). CFA Institute publishes no pass mark, so this site uses ${TARGET}% as a reference target.`
         : `Timed mode allows about ${PRESET.if.secs} seconds a question, which is 2 hours 20 minutes for 100. CFA Institute's student registration page lists that time beside the assessment description without saying it is the exam's limit; no pass mark is published, so this site uses ${TARGET}% as a reference target.`
@@ -323,9 +380,9 @@
     const { L } = IF.h;
     const s = settings();
     const P = PRESET[s.prog];
-    const avail = pool(s.scope).length;
+    const avail = (P.sets ? setPool(s.scope) : pool(s.scope)).length;
     const take = Math.min(s.n, avail);
-    const sizeLabel = (v) => (v === P.full ? [`${v} 題（完整）`, `${v} (full exam)`] : s.prog === 'l1' && v === 90 ? ['90 題（一節）', '90 (one session)'] : [`${v} 題`, `${v} questions`]);
+    const sizeLabel = (v) => (v === P.full ? [`${v} 題（完整）`, `${v} (full exam)`] : isCFA(s.prog) && v === P.full / 2 ? [`${v} 題（一節）`, `${v} (one session)`] : [`${v} 題`, `${v} questions`]);
     const sizes = P.sizes.map((v) => `<button type="button" data-x="size" data-v="${v}" aria-pressed="${s.n === v}">${L(sizeLabel(v))}</button>`).join('');
     const courses = IF.app.coursesOf(s.prog).map((c) => {
       const ok = hasContent(c);
@@ -343,7 +400,7 @@
     const short = take < s.n ? `<br>${L([`範圍內只有 ${avail} 題，所以這份模擬考會有 ${take} 題。`, `Only ${avail} questions are in range, so this exam will have ${take}.`])}` : '';
     return `<h2>${L(['開始新的模擬考', 'Start a new mock exam'])}</h2>
       <p class="xlab">${L(['題數', 'Questions'])}</p><div class="seg" role="group">${sizes}</div>
-      ${vols}<p class="xlab">${L(['範圍', s.prog === 'csc' ? 'Sections' : s.prog === 'l1' ? 'Topics' : 'Courses'])}</p><div class="chips xch" role="group">${courses}</div>
+      ${vols}<p class="xlab">${L(['範圍', s.prog === 'csc' ? 'Sections' : isCFA(s.prog) ? 'Topics' : 'Courses'])}</p><div class="chips xch" role="group">${courses}</div>
       <p class="xlab">${L(['時間', 'Timing'])}</p><div class="seg" role="group">${timing}</div>
       <p class="xsu" id="xsu">${avail ? L([`共 ${take} 題`, `${take} questions`]) + ' · ' + (s.timed ? L(['時限 ', 'time limit ']) + dur(take * P.secs) : L(['不設時限', 'no time limit'])) + short : L(['這個課程暫時未有題目。', 'No questions are available for this programme yet.'])}</p>
       <p class="acts"><button type="button" class="btn" data-x="start"${take ? '' : ' disabled'}>${hasCur ? L(['放棄未完成的一份，開始新的', 'Discard the unfinished one and start']) : L(['開始', 'Start'])} →</button></p>`;
@@ -421,7 +478,7 @@
       const x = byId(a.ids[i]);
       const q = x && x.q;
       el.innerHTML = q
-        ? `<h3 class="xqt">${L([q[0], q[1]])}</h3><div class="opts">${a.ord[i].map((j, p) => `<button type="button" class="opt xo" data-x="pick" data-j="${j}" aria-pressed="${a.ans[i] === j}"><b class="xl">${ABC[p]}</b><span>${L(q[2][j])}</span></button>`).join('')}</div>`
+        ? caseHtml(a.ids, i) + `<h3 class="xqt">${L([q[0], q[1]])}</h3><div class="opts">${a.ord[i].map((j, p) => `<button type="button" class="opt xo" data-x="pick" data-j="${j}" aria-pressed="${a.ans[i] === j}"><b class="xl">${ABC[p]}</b><span>${L(q[2][j])}</span></button>`).join('')}</div>`
         : `<p>${L(['這一題已不在題庫內，請轉到下一題。', 'This question is no longer in the bank; please move on.'])}</p>`;
       const fb = document.getElementById('xflag');
       fb.setAttribute('aria-pressed', String(!!a.flag[i]));
@@ -531,7 +588,7 @@
     h += official
       ? B(`${goal}% 是 CSI 公佈的舊版 CSC 合格分數；這裏的題目並非官方試題，成績只供參考。`, `${goal}% is the pass mark CSI published for the legacy CSC; these questions are not official ones, so treat the score as a guide.`)
       : B(`${TARGET}% 只是本網站的參考目標；CFA Institute 沒有公佈正式評估的合格分數。`, `${TARGET}% is only this site's reference target; CFA Institute does not publish a pass mark for the assessment.`);
-    const l1 = r.prog === 'l1';
+    const l1 = isCFA(r.prog);
     const csc = r.prog === 'csc';
     h += `<h2>${l1 ? L(['各科目表現', 'By topic']) : csc ? L(['各部分表現', 'By section']) : L(['各課程表現', 'By course'])}</h2><div class="tw"><table class="xt"><thead><tr><th>${l1 ? L(['科目', 'Topic']) : csc ? L(['部分', 'Section']) : L(['課程', 'Course'])}</th><th>${L(['答對', 'Correct'])}</th><th>%</th></tr></thead><tbody>` +
       cRows.map((x) => `<tr><td><a href="#/${x.c.id}">${A.cLabel(x.c)}</a> ${L(x.c.title)}</td>${cell(x.ok, x.n)}</tr>`).join('') + '</tbody></table></div>';
@@ -559,11 +616,14 @@
       const ok = y.a === y.x.q[3];
       return FILTER === 'all' || (FILTER === 'wrong' && y.a >= 0 && !ok) || (FILTER === 'blank' && y.a < 0) || (FILTER === 'flag' && y.f);
     });
+    let last = '';
     el.innerHTML = keep.length ? keep.map((y) => {
       const q = y.x.q;
+      const cs = q[6] && q[6] !== last ? `<li class="xr"><details><summary>${L(['個案：', 'Case: '])}${L(IF.cases[q[6]].title)}</summary>${caseHtml(r.ids, y.k)}</details></li>` : '';
+      last = q[6] || '';
       const ok = y.a === q[3];
       const state = ok ? `<b class="pos">${L(['答對', 'Correct'])}</b>` : `<b class="neg">${y.a < 0 ? L(['未答', 'Not answered']) : L(['答錯', 'Wrong'])}</b>`;
-      return `<li class="xr"><p class="xm">${L([`第 ${y.k + 1} 題`, `Question ${y.k + 1}`])} · ${state}${y.f ? ' · ' + L(['已標記', 'flagged']) : ''} · <a href="${IF.app.base(y.x.c, y.x.m)}">${IF.app.mLabel(y.x.c, y.x.m)}</a></p>
+      return `${cs}<li class="xr"><p class="xm">${L([`第 ${y.k + 1} 題`, `Question ${y.k + 1}`])} · ${state}${y.f ? ' · ' + L(['已標記', 'flagged']) : ''} · <a href="${IF.app.base(y.x.c, y.x.m)}">${IF.app.mLabel(y.x.c, y.x.m)}</a></p>
         <h3>${L([q[0], q[1]])}</h3><div class="opts">${r.ord[y.k].map((j, p) => `<div class="opt xo${j === q[3] ? ' ok' : ''}${j === y.a && !ok ? ' no' : ''}"><b class="xl">${ABC[p]}</b><span>${L(q[2][j])}${j === q[3] ? ` <small class="xt2">✓ ${j === y.a ? L(['正確答案，你答對了', 'right answer, your choice']) : L(['正確答案', 'right answer'])}</small>` : j === y.a ? ` <small class="xt2">✗ ${L(['你的答案', 'your answer'])}</small>` : ''}</span></div>`).join('')}</div>
         <div class="fb">${B(q[4], q[5])}</div></li>`;
     }).join('') : `<li class="xr none">${L(['沒有符合的題目。', 'No questions match.'])}</li>`;
@@ -606,7 +666,8 @@
     if (act === 'start') {
       if (getCur() && !armed(b, '再按一次確認：會放棄未完成的一份', 'Click again to confirm: the unfinished exam will be discarded')) return;
       const s = settings();
-      const ids = draw(s.n, s.scope);
+      const P = PRESET[s.prog];
+      const ids = P.sets ? drawSets(s.n, s.scope, P.sets) : draw(s.n, s.scope);
       if (ids.length) begin(ids, { prog: s.prog, kind: 'new', scope: s.scope, timed: s.timed });
       return;
     }
