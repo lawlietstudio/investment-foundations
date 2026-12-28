@@ -67,4 +67,61 @@
       note: () => ['要求的成功機率愈高、年期愈短，進取組合的最低回報愈低。選擇所需資金較少的一個。', 'The higher the required probability and the shorter the horizon, the lower the aggressive module’s minimum return. Pick the one needing less capital.']
     });
   };
+
+  /* fiyld: expected return of a bond portfolio by component. */
+  W.fiyld = function (el, p, h) {
+    tool(el, p, h, {
+      in: [['c', ['票息收入 ÷ 現價（%）', 'Coupon ÷ price (%)'], 3.5, '0.1'], ['r', ['滾動回報（%）', 'Rolldown return (%)'], 0.4, '0.1'], ['d', ['平均修正存續期', 'Modified duration'], 5, '0.5', 'min="0"'], ['dy', ['預期孳息率變化（%）', 'Expected change in yield (%)'], 0.2, '0.05'], ['s', ['預期息差變化（%）', 'Expected change in spread (%)'], 0.1, '0.05'], ['cl', ['預期信用損失（%）', 'Expected credit loss (%)'], 0.2, '0.05'], ['fx', ['預期匯率回報（%）', 'Expected currency return (%)'], 0, '0.25'], ['cx', ['凸性', 'Convexity'], 30, '5']],
+      out: (v) => { const y = v.c + v.r, q = (z) => -v.d * z + 0.5 * v.cx * z * z / 100, a = q(v.dy), b = q(v.s); return [[['收息加滾動', 'Yield plus rolldown'], pc(y)], [['孳息率變化影響', 'Effect of yield change'], sgn(a, 2) + '%', tone(a)], [['息差變化影響', 'Effect of spread change'], sgn(b, 2) + '%', tone(b)], [['預期回報', 'Expected return'], pc(y + a + b - v.cl + v.fx)]]; },
+      note: () => ['前兩項相當有把握，其餘三項都是預測，誤差較大。', 'The first two parts are fairly certain; the rest are forecasts with larger errors.']
+    });
+  };
+
+  /* levret: leveraged portfolio return. */
+  W.levret = function (el, p, h) {
+    tool(el, p, h, {
+      in: [['e', ['自有資金（百萬）', 'Equity (m)'], 100, '10', 'min="1"'], ['b', ['借入資金（百萬）', 'Borrowed (m)'], 60, '10', 'min="0"'], ['r', ['投資回報（%）', 'Return on assets (%)'], 5, '0.25'], ['c', ['借貸成本（%）', 'Borrowing cost (%)'], 3.5, '0.25'], ['d', ['資產存續期', 'Asset duration'], 5, '0.5'], ['dl', ['借貸存續期', 'Duration of borrowing'], 0.25, '0.25']],
+      out: (v) => { const e = Math.max(1e-6, v.e), k = v.b / e; return [[['槓桿後回報', 'Leveraged return'], pc(v.r + k * (v.r - v.c))], [['槓桿增減', 'Added by leverage'], sgn(k * (v.r - v.c), 2) + '%', tone(v.r - v.c)], [['自有資金存續期', 'Duration of equity'], fmt((v.d * (e + v.b) - v.dl * v.b) / e, 2)]]; },
+      note: () => ['投資回報高於借貸成本，槓桿才有利；利率風險亦按比例放大。', 'Leverage helps only when assets earn more than borrowing costs, and it magnifies rate risk too.']
+    });
+  };
+
+  /* cfcall: private fund cash-flow projection (Takahashi–Alexander). */
+  W.cfcall = function (el, p, h) {
+    const { L } = h;
+    tool(el, p, h, {
+      in: [['cc', ['承諾資本（百萬）', 'Commitment (m)'], 100, '10', 'min="1"'], ['r1', ['第一年催繳率（%）', 'Year 1 call rate (%)'], 25, '5', 'min="0" max="100"'], ['r2', ['第二年催繳率（%，按餘額）', 'Year 2 call rate (% of remainder)'], 33, '1', 'min="0" max="100"'], ['r3', ['其後催繳率（%，按餘額）', 'Later call rate (% of remainder)'], 50, '5', 'min="0" max="100"'], ['g', ['資產增長率（%）', 'Growth rate (%)'], 13, '1'], ['l', ['基金年期', 'Fund life (years)'], 12, '1', 'min="4" max="20"'], ['b', ['彎曲因子（愈高愈遲分派）', 'Bow (higher = later payouts)'], 2.5, '0.5', 'min="0.5"']],
+      out: (v) => {
+        const life = Math.min(20, Math.max(4, Math.round(v.l))); let left = v.cc, nav = 0, out = -Infinity, cum = 0, peak = 0, pk = 1, be = 0, nav5 = 0;
+        for (let t = 1; t <= life; t++) {
+          const c = left * Math.min(100, t === 1 ? v.r1 : t === 2 ? v.r2 : v.r3) / 100; left -= c;
+          const gross = nav * (1 + v.g / 100), d = t === life ? gross : gross * Math.pow(t / life, v.b);
+          nav = gross - d + c; cum += d - c;
+          if (cum < -peak) { peak = -cum; pk = t; }
+          if (!be && cum >= 0) be = t;
+          if (nav > out) { out = nav; nav5 = t; }
+        }
+        return [[['最大累計淨投入', 'Peak net cash invested'], `${fmt(peak, 0)}`], [['出現於第幾年', 'Reached in year'], String(pk)], [['累計回本年份', 'Cash breakeven year'], be ? String(be) : L(['未回本', 'Not reached'])], [['淨值最高', 'Highest NAV'], `${fmt(out, 0)}`], [['淨值最高年份', 'NAV peaks in year'], String(nav5)]];
+      },
+      note: () => ['即使承諾 100，實際淨投入往往低得多。要維持目標比重，須分多年持續作新承諾。', 'Even with a commitment of 100, net cash at work is usually far lower. Keeping a target weight takes new commitments year after year.']
+    });
+  };
+
+  /* islip: implementation shortfall. */
+  W.islip = function (el, p, h) {
+    tool(el, p, h, {
+      in: [['pd', ['決策價', 'Decision price'], 50, '0.01'], ['pa', ['到達價', 'Arrival price'], 50.1, '0.01'], ['px', ['平均成交價', 'Average fill price'], 50.25, '0.01'], ['pc', ['收市／取消價', 'Closing or cancel price'], 50.8, '0.01'], ['q', ['原訂股數', 'Shares ordered'], 10000, '1000', 'min="1"'], ['f', ['成交股數', 'Shares filled'], 8000, '1000', 'min="0"'], ['fee', ['費用（總額）', 'Fees (total)'], 200, '50']],
+      out: (v) => { const f = Math.min(v.f, v.q), n = v.pd * v.q || 1, a = (v.pa - v.pd) * f, b = (v.px - v.pa) * f, c = (v.pc - v.pd) * (v.q - f), t = a + b + c + v.fee, bp = (x) => `${fmt(x, 0)} (${fmt(x / n * 1e4, 1)} bp)`; return [[['延誤成本', 'Delay cost'], bp(a)], [['交易成本（市場衝擊）', 'Trading cost (impact)'], bp(b)], [['機會成本', 'Opportunity cost'], bp(c)], [['費用', 'Fees'], bp(v.fee)], [['執行落差', 'Implementation shortfall'], bp(t)]]; },
+      note: () => ['以買盤計算。落差 = 紙上組合利潤 − 實際組合利潤。', 'For a buy order. Shortfall = paper portfolio gain − actual portfolio gain.']
+    });
+  };
+
+  /* eqdur: duration of a leveraged institution's equity. */
+  W.eqdur = function (el, p, h) {
+    tool(el, p, h, {
+      in: [['ae', ['資產 ÷ 股本', 'Assets ÷ equity'], 12, '0.5', 'min="1"'], ['da', ['資產存續期', 'Asset duration'], 1.8, '0.1'], ['dl', ['負債存續期', 'Liability duration'], 1.5, '0.1'], ['b', ['負債孳息率對資產孳息率的敏感度', 'Liability yield change ÷ asset yield change'], 0.9, '0.05'], ['dy', ['資產孳息率變化（%）', 'Change in asset yield (%)'], 1, '0.25']],
+      out: (v) => { const m = Math.max(1, v.ae), d = m * v.da - (m - 1) * v.dl * v.b; return [[['股本存續期', 'Duration of equity'], fmt(d, 2)], [['股本價值變化', 'Change in equity value'], sgn(-d * v.dy, 2) + '%', tone(-d * v.dy)]]; },
+      note: () => ['槓桿把資產與負債的錯配放大。負債存續期較長，或槓桿較低，都可減少股本的利率風險。', 'Leverage magnifies any mismatch. Longer liabilities or less leverage cut the equity’s rate risk.']
+    });
+  };
 })();
