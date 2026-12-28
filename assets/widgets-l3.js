@@ -124,4 +124,22 @@
       note: () => ['槓桿把資產與負債的錯配放大。負債存續期較長，或槓桿較低，都可減少股本的利率風險。', 'Leverage magnifies any mismatch. Longer liabilities or less leverage cut the equity’s rate risk.']
     });
   };
+
+  /* perffee: performance-based fee schedules. */
+  W.perffee = function (el, p, h) {
+    tool(el, p, h, {
+      in: [['a', ['扣費前主動回報（%）', 'Gross active return (%)'], 2, '0.25'], ['b', ['基本費用（%）', 'Base fee (%)'], 0.25, '0.05', 'min="0"'], ['s', ['分成比例（%）', 'Sharing (%)'], 20, '5', 'min="0" max="100"'], ['m', ['費用上限（%）', 'Maximum fee (%)'], 0.75, '0.05', 'min="0"'], ['f', ['對照：固定費用（%）', 'Compare: flat fee (%)'], 0.5, '0.05', 'min="0"']],
+      out: (v) => { const raw = v.b + v.s / 100 * (v.a - v.b), sym = raw, bonus = Math.max(v.b, raw), cap = Math.min(v.m, bonus); return [[['對稱式費用', 'Symmetric fee'], pc(sym)], [['花紅式（只加不減）', 'Bonus (no downside)'], pc(bonus)], [['花紅式並設上限', 'Bonus with a cap'], pc(cap)], [['上限式扣費後主動回報', 'Net active return, capped'], sgn(v.a - cap, 2) + '%', tone(v.a - cap)], [['固定費用下扣費後', 'Net active return, flat fee'], sgn(v.a - v.f, 2) + '%', tone(v.a - v.f)]]; },
+      note: () => ['分成按扣除基本費用後的主動回報計算。花紅式像送給經理一份認購期權：波幅愈高，期權愈值錢。', 'Sharing applies to active return above the base fee. A bonus structure hands the manager a call option, worth more as volatility rises.']
+    });
+  };
+
+  /* appr: appraisal measures from yearly figures. */
+  W.appr = function (el, p, h) {
+    tool(el, p, h, {
+      in: [['r', ['組合平均回報（%）', 'Average return (%)'], 9, '0.5'], ['rf', ['無風險利率（%）', 'Risk-free rate (%)'], 3, '0.5'], ['m', ['市場平均回報（%）', 'Market return (%)'], 8, '0.5'], ['b', ['貝他', 'Beta'], 0.9, '0.05'], ['s', ['標準差（%）', 'Standard deviation (%)'], 12, '0.5', 'min="0.1"'], ['e', ['非系統標準差（%）', 'Nonsystematic risk (%)'], 5, '0.5', 'min="0.1"'], ['t', ['目標回報 MAR（%）', 'Target return, MAR (%)'], 4, '0.5'], ['d', ['目標半離差（%）', 'Target semideviation (%)'], 7, '0.5', 'min="0.1"']],
+      out: (v) => { const a = v.r - (v.rf + v.b * (v.m - v.rf)); return [[['夏普比率', 'Sharpe ratio'], fmt((v.r - v.rf) / Math.max(0.1, v.s), 2)], [['特雷諾比率（%）', 'Treynor ratio (%)'], v.b ? fmt((v.r - v.rf) / v.b, 2) : '—'], [['詹森阿爾法', 'Alpha'], sgn(a, 2) + '%', tone(a)], [['評估比率', 'Appraisal ratio'], fmt(a / Math.max(0.1, v.e), 2)], [['索提諾比率', 'Sortino ratio'], fmt((v.r - v.t) / Math.max(0.1, v.d), 2)]]; },
+      note: () => ['評估比率 = 阿爾法 ÷ 非系統風險；索提諾比率只計低於目標的波動。', 'Appraisal ratio = alpha ÷ nonsystematic risk; the Sortino ratio counts only variation below the target.']
+    });
+  };
 })();
