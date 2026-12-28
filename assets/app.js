@@ -1,8 +1,8 @@
 /*
   投資基礎學堂 — app core.
   Plain JavaScript with no build step, so index.html opens straight from disk.
-  Three programmes share the site: Investment Foundations (content/courses.js,
-  courses c1–c5), CFA Level I (content/l1/topics.js, topics with prog: 'l1') and the
+  The programmes share the site, one tab each: Investment Foundations (content/courses.js,
+  courses c1–c5), the CFA levels (content/l1/topics.js, topics with prog: 'l1', and so on) and the
   Canadian Securities Course (content/csc/sections.js, sections with prog: 'csc').
   Module content files call IF.addModule({...}). Progress is kept in this
   browser's localStorage.
@@ -30,7 +30,7 @@
   IF.h = { L, B, T, esc, tag, onLang: (f) => langCbs.push(f) };
 
   /* ---------- saved state (this browser only) ---------- */
-  const S = { lang: 'zh', done: {}, quiz: {}, last: '' };
+  const S = { lang: 'zh', done: {}, quiz: {}, last: '', prog: 'if', lasts: {} };
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (s && typeof s === 'object') {
@@ -38,6 +38,8 @@
       if (s.done && typeof s.done === 'object') S.done = s.done;
       if (s.quiz && typeof s.quiz === 'object') S.quiz = s.quiz;
       if (typeof s.last === 'string') S.last = s.last;
+      if (typeof s.prog === 'string') S.prog = s.prog;
+      if (s.lasts && typeof s.lasts === 'object') S.lasts = s.lasts;
     }
   } catch (err) { /* storage unavailable: start fresh */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (err) { /* ignore */ } };
@@ -46,17 +48,27 @@
   const PROGS = [
     { id: 'if', name: ['Investment Foundations', 'Investment Foundations'], unit: ['課程', 'course'] },
     { id: 'l1', name: ['CFA Level I', 'CFA Level I'], unit: ['科目', 'topic'] },
+    { id: 'l2', name: ['CFA Level II', 'CFA Level II'], unit: ['科目', 'topic'] },
+    { id: 'l3', name: ['CFA Level III', 'CFA Level III'], unit: ['科目', 'topic'] },
     { id: 'csc', name: ['加拿大證券課程（CSC）', 'Canadian Securities Course'], unit: ['部分', 'section'] }
-  ];
+  ].filter((p) => COURSES.some((c) => (c.prog || 'if') === p.id)); // only programmes with an outline
   const progOf = (c) => c.prog || 'if';
-  const isL1 = (c) => progOf(c) === 'l1';
+  const isCFA = (c) => ['l1', 'l2', 'l3'].includes(progOf(c));
+  // The tabs under the header: each holds one programme, or the levels of one
+  const TABS = [
+    { id: 'if', progs: ['if'], name: ['Investment Foundations', 'Investment Foundations'], short: 'IF' },
+    { id: 'cfa', progs: ['l1', 'l2', 'l3'], name: ['CFA', 'CFA'], short: 'CFA' },
+    { id: 'csc', progs: ['csc'], name: ['CSC', 'CSC'], short: 'CSC' }
+  ];
+  const tabOf = (p) => TABS.find((t) => t.progs.includes(p));
+  const progName = (c) => PROGS.find((p) => p.id === progOf(c)).name;
   const coursesOf = (p) => COURSES.filter((c) => progOf(c) === p);
   const isCSC = (c) => progOf(c) === 'csc';
   // mShort gives [zh, en] so it can sit inside other bilingual text; the rest return HTML
-  const cLabel = (c) => (isL1(c) ? c.code : isCSC(c) ? L([`第 ${c.n} 部分`, `Section ${c.n}`]) : `Course ${c.n}`);
-  const mLabel = (c, m) => (isL1(c) ? `${c.code} · LM ${m.n}` : isCSC(c) ? L([`第 ${c.n} 部分 · 第 ${m.n} 章`, `Section ${c.n} · Chapter ${m.n}`]) : `Course ${c.n} · Module ${m.n}`);
-  const mShort = (c, m) => (isL1(c) ? [`LM ${m.n}`, `LM ${m.n}`] : isCSC(c) ? [`第 ${m.n} 章`, `Chapter ${m.n}`] : [`Module ${m.n}`, `Module ${m.n}`]);
-  const mBadge = (c, m) => (isL1(c) ? `LM${m.n}` : isCSC(c) ? `Ch${m.n}` : `M${m.n}`);
+  const cLabel = (c) => (isCFA(c) ? c.code : isCSC(c) ? L([`第 ${c.n} 部分`, `Section ${c.n}`]) : `Course ${c.n}`);
+  const mLabel = (c, m) => (isCFA(c) ? `${c.code} · LM ${m.n}` : isCSC(c) ? L([`第 ${c.n} 部分 · 第 ${m.n} 章`, `Section ${c.n} · Chapter ${m.n}`]) : `Course ${c.n} · Module ${m.n}`);
+  const mShort = (c, m) => (isCFA(c) ? [`LM ${m.n}`, `LM ${m.n}`] : isCSC(c) ? [`第 ${m.n} 章`, `Chapter ${m.n}`] : [`Module ${m.n}`, `Module ${m.n}`]);
+  const mBadge = (c, m) => (isCFA(c) ? `LM${m.n}` : isCSC(c) ? `Ch${m.n}` : `M${m.n}`);
   // what a module is called: [zh noun, zh "this …", en]
   const unit = (c) => (isCSC(c) ? ['章', '本章', 'chapter'] : ['單元', '本單元', 'module']);
   const quizName = (c) => (isCSC(c) ? ['本章測驗', 'Chapter quiz'] : ['單元測驗', 'Module quiz']);
@@ -74,9 +86,11 @@
   const flat = () => { const out = []; COURSES.forEach((c) => c.modules.forEach((m) => out.push({ c, m }))); return out; };
   const nextModule = (m) => { const all = flat(); const i = all.findIndex((x) => x.m.id === m.id); const nx = all[i + 1]; return nx && progOf(nx.c) === progOf(all[i].c) ? nx : null; };
   function modCount(m) {
-    const mod = IF.mods[m.id];
-    if (!mod) return [0, m.lessons || 0];
-    return [mod.lessons.filter((l) => S.done[lk(m.id, l.id)]).length, mod.lessons.length];
+    // from the outline, so it works before the module's file is loaded (lesson ids are l1, l2, …)
+    const n = m.lessons || 0;
+    let d = 0;
+    for (let i = 1; i <= n; i++) if (S.done[lk(m.id, 'l' + i)]) d++;
+    return [d, n];
   }
   const sum = (list, f) => list.reduce((a, x) => { const [d, n] = f(x); return [a[0] + d, a[1] + n]; }, [0, 0]);
   const courseCount = (c) => sum(c.modules, modCount);
@@ -117,57 +131,76 @@
 
   function courseRow(c) {
     const [d, n] = courseCount(c);
-    const ready = c.modules.filter((m) => IF.mods[m.id]).length;
-    const status = ready === c.modules.length ? '' : ' · ' + (ready ? L([`已有 ${ready} ${isL1(c) ? '個 LM' : isCSC(c) ? '章' : '個單元'}`, `${ready} ${isL1(c) ? 'LMs' : isCSC(c) ? (ready > 1 ? 'chapters' : 'chapter') : 'modules'} ready`]) : L(['即將推出', 'Coming soon']));
-    const size = isL1(c)
+    const ready = c.modules.filter((m) => m.file).length;
+    const status = ready === c.modules.length ? '' : ' · ' + (ready ? L([`已有 ${ready} ${isCFA(c) ? '個 LM' : isCSC(c) ? '章' : '個單元'}`, `${ready} ${isCFA(c) ? 'LMs' : isCSC(c) ? (ready > 1 ? 'chapters' : 'chapter') : 'modules'} ready`]) : L(['即將推出', 'Coming soon']));
+    const size = isCFA(c)
       ? L([`${c.modules.length} 個 LM`, `${c.modules.length} LMs`]) + ' · ' + wtext(c) + (n ? ' · ' + L([`${n} 課`, `${n} lessons`]) : '')
       : isCSC(c)
       ? L([`第 ${c.modules[0].n}${c.modules.length > 1 ? '–' + c.modules[c.modules.length - 1].n : ''} 章`, `${c.modules.length > 1 ? 'Chapters' : 'Chapter'} ${c.modules[0].n}${c.modules.length > 1 ? '–' + c.modules[c.modules.length - 1].n : ''}`]) + ' · ' + wtext(c) + (n ? ' · ' + L([`${n} 課`, `${n} lessons`]) : '')
       : L([`${c.modules.length} 個單元 · ${n} 課`, `${c.modules.length} modules · ${n} lessons`]);
     const prog = n ? `${bar(d, n)}<small>${L([`已完成 ${d} / ${n}`, `${d} of ${n} done`])}</small>` : `<small class="muted">${L(['撰寫中', 'Being written'])}</small>`;
-    return `<a class="crow" href="#/${c.id}"><span class="big${isL1(c) ? ' code' : ''}">${isL1(c) ? c.code : c.n}</span><span><b>${L(c.title)}</b><small>${size}${status}</small></span><span class="cp">${prog}</span></a>`;
+    return `<a class="crow" href="#/${c.id}"><span class="big${isCFA(c) ? ' code' : ''}">${isCFA(c) ? c.code : c.n}</span><span><b>${L(c.title)}</b><small>${size}${status}</small></span><span class="cp">${prog}</span></a>`;
   }
 
+  // The three programmes: what the home cards and the programme pages say
+  const INFO = {
+    if: { h: ['Investment Foundations', 'Investment Foundations'],
+      sub: ['CFA Institute 入門證書 · 5 個課程', 'CFA Institute’s entry certificate · 5 courses'],
+      text: ['按 CFA Institute Investment Foundations® 證書的公開大綱編排：5 個課程、23 個單元、118 課。未接觸過投資，由這裏開始。', 'Follows the public syllabus of the CFA Institute Investment Foundations® Certificate: 5 courses, 23 modules, 118 lessons. New to investing? Start here.'] },
+    l1: { h: ['CFA Level I', 'CFA Level I'],
+      sub: ['10 個科目 · 102 個 LM', '10 topics · 102 LMs'],
+      text: ['按 2027 年課程大綱（適用於 2027 年 2 月起的考試）。正式考試有 180 條選擇題，分兩節，每節 90 題、約 135 分鐘。每個 LM 都有影片。', 'Follows the 2027 curriculum, for exams from February 2027. The exam has 180 multiple-choice questions in two sessions of 90 questions, about 135 minutes each. Every LM has a video.'] },
+    csc: { h: ['加拿大證券課程（CSC）', 'Canadian Securities Course (CSC)'],
+      sub: ['8 個部分 · 27 章', '8 sections · 27 chapters'] }
+  };
+  const progPct = (ps) => ps.reduce(([a, b], p) => { const [d, n] = progCount(p); return [a + d, b + n]; }, [0, 0]);
+  const levels = () => TABS[1].progs.filter((p) => coursesOf(p).length);
+  const tabProg = (t) => { const ps = t.progs.filter((p) => coursesOf(p).length); return ps.includes(S.prog) ? S.prog : ps.find((p) => (S.lasts[p])) || ps[0]; };
+  const levelSeg = (p) => (levels().length > 1 ? `<div class="lv" role="group" aria-label="CFA Level">${levels().map((x) => `<a href="#/${x}"${x === p ? ' aria-current="true"' : ''}>${PROGS.find((y) => y.id === x).name[0].replace('CFA ', '')}</a>`).join('')}</div>` : '');
+  const doneLine = (d, n) => (n ? `<div class="hp">${bar(d, n)}<span>${L([`已完成 ${d} / ${n} 課`, `${d} of ${n} lessons done`])}</span></div>` : '');
+
   function home() {
-    const cnt = (p) => { const cs = coursesOf(p); return [cs.reduce((a, c) => a + c.modules.filter((m) => IF.mods[m.id]).length, 0), cs.reduce((a, c) => a + c.modules.length, 0)]; };
-    const [d, n] = progCount('if');
-    const [d1, n1] = progCount('l1');
-    const [d2, n2] = progCount('csc');
-    const [l1Ready, l1All] = cnt('l1');
-    const [csReady, csAll] = cnt('csc');
-    const cont = S.last && courseById((S.last.split('/')[1] || '')) ? S.last : '#/c1/m1/l1';
-    const hp = (dd, nn, name) => (nn ? `<div class="hp">${bar(dd, nn)}<span>${L([`${name[0]}：已完成 ${dd} / ${nn} 課`, `${name[1]}: ${dd} of ${nn} lessons done`])}</span></div>` : '');
+    const known = S.last && courseById(S.last.split('/')[1] || '');
+    const card = (t, sub, text) => {
+      const ps = t.progs.filter((p) => coursesOf(p).length);
+      const [d, n] = progPct(ps);
+      const lv = t.id === 'cfa' ? `<div class="pcl">${ps.map((p) => `<a href="#/${p}">${PROGS.find((x) => x.id === p).name[0].replace('CFA ', '')}</a>`).join('')}</div>` : '';
+      return `<section class="pcard"><h2><a href="#/${tabProg(t)}">${L(t.id === 'cfa' ? ['CFA Program', 'CFA Program'] : INFO[t.id].h)}</a></h2><p class="psub">${L(sub)}</p>${B(text[0], text[1])}${lv}${doneLine(d, n)}</section>`;
+    };
     return `<section class="hero">
       <p class="eyebrow">${L(['非官方溫習網站 · 繁體中文／English', 'Unofficial study site · Chinese / English'])}</p>
       <h1>${L(['投資基礎，由淺入深', 'Investment basics, step by step'])}</h1>
-      ${B(`三個課程：按 CFA Institute Investment Foundations® 證書公開大綱編排的 5 個課程（23 個單元、118 課）、按 CFA® Program Level I 2027 年課程大綱編排的 10 個科目（${l1All} 個 learning modules${l1Ready < l1All ? '，正在撰寫中' : ''}），以及按加拿大證券課程（CSC®）公開大綱編排的 8 個部分（${csAll} 章${csReady < csAll ? '，正在撰寫中' : ''}）。所有講解、例子和題目都是原創內容，與 CFA Institute 和 CSI 沒有關係，也不能代替官方教材。`,
-        `Three programmes: the 5 courses of the CFA Institute Investment Foundations® Certificate (23 modules, 118 lessons), following its public syllabus; the 10 topics of the CFA® Program Level I 2027 curriculum (${l1All} learning modules${l1Ready < l1All ? ', being written' : ''}); and the 8 sections of the Canadian Securities Course (CSC®) (${csAll} chapters${csReady < csAll ? ', being written' : ''}), following its public outline. All explanations, examples and questions are original, unaffiliated with CFA Institute or CSI, and no substitute for the official material.`)}
-      ${hp(d, n, ['Investment Foundations', 'Investment Foundations'])}
-      ${hp(d1, n1, ['CFA Level I', 'CFA Level I'])}
-      ${hp(d2, n2, ['CSC', 'CSC'])}
-      <a class="btn inv" href="${cont}">${d + d1 + d2 ? L(['繼續上次進度', 'Continue where you left off']) : L(['由第一課開始', 'Start with lesson 1'])} →</a>
+      ${B('選擇一個課程開始。所有講解、例子和題目都是原創內容，與 CFA Institute 和 CSI 沒有關係，也不能代替官方教材。', 'Pick a programme to begin. All explanations, examples and questions are original, unaffiliated with CFA Institute or CSI, and no substitute for the official material.')}
+      <a class="btn inv" href="${known ? S.last : '#/c1/m1/l1'}">${known ? L(['繼續上次進度', 'Continue where you left off']) : L(['由第一課開始', 'Start with lesson 1'])} →</a>
     </section>
-    <h2>${L(['Investment Foundations：五個課程', 'Investment Foundations: the five courses'])}</h2>
-    <div class="courses">${coursesOf('if').map(courseRow).join('')}</div>
-    <h2>${L(['CFA Level I：十個科目', 'CFA Level I: the ten topics'])}</h2>
-    ${B('按 2027 年課程大綱（適用於 2027 年 2 月起的考試）。正式考試有 180 條選擇題，分兩節，每節 90 題、約 135 分鐘。', 'Follows the 2027 curriculum, for exams from February 2027. The exam has 180 multiple-choice questions in two sessions of 90 questions, about 135 minutes each.')}
-    <div class="courses">${coursesOf('l1').map(courseRow).join('')}</div>
-    <h2>${L(['加拿大證券課程（CSC）：八個部分', 'Canadian Securities Course (CSC): the eight sections'])}</h2>
-    ${cscIntro()}
-    <div class="courses">${coursesOf('csc').map(courseRow).join('')}</div>
+    <div class="pcards">
+      ${card(TABS[0], INFO.if.sub, INFO.if.text)}
+      ${card(TABS[1], [`${levels().map((p) => PROGS.find((x) => x.id === p).name[0].replace('CFA ', '')).join('、')}`, levels().map((p) => PROGS.find((x) => x.id === p).name[0].replace('CFA ', '')).join(', ')], ['按 CFA® Program 2027 年課程大綱編排，附計算器、測驗和模擬考；Level I 每個 LM 都有影片。', 'Follows the CFA® Program 2027 curriculum outline, with calculators, quizzes and mock exams; every Level I LM has a video.'])}
+      ${card(TABS[2], INFO.csc.sub, ['按 CSI 舊版加拿大證券課程的公開大綱編排，附新版 CSC1 的對照表。', 'Follows the public outline of CSI’s legacy Canadian Securities Course, with a map to the new CSC1.'])}
+    </div>
     <h2>${L(['其他', 'Also here'])}</h2>
     <div class="more">
-      <a href="#/exam"><b>${L(['模擬考', 'Mock exam'])}</b><span>${L(['Investment Foundations、CFA Level I 或 CSC 的計時練習，交卷後有成績分析。', 'Timed practice for Investment Foundations, CFA Level I or the CSC, with a breakdown of your results.'])}</span></a>
+      <a href="#/exam"><b>${L(['模擬考', 'Mock exam'])}</b><span>${L(['按課程選擇的計時練習，交卷後有成績分析。', 'Timed practice for each programme, with a breakdown of your results.'])}</span></a>
       <a href="#/glossary"><b>${L(['詞彙表', 'Glossary'])}</b><span>${L(['所有單元的關鍵詞，可以用中文或英文搜尋。', 'Key terms from every module, searchable in Chinese or English.'])}</span></a>
       <a href="extras/trs.html"><b>${L(['延伸專題：TRS 由淺入深', 'Extra: total return swaps'])}</b><span>${L(['衍生工具的深入專題，附現金流計算器。', 'A derivatives deep dive with a cash-flow calculator.'])}</span></a>
       <a href="#/about"><b>${L(['關於本網站', 'About this site'])}</b><span>${L(['內容來源、使用方法和免責聲明。', 'Sources, how to use it, and the disclaimer.'])}</span></a>
     </div>`;
   }
 
+  function progPage(p) {
+    const [d, n] = progCount(p);
+    const cs = coursesOf(p);
+    const x = INFO[p];
+    const go = S.lasts[p] || `#/${cs[0].id}/m${cs[0].modules[0].n}`;
+    return crumbs([[null, x.h]]) + (tabOf(p).id === 'cfa' ? levelSeg(p) : '') + `<h1>${L(x.h)}</h1>${p === 'csc' ? cscIntro() : B(x.text[0], x.text[1])}
+      ${doneLine(d, n)}<p class="acts"><a class="btn" href="${go}">${S.lasts[p] ? L(['繼續上次進度', 'Continue where you left off']) : L(['開始', 'Start'])} →</a> <a class="btn ghost" href="#/exam/${p}">${L(['模擬考', 'Mock exam'])}</a></p>
+      <div class="courses">${cs.map(courseRow).join('')}</div>`;
+  }
+
   function coursePage(c) {
     const [d, n] = courseCount(c);
-    return crumbs([[null, c.title]]) +
-      `<p class="tag">${isL1(c) ? 'CFA Level I · ' + wtext(c) : isCSC(c) ? 'CSC · ' + wtext(c) : `Course ${c.n}`}</p><h1>${L(c.title)}</h1>${c.blurb ? B(c.blurb[0], c.blurb[1]) : ''}
+    return crumbs([[`#/${progOf(c)}`, INFO[progOf(c)].h], [null, c.title]]) +
+      `<p class="tag">${isCFA(c) ? progName(c)[0] + ' · ' + wtext(c) : isCSC(c) ? 'CSC · ' + wtext(c) : `Course ${c.n}`}</p><h1>${L(c.title)}</h1>${c.blurb ? B(c.blurb[0], c.blurb[1]) : ''}
       ${n ? `<div class="hp">${bar(d, n)}<span>${L([`已完成 ${d} / ${n} 課`, `${d} of ${n} lessons done`])}</span></div>` : ''}
       <div class="mods">${c.modules.map((m) => modRow(c, m)).join('')}</div>${isCSC(c) ? cscWeights(c) : ''}`;
   }
@@ -234,7 +267,7 @@
 
   function modulePage({ c, m }) {
     const mod = IF.mods[m.id];
-    let h = crumbs([[`#/${c.id}`, c.title], [null, m.title]]) + `<p class="tag">${mLabel(c, m)}</p><h1>${L(m.title)}</h1>`;
+    let h = crumbs([[`#/${progOf(c)}`, INFO[progOf(c)].h], [`#/${c.id}`, c.title], [null, m.title]]) + `<p class="tag">${mLabel(c, m)}</p><h1>${L(m.title)}</h1>`;
     if (!mod) return h + soon(m, c);
     const q = S.quiz[m.id];
     const start = (mod.lessons.find((l) => !S.done[lk(m.id, l.id)]) || mod.lessons[0]).id;
@@ -258,7 +291,7 @@
     const prev = i > 0 ? `${b}/${mod.lessons[i - 1].id}` : b;
     const next = last ? `${b}/quiz` : `${b}/${mod.lessons[i + 1].id}`;
     const body = l.blocks.map(block).join('');
-    return crumbs([[`#/${c.id}`, c.title], [b, m.title], [null, l.title]]) +
+    return crumbs([[`#/${progOf(c)}`, INFO[progOf(c)].h], [`#/${c.id}`, c.title], [b, m.title], [null, l.title]]) +
       `<p class="tag">${L([`${mShort(c, m)[0]} · 第 ${i + 1} / ${mod.lessons.length} 課`, `${mShort(c, m)[1]} · Lesson ${i + 1} of ${mod.lessons.length}`])}</p>
       <h1>${L(l.title)}</h1><div class="lesson">${body}</div>
       <div class="lnav"><a class="btn ghost" href="${prev}">← ${L(['上一頁', 'Back'])}</a>
@@ -363,18 +396,18 @@
   }
 
   function aboutPage() {
-    const ready = flat().filter(({ c, m }) => progOf(c) === 'if' && IF.mods[m.id]).length;
-    const l1 = flat().filter(({ c }) => isL1(c));
-    const l1Ready = l1.filter(({ m }) => IF.mods[m.id]).length;
+    const ready = flat().filter(({ c, m }) => progOf(c) === 'if' && m.file).length;
+    const l1 = flat().filter(({ c }) => progOf(c) === 'l1');
+    const l1Ready = l1.filter(({ m }) => m.file).length;
     const cs = flat().filter(({ c }) => isCSC(c));
-    const csReady = cs.filter(({ m }) => IF.mods[m.id]).length;
+    const csReady = cs.filter(({ m }) => m.file).length;
     return crumbs([[null, ['關於本網站', 'About this site']]]) + `<h1>${L(['關於本網站', 'About this site'])}</h1>
       <h2>${L(['這是甚麼', 'What this is'])}</h2>
       ${B('一個非官方的雙語溫習網站，包括三個課程：按 CFA Institute Investment Foundations® 證書公開的課程大綱（5 個課程、23 個單元、118 課）編排的內容、按 CFA® Program Level I 2027 年課程大綱（10 個科目、102 個 learning modules）編排的內容，以及按 Canadian Securities Institute（CSI）舊版加拿大證券課程（CSC®）的公開大綱（8 個部分、27 章）編排的內容。所有講解、例子、互動練習和測驗題目都是原創內容，並非 CFA Institute 或 CSI 的教材，與兩者都沒有任何關係。想取得證書、報考 CFA Program 或修讀 CSC，請使用官方課程和教材。', 'An unofficial bilingual study site with three programmes: content organised along the public syllabus of the CFA Institute Investment Foundations® Certificate (5 courses, 23 modules, 118 lessons), along the CFA® Program Level I 2027 curriculum outline (10 topics, 102 learning modules), and along the public outline of the legacy Canadian Securities Course (CSC®) of the Canadian Securities Institute (CSI) (8 sections, 27 chapters). All explanations, examples, exercises and quiz questions are original; none of it is CFA Institute or CSI material, and the site has no connection with either. To earn the certificate, sit the CFA Program exams or take the CSC, use the official courses and material.')}
       ${B('CFA® 和 Chartered Financial Analyst® 是 CFA Institute 擁有的商標。CSC® 和 Canadian Securities Course 是 Canadian Securities Institute 的商標。', 'CFA® and Chartered Financial Analyst® are trademarks owned by CFA Institute. CSC® and Canadian Securities Course are trademarks of the Canadian Securities Institute.')}
       <p><a href="https://www.cfainstitute.org/programs/investment-foundations-certificate">CFA Institute · Investment Foundations Certificate</a><br><a href="https://www.cfainstitute.org/programs/cfa-program">CFA Institute · CFA Program</a><br><a href="https://www.csi.ca/">Canadian Securities Institute (CSI)</a></p>
       <h2>${L(['CSC 的版本和數字', 'Which CSC, and its figures'])}</h2>
-      ${B('CSI 在 2026 年 11 月以新版 Canadian Securities Certificate（CSC1 和 CSC2）取代舊版 Canadian Securities Course；已報讀舊版的學員可以讀到 2027 年 10 月 31 日。本網站按舊版的 27 章大綱編排，因為它的範圍最完整（包括經濟和稅務），亦涵蓋新版 CSC1 的技術內容；首頁有新版 CSC1 各課的對照表。由 2026 年 1 月 1 日起，在 CIRO 監管的投資交易商註冊已不再需要 CSC。', 'In November 2026 CSI replaced the legacy Canadian Securities Course with the new Canadian Securities Certificate (CSC1 and CSC2); learners already enrolled in the legacy course have until October 31, 2027. This site follows the 27-chapter outline of the legacy course because it is the most complete (it includes economics and taxation) and also covers the technical content of the new CSC1; the home page maps each CSC1 lesson to chapters here. Since January 1, 2026, approval at a CIRO-regulated investment dealer no longer requires the CSC.')}
+      ${B('CSI 在 2026 年 11 月以新版 Canadian Securities Certificate（CSC1 和 CSC2）取代舊版 Canadian Securities Course；已報讀舊版的學員可以讀到 2027 年 10 月 31 日。本網站按舊版的 27 章大綱編排，因為它的範圍最完整（包括經濟和稅務），亦涵蓋新版 CSC1 的技術內容；CSC 分頁有新版 CSC1 各課的對照表。由 2026 年 1 月 1 日起，在 CIRO 監管的投資交易商註冊已不再需要 CSC。', 'In November 2026 CSI replaced the legacy Canadian Securities Course with the new Canadian Securities Certificate (CSC1 and CSC2); learners already enrolled in the legacy course have until October 31, 2027. This site follows the 27-chapter outline of the legacy course because it is the most complete (it includes economics and taxation) and also covers the technical content of the new CSC1; the CSC tab maps each CSC1 lesson to chapters here. Since January 1, 2026, approval at a CIRO-regulated investment dealer no longer requires the CSC.')}
       ${B('加拿大的規則、稅率和供款上限經常改變。CSC 部分的數字以 2026 年底的公開資料為準，標有「截至 2026 年底」的方框尤其可能過時；應用前請向政府、監管機構或 CSI 的最新資料核實。', 'Canadian rules, tax rates and contribution limits change often. Figures in the CSC part follow public sources as of late 2026, and boxes marked "As of late 2026" are the likeliest to date; check the latest from governments, regulators or CSI before relying on them.')}
       <h2>${L(['怎樣使用', 'How to use it'])}</h2>
       ${list('ul', ['右上角切換「中」「EN」或「中英」對照。', '每課讀完按「下一課」，或按「標記為完成」記錄進度。', '每個單元（CSC 是每一章）最後有測驗，答完會記下最佳成績。', '「模擬考」仿照正式考試出題：Investment Foundations 可選 20、50 或 100 題，CFA Level I 可選 30、90 或 180 題，CSC 可選 25、50 或 100 題並選第一試或第二試；可選是否計時，交卷後分析表現。', '進度只儲存在這部電腦的這個瀏覽器內；清除瀏覽器資料會一併清除進度。'], ['Switch between 中, EN and 中英 (side by side) at the top right.', 'Press "Next lesson" when you finish a lesson, or "Mark complete" to record progress.', 'Each module (each chapter in the CSC) ends with a quiz, and your best score is saved.', 'The mock exam follows the real format: 20, 50 or 100 questions for Investment Foundations, 30, 90 or 180 for CFA Level I, and 25, 50 or 100 for the CSC, with a choice of Exam 1 or Exam 2; timed or not, with a breakdown of your results.', 'Progress is stored only in this browser on this computer; clearing browser data clears it too.'])}
@@ -388,22 +421,30 @@
 
   /* ---------- sidebar ---------- */
   let cur = [];
+  // Tabs: highlighted on the pages of their programme, not on shared pages (home, glossary, about)
+  function renderTabs(P) {
+    const [a] = cur;
+    const own = !a ? '' : (a === 'exam' && cur[1] ? tabOf(P).id : courseById(a) || PROGS.some((p) => p.id === a) ? tabOf(P).id : a);
+    const on = (id) => (own === id ? ' aria-current="true"' : '');
+    $('#tabs').innerHTML = `<a class="th" href="#/"${a ? '' : ' aria-current="true"'} title="${T(['首頁', 'Home'])}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 3 2.5 11.2l1.300 1.500L5 11.700V20a1 1 0 0 0 1 1h4.500v-6h3v6H18a1 1 0 0 0 1-1v-8.300l1.200 1 1.300-1.500z"/></svg><span class="vh">${L(['首頁', 'Home'])}</span></a>` +
+      TABS.map((t) => `<a href="#/${tabProg(t)}"${on(t.id)}><span class="tl">${L(t.name)}</span><span class="ts" aria-hidden="true">${t.short}</span></a>`).join('') +
+      `<a class="tx" href="#/exam"${on('exam')}>${L(['模擬考', 'Mock exam'])}</a><a class="tx" href="#/glossary"${on('glossary')}>${L(['詞彙表', 'Glossary'])}</a>`;
+    tag($('#tabs'));
+  }
   function renderSide() {
     const [cid, mn, ln] = cur;
-    let h = '';
-    let lastProg = '';
-    h += COURSES.map((c) => {
-      const p = progOf(c);
-      const head = p !== lastProg ? `<p class="sh">${L(PROGS.find((x) => x.id === p).name)}</p>` : '';
-      lastProg = p;
+    const P = coursesOf(S.prog).length ? S.prog : 'if';
+    let h = `${tabOf(P).id === 'cfa' ? levelSeg(P) : ''}<p class="sh"><a href="#/${P}">${L(INFO[P].h)}</a></p>`;
+    renderTabs(P);
+    h += coursesOf(P).map((c) => {
       const [d, n] = courseCount(c);
       const open = c.id === cid;
-      let s = `${head}<div class="cs${open ? ' open' : ''}"><a class="ch" href="#/${c.id}"${open && !mn ? ' aria-current="page"' : ''}><span class="cn${isL1(c) ? ' code' : ''}">${isL1(c) ? c.code : c.n}</span><span>${L(c.title)}</span><small>${n ? `${d}/${n}` : ''}</small></a>`;
+      let s = `<div class="cs${open ? ' open' : ''}"><a class="ch" href="#/${c.id}"${open && !mn ? ' aria-current="page"' : ''}><span class="cn${isCFA(c) ? ' code' : ''}">${isCFA(c) ? c.code : c.n}</span><span>${L(c.title)}</span><small>${n ? `${d}/${n}` : ''}</small></a>`;
       if (open) {
         s += `<ul class="ms">${c.modules.map((m) => {
           const here = mn === 'm' + m.n;
           const mod = IF.mods[m.id];
-          let li = `<li><a href="${base(c, m)}"${here && !ln ? ' aria-current="page"' : ''}><span class="mn">${mBadge(c, m)}</span><span>${L(m.title)}${mod ? '' : ` <small class="soon">${L(['（即將推出）', '(coming soon)'])}</small>`}</span></a>`;
+          let li = `<li><a href="${base(c, m)}"${here && !ln ? ' aria-current="page"' : ''}><span class="mn">${mBadge(c, m)}</span><span>${L(m.title)}${m.file ? '' : ` <small class="soon">${L(['（即將推出）', '(coming soon)'])}</small>`}</span></a>`;
           if (here && mod) {
             li += `<ul class="ls">${mod.lessons.map((l) => `<li><a href="${base(c, m)}/${l.id}"${ln === l.id ? ' aria-current="page"' : ''}><i class="dot${S.done[lk(m.id, l.id)] ? ' on' : ''}"></i><span>${L(l.title)}</span></a></li>`).join('')}<li><a href="${base(c, m)}/quiz"${ln === 'quiz' ? ' aria-current="page"' : ''}><i class="dot${S.quiz[m.id] != null ? ' on' : ''}"></i><span>${L(quizName(c))}</span></a></li></ul>`;
           }
@@ -425,8 +466,19 @@
   }
 
   /* ---------- router ---------- */
-  function route() {
+  let ticket = 0;
+  async function route() {
     const parts = (location.hash || '#/').replace(/^#\/?/, '').split('/').filter(Boolean);
+    // load what the page needs: one programme for its pages, everything for the shared ones
+    const c0 = courseById(parts[0]);
+    const mine = ++ticket;
+    if (c0) await loadProg(progOf(c0));
+    else if (['exam', 'glossary'].includes(parts[0])) await loadAll();
+    if (mine !== ticket) return; // the reader has moved on
+    if (c0) S.prog = progOf(c0);
+    else if (parts[0] === 'cfa') { location.replace('#/' + tabProg(TABS[1])); return; }
+    else if (coursesOf(parts[0]).length) { S.prog = parts[0]; save(); }
+    else if (parts[0] === 'exam' && coursesOf(parts[1]).length) { S.prog = parts[1]; save(); if (IF.examProg) IF.examProg(parts[1]); location.replace('#/exam'); return; }
     cur = parts;
     W = [];
     QS = null;
@@ -438,6 +490,7 @@
     else if (parts[0] === 'exam' && IF.examPage) { const r = IF.examPage(parts); html = r.html; after = r.after; page = 'exam'; }
     else if (parts[0] === 'glossary') html = glossaryPage();
     else if (parts[0] === 'about') html = aboutPage();
+    else if (parts.length === 1 && coursesOf(parts[0]).length) { html = progPage(parts[0]); page = 'prog'; }
     else {
       const c = courseById(parts[0]);
       if (!c) html = notFound();
@@ -452,6 +505,7 @@
     }
     const main = $('#main');
     main.dataset.page = page;
+    document.body.dataset.page = page;
     main.innerHTML = html;
     $$('.w', main).forEach((el) => {
       const spec = W[+el.dataset.wi];
@@ -469,7 +523,7 @@
     main.focus({ preventScroll: true });
     const h1 = $('h1', main);
     document.title = (page === 'home' || !h1 ? '' : h1.innerText.split('\n')[0] + ' · ') + T(['投資基礎學堂', 'Investment Basics']);
-    if (parts[0] && courseById(parts[0])) { S.last = location.hash; save(); }
+    if (parts[0] && courseById(parts[0])) { S.last = location.hash; S.lasts[S.prog] = location.hash; save(); }
   }
 
   /* ---------- language and mobile menu ---------- */
@@ -519,19 +573,29 @@
   ro.observe(hdr);
 
   /* helpers for assets/exam.js */
-  IF.app = { COURSES, PROGS, progOf, coursesOf, cLabel, mLabel, flat, base, bar, crumbs, list, notFound, courseById, route };
+  IF.app = { COURSES, PROGS, progOf, coursesOf, cLabel, mLabel, flat, base, bar, crumbs, list, notFound, courseById, route, loadAll: () => loadAll() };
 
-  /* ---------- start: load every written module and the mock-exam banks, then draw ---------- */
-  setLang(S.lang);
-  const files = flat().map(({ m }) => m.file).filter(Boolean).concat(IF.examFiles || []);
-  Promise.all(files.map((f) => new Promise((res) => {
+  /* ---------- start ---------- */
+  // Module files and exam banks are loaded per programme, the first time a page needs them.
+  const script = (f) => new Promise((res) => {
     const s = document.createElement('script');
     s.src = f;
     s.onload = res;
     s.onerror = res;
     document.head.appendChild(s);
-  }))).then(() => {
-    window.addEventListener('hashchange', route);
-    route();
   });
+  const loads = {};
+  const bankProg = (f) => { const x = f.split('/').pop(); return PROGS.map((p) => p.id).find((p) => p !== 'if' && x.startsWith(p + '-')) || 'if'; };
+  function loadProg(p) {
+    if (!loads[p]) {
+      const files = coursesOf(p).flatMap((c) => c.modules.map((m) => m.file)).filter(Boolean).concat((IF.examFiles || []).filter((f) => bankProg(f) === p));
+      loads[p] = Promise.all(files.map(script));
+    }
+    return loads[p];
+  }
+  const loadAll = () => Promise.all(PROGS.map((p) => loadProg(p.id)));
+
+  setLang(S.lang);
+  window.addEventListener('hashchange', route);
+  route();
 })();

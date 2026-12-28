@@ -167,6 +167,9 @@
     });
   }
 
+  // from a programme page: open the setup page on that programme
+  IF.examProg = (p) => { if (PRESET[p]) saveSettings(settings(p)); };
+
   /* ---------- attempts ---------- */
   const deadline = (a) => a.start + a.limit * 1000;
   const expired = (a) => !!a.timed && Date.now() >= deadline(a);

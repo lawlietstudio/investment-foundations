@@ -82,13 +82,14 @@ def main():
             pg.wait_for_timeout(wait)
 
         pg = page(1280)
+        pg.evaluate("IF.app.loadAll().then(() => 1)")  # module files load per programme
         info = pg.evaluate("""() => ({
           routes: IF_COURSES.flatMap((c) => ['#/' + c.id].concat(c.modules.filter((m) => m.file).flatMap((m) =>
             ['#/' + c.id + '/m' + m.n].concat(IF.mods[m.id].lessons.map((l) => '#/' + c.id + '/m' + m.n + '/' + l.id), ['#/' + c.id + '/m' + m.n + '/quiz'])))),
           quizzes: IF_COURSES.flatMap((c) => c.modules.filter((m) => m.file).map((m) => ['#/' + c.id + '/m' + m.n + '/quiz', IF.mods[m.id].quiz.map((q) => q[3])])),
           terms: Object.values(IF.mods).reduce((s, m) => s + m.terms.length, 0)
         })""")
-        routes = ["#/", "#/glossary", "#/about", "#/exam"] + info["routes"]
+        routes = ["#/", "#/if", "#/l1", "#/csc", "#/glossary", "#/about", "#/exam"] + info["routes"]
 
         # every page renders
         for r in routes:
@@ -97,6 +98,16 @@ def main():
             check(f"render {r}", res["h1"] and "找不到" not in res["h1"] and not res["empty"] and not res["bad"], res)
         go(pg, "#/no-such-page")
         check("unknown page", "找不到" in pg.inner_text("#main h1"))
+
+        # tabs: each opens its programme, and the contents list shows only that programme
+        for tab, first in (("IF", "c1"), ("CFA", "qm"), ("CSC", "cs1")):
+            go(pg, "#/")
+            pg.click(f".tabs a:has(.ts:text-is('{tab}'))")
+            pg.wait_for_timeout(80)
+            ids = pg.evaluate("[...document.querySelectorAll('#side .ch')].map((a) => a.getAttribute('href').slice(2))")
+            progs = pg.evaluate("(ids) => [...new Set(ids.map((i) => IF_COURSES.find((c) => c.id === i).prog || 'if'))]", ids)
+            check(f"tab {tab}", ids and ids[0] == first and len(progs) == 1, ids)
+            check(f"tab {tab} highlighted", pg.inner_text(".tabs a[aria-current]").strip() != "", "none")
 
         # every module quiz
         for r, answers in info["quizzes"]:

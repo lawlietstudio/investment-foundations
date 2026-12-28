@@ -4,7 +4,7 @@
 
 - **Investment Foundations**：按 CFA Institute Investment Foundations® 證書公開的課程大綱編排，5 個課程、23 個單元、118 課。
 - **CFA Level I**：按 CFA® Program Level I 2027 年課程大綱（適用於 2027 年 2 月起的考試）編排，10 個科目、102 個 learning modules、311 課，已全部完成。
-- **CSC 加拿大證券課程**：按 CSI 舊版 Canadian Securities Course® 的公開大綱編排，8 個部分、27 章、94 課，全部完成。CSI 在 2026 年 11 月以新版 Canadian Securities Certificate 取代舊版；首頁有新版 CSC1 各課的對照表。
+- **CSC 加拿大證券課程**：按 CSI 舊版 Canadian Securities Course® 的公開大綱編排，8 個部分、27 章、94 課，全部完成。CSI 在 2026 年 11 月以新版 Canadian Securities Certificate 取代舊版；CSC 分頁有新版 CSC1 各課的對照表。
 
 所有講解、例子、互動練習和測驗題目都是原創內容，並非 CFA Institute 或 CSI 的教材，與兩者都沒有任何關係。CFA® 和 Chartered Financial Analyst® 是 CFA Institute 擁有的商標；CSC® 和 Canadian Securities Course 是 Canadian Securities Institute 的商標。
 
@@ -75,7 +75,9 @@ python tests/smoke.py
 ## 檔案結構 · Structure
 
 ```
-index.html            頁面外殼（頂部、目錄、主內容）
+index.html            頁面外殼（頂部、課程分頁、目錄、主內容）
+manifest.webmanifest  讓網站可以安裝成 app（圖示、名稱、顏色）
+assets/logo.svg       網站標誌；icon-*.png 是由它輸出的 app 圖示
 assets/style.css      所有樣式；淺色和深色主題跟隨系統設定
 assets/app.js         路由、雙語切換、進度、測驗、詞彙表
 assets/widgets.js     互動元件：map、sort、steps、tabs，以及各課程的計算器（見下表）
@@ -105,6 +107,8 @@ tests/                validate.mjs（內容檢查）和 smoke.py（瀏覽器測�
 ```
 
 CFA Level I 的科目在大綱裏是 `prog: 'l1'` 的「課程」，所以路由、進度和模擬考都共用同一套程式。網址例子：`#/qm`（科目）、`#/qm/m4`（LM 4）、`#/qm/m4/l2`（課）。CSC 的部分是 `prog: 'csc'`，章節用全課程的章號：`#/cs3/m6` 是第 6 章。
+
+頂部的分頁按課程分開（Investment Foundations、CFA、CSC），目錄只列出目前的課程；每個課程的內容檔案在第一次用到時才載入。課程頁：`#/if`、`#/l1`、`#/csc`（`#/cfa` 會去上次看的級別）。
 
 網址用 hash 路由：`#/c1`（課程）、`#/c1/m2`（單元）、`#/c1/m2/l3`（課）、`#/c1/m2/quiz`（測驗）、`#/exam`（模擬考）、`#/exam/run`（作答中）、`#/exam/r/<id>`（成績）、`#/glossary`、`#/about`。
 

@@ -151,6 +151,8 @@ for (const [mid, qs] of Object.entries(ctx.IF.exam)) {
 // 4. every file the site links to exists
 for (const m of html.matchAll(/(?:src|href)="([^"#:]+)"/g)) if (!existsSync(join(root, m[1]))) fail(`index.html links to missing ${m[1]}`);
 
+for (const i of JSON.parse(readFileSync(join(root, 'manifest.webmanifest'), 'utf8')).icons) if (!existsSync(join(root, i.src))) fail(`manifest: missing ${i.src}`);
+
 report();
 function report() {
   const summary = `${COURSES ? COURSES.length : 0} courses, ${modIds.size} modules, ${lessons} lessons, ${quiz} quiz questions, ${bank} exam questions, ${terms} terms, ${scripts.length} scripts`;

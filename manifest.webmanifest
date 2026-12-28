@@ -1,0 +1,17 @@
+{
+  "name": "投資基礎學堂 · Investment Basics",
+  "short_name": "投資學堂",
+  "description": "非官方雙語投資學習網站：Investment Foundations、CFA Program 和 CSC。",
+  "lang": "zh-Hant-HK",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#00754a",
+  "icons": [
+    { "src": "assets/logo.svg", "type": "image/svg+xml", "sizes": "any" },
+    { "src": "assets/icon-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "assets/icon-512.png", "type": "image/png", "sizes": "512x512" },
+    { "src": "assets/icon-mask-512.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" }
+  ]
+}
