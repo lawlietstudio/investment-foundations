@@ -5,7 +5,7 @@
 */
 (function () {
   // Lesson counts of the modules written so far
-  const WRITTEN = { qm1: 3, qm2: 3, qm3: 3, qm4: 3, qm5: 3, qm6: 3, qm7: 3 };
+  const WRITTEN = { qm1: 3, qm2: 3, qm3: 3, qm4: 3, qm5: 3, qm6: 3, qm7: 3, ec1: 3, ec2: 3, fsa1: 3, fsa2: 3, fsa3: 3, fsa4: 3, fsa5: 3, fsa6: 3 };
   const topic = (n, key, code, title, weight, blurb, lms) => ({
     id: 'l2' + key, n, code, prog: 'l2', title, weight, blurb,
     modules: lms.map((t, i) => {
