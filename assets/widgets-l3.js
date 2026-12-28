@@ -142,4 +142,63 @@
       note: () => ['評估比率 = 阿爾法 ÷ 非系統風險；索提諾比率只計低於目標的波動。', 'Appraisal ratio = alpha ÷ nonsystematic risk; the Sortino ratio counts only variation below the target.']
     });
   };
+
+  /* ostrat: option strategy at expiry. params: { title, stock: 1|-1|0, s0, st, legs: [{ t:'c'|'p', n: signed number, k, c }] } */
+  W.ostrat = function (el, p, h) {
+    const { L } = h, { inp, val, fig, head, chart, nice, cw, whole } = IF.wk, id = 'os' + (++uid), sk = p.stock || 0;
+    const nm = (g) => { const b = g.n > 0; return g.t === 'c' ? [b ? '買入認購' : '沽出認購', b ? 'Long call' : 'Short call'] : [b ? '買入認沽' : '沽出認沽', b ? 'Long put' : 'Short put']; };
+    el.innerHTML = head(L, p) + `<div class="wf">${sk ? inp(L, id + '-s', ['期初股價', 'Share price at start'], p.s0, '1', 'min="0"') : ''}${p.legs.map((g, i) => inp(L, `${id}-k${i}`, [nm(g)[0] + '：行使價', nm(g)[1] + ': strike'], g.k, '1', 'min="0"') + inp(L, `${id}-c${i}`, [nm(g)[0] + '：期權金', nm(g)[1] + ': premium'], g.c, '0.25', 'min="0"')).join('')}${inp(L, id + '-t', ['到期股價', 'Share price at expiry'], p.st, '1', 'min="0"')}</div><div class="wr" aria-live="polite"></div><div class="chw"></div><p class="note2">${L(['到期時每股盈虧，未計時間值和費用。', 'Profit per share at expiry, before time value and fees.'])}</p>`;
+    const calc = () => {
+      const s0 = sk ? Math.max(0, val(el, id + '-s')) : 0, st = Math.max(0, val(el, id + '-t'));
+      const g = p.legs.map((q, i) => ({ t: q.t, n: q.n, k: Math.max(0, val(el, `${id}-k${i}`)), c: Math.max(0, val(el, `${id}-c${i}`)) }));
+      const pr = (s) => sk * (s - s0) + g.reduce((a, q) => a + q.n * ((q.t === 'c' ? Math.max(0, s - q.k) : Math.max(0, q.k - s)) - q.c), 0);
+      const top = Math.max(...g.map((q) => q.k), s0, 1), z = Math.max(top * 1.5, st * 1.05), slope = sk + g.reduce((a, q) => a + (q.t === 'c' ? q.n : 0), 0);
+      const kn = [0, ...g.map((q) => q.k), top * 50].sort((a, b) => a - b), ys = kn.slice(0, -1).map(pr), be = [];
+      for (let i = 1; i < kn.length; i++) { const a = pr(kn[i - 1]), b = pr(kn[i]); if ((a < -1e-9 && b > 1e-9) || (a > 1e-9 && b < -1e-9)) be.push(kn[i - 1] + (kn[i] - kn[i - 1]) * -a / (b - a)); else if (Math.abs(a) < 1e-9 && i > 1) be.push(kn[i - 1]); }
+      const cost = g.reduce((a, q) => a + q.n * q.c, 0), v = pr(st), inf = L(['無上限', 'Unlimited']);
+      el.querySelector('.wr').innerHTML = fig(L, cost >= 0 ? ['期權淨支出', 'Net premium paid'] : ['期權淨收入', 'Net premium received'], fmt(Math.abs(cost), 2), '') + fig(L, ['到期盈虧', 'Profit at expiry'], sgn(v, 2), tone(v)) + fig(L, ['最大盈利', 'Maximum gain'], slope > 0 ? inf : fmt(Math.max(...ys), 2), '') + fig(L, ['最大虧損', 'Maximum loss'], slope < 0 ? inf : fmt(Math.max(0, -Math.min(...ys)), 2), '') + fig(L, ['打和股價', 'Break-even price'], be.length ? be.map((x) => fmt(x, 2)).join(' / ') : '—', '');
+      const lo = Math.max(0, Math.min(...g.map((q) => q.k), s0 || top) * 0.6), xs = Array.from({ length: 81 }, (_, i) => lo + (z - lo) * i / 80).concat(kn.filter((x) => x > lo && x < z), be.filter((x) => x > lo && x < z)).sort((a, b) => a - b), pts = xs.map((s) => [s, pr(s)]);
+      const yv = pts.map((q) => q[1]), yy = nice(Math.min(...yv, 0), Math.max(...yv, 0), 4), xx = nice(lo, z, 4);
+      el.querySelector('.chw').innerHTML = chart({ w: cw(el), x: [lo, z], y: [yy.lo, yy.hi], xt: xx.t.filter((t) => t >= lo - 1e-9 && t <= z + 1e-9), yt: yy.t, xf: (t) => fmt(t, 0), yf: (t) => fmt(t, whole(t) ? 0 : 1), zero: true, lines: [{ pts, c: 'l1' }], dots: [{ x: Math.min(z, Math.max(lo, st)), y: pr(Math.min(z, Math.max(lo, st))), c: v >= 0 ? 'd2' : 'd3' }] });
+      h.tag(el);
+    };
+    el.addEventListener('input', calc);
+    calc();
+  };
+
+  /* futdur: bond futures needed to reach a target duration. */
+  W.futdur = function (el, p, h) {
+    tool(el, p, h, {
+      in: [['mv', ['組合市值（百萬）', 'Portfolio value (m)'], 50, '5', 'min="0"'], ['d', ['現時修正存續期', 'Current modified duration'], 5.4, '0.1'], ['t', ['目標修正存續期', 'Target modified duration'], 4, '0.1'], ['b', ['最便宜可交割債券每張 BPV', 'BPV of cheapest-to-deliver per contract'], 85, '1', 'min="1"'], ['cf', ['轉換因子', 'Conversion factor'], 0.9, '0.01', 'min="0.01"']],
+      out: (v) => { const b = v.mv * v.d * 100, t = v.mv * v.t * 100, n = (t - b) / Math.max(1, v.b) * v.cf; return [[['組合 BPV', 'Portfolio BPV'], fmt(b, 0)], [['目標 BPV', 'Target BPV'], fmt(t, 0)], [n >= 0 ? ['買入合約', 'Contracts to buy'] : ['沽出合約', 'Contracts to sell'], fmt(Math.abs(n), 1)]]; },
+      note: () => ['把合約數四捨五入。曲線非平行移動時，對沖不會完美。', 'Round to whole contracts. The hedge is imperfect if the curve doesn’t shift in parallel.']
+    });
+  };
+
+  /* futbeta: equity futures needed to reach a target beta. */
+  W.futbeta = function (el, p, h) {
+    tool(el, p, h, {
+      in: [['s', ['股票組合市值（百萬）', 'Equity portfolio value (m)'], 80, '5', 'min="0"'], ['b', ['現時貝他', 'Current beta'], 1.1, '0.05'], ['t', ['目標貝他', 'Target beta'], 0.8, '0.05'], ['f', ['期貨價格', 'Futures price'], 4000, '50', 'min="1"'], ['m', ['合約乘數', 'Multiplier'], 50, '10', 'min="1"'], ['bf', ['期貨貝他', 'Futures beta'], 1, '0.05']],
+      out: (v) => { const n = (v.t - v.b) / (v.bf || 1) * v.s * 1e6 / (Math.max(1, v.f) * Math.max(1, v.m)); return [[['每張合約價值', 'Value of one contract'], fmt(v.f * v.m, 0)], [n >= 0 ? ['買入合約', 'Contracts to buy'] : ['沽出合約', 'Contracts to sell'], fmt(Math.abs(n), 1)]]; },
+      note: () => ['現金的貝他是零：把現金「股票化」時，現時貝他填 0，目標填 1。', 'Cash has a beta of zero: to equitise cash, set current beta to 0 and target to 1.']
+    });
+  };
+
+  /* varswap: settlement of a variance swap and value part-way. */
+  W.varswap = function (el, p, h) {
+    tool(el, p, h, {
+      in: [['n', ['Vega 名義額', 'Vega notional'], 50000, '5000', 'min="0"'], ['k', ['行使波幅（%）', 'Strike volatility (%)'], 20, '1', 'min="1"'], ['r', ['至今實現波幅（%）', 'Realised volatility so far (%)'], 25, '1', 'min="0"'], ['i', ['剩餘期隱含波幅（%）', 'Implied volatility for the rest (%)'], 22, '1', 'min="0"'], ['t', ['已過月數', 'Months elapsed'], 12, '1', 'min="0" max="12"'], ['f', ['無風險利率（%）', 'Risk-free rate (%)'], 3, '0.25']],
+      out: (v) => { const k = Math.max(1, v.k), nv = v.n / (2 * k), w = Math.min(12, Math.max(0, v.t)) / 12, e = w * v.r ** 2 + (1 - w) * v.i ** 2, x = nv * (e - k * k) / (1 + v.f / 100 * (1 - w)); return [[['方差名義額', 'Variance notional'], fmt(nv, 0)], [['預期全期波幅（%）', 'Expected full-period volatility (%)'], fmt(Math.sqrt(e), 2)], [w >= 1 ? ['到期結算（買方）', 'Settlement to buyer'] : ['現值（買方）', 'Value to buyer'], sgn(x, 0), tone(x)]]; },
+      note: () => ['一年期掉期。已過 12 個月即到期結算。波幅上升時賺得比等幅下跌時虧得多（凸性）。', 'A one-year swap; 12 months elapsed means settlement. Gains when volatility rises exceed losses for an equal fall (convexity).']
+    });
+  };
+
+  /* fxhedge: domestic return and minimum-variance hedge ratio. */
+  W.fxhedge = function (el, p, h) {
+    tool(el, p, h, {
+      in: [['a', ['外幣資產回報（%）', 'Foreign asset return (%)'], 6, '0.5'], ['x', ['外幣升貶（%）', 'Change in foreign currency (%)'], -4, '0.5'], ['h', ['對沖比率（%）', 'Hedge ratio (%)'], 50, '10', 'min="0"'], ['f', ['遠期溢價／折讓（%）', 'Forward premium / discount (%)'], -1, '0.25'], ['sa', ['外幣資產波幅（%）', 'Asset volatility (%)'], 12, '1', 'min="0"'], ['sx', ['匯率波幅（%）', 'Currency volatility (%)'], 9, '1', 'min="0.1"'], ['r', ['資產與匯率相關系數', 'Correlation of asset and currency'], 0.3, '0.1', 'min="-1" max="1"']],
+      out: (v) => { const u = ((1 + v.a / 100) * (1 + v.x / 100) - 1) * 100, hd = u + v.h / 100 * (v.f - v.x), sx = Math.max(0.1, v.sx), s = Math.sqrt(Math.max(0, v.sa ** 2 + sx ** 2 + 2 * v.r * v.sa * sx)), mv = 1 + v.r * v.sa / sx; return [[['未對沖本幣回報', 'Unhedged domestic return'], sgn(u, 2) + '%', tone(u)], [['對沖後本幣回報', 'Hedged domestic return'], sgn(hd, 2) + '%', tone(hd)], [['未對沖本幣波幅', 'Unhedged volatility'], pc(s)], [['最小方差對沖比率', 'Minimum-variance hedge ratio'], fmt(mv, 2)]]; },
+      note: () => ['資產與外幣正相關時，最小方差對沖比率高於 1；負相關時低於 1。', 'When asset and currency are positively correlated the minimum-variance ratio exceeds 1; when negatively correlated, it is below 1.']
+    });
+  };
 })();
