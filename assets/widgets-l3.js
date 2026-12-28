@@ -201,4 +201,54 @@
       note: () => ['資產與外幣正相關時，最小方差對沖比率高於 1；負相關時低於 1。', 'When asset and currency are positively correlated the minimum-variance ratio exceeds 1; when negatively correlated, it is below 1.']
     });
   };
+
+  /* rcontrib: two-asset contribution to portfolio variance. */
+  W.rcontrib = function (el, p, h) {
+    tool(el, p, h, {
+      in: [['w', ['資產甲比重（%）', 'Weight of asset A (%)'], 40, '5'], ['sa', ['甲的波幅（%）', 'Volatility of A (%)'], 20, '1', 'min="0"'], ['sb', ['乙的波幅（%）', 'Volatility of B (%)'], 10, '1', 'min="0"'], ['r', ['相關系數', 'Correlation'], 0.3, '0.1', 'min="-1" max="1"']],
+      out: (v) => { const a = v.w / 100, b = 1 - a, c = v.r * v.sa * v.sb, ca = a * (a * v.sa ** 2 + b * c), cb = b * (b * v.sb ** 2 + a * c), t = ca + cb; return [[['組合波幅', 'Portfolio volatility'], pc(Math.sqrt(Math.max(0, t)))], [['甲佔總方差', 'A’s share of variance'], t > 0 ? pc(ca / t * 100, 1) : '—'], [['乙佔總方差', 'B’s share of variance'], t > 0 ? pc(cb / t * 100, 1) : '—']]; },
+      note: () => ['資本比重不等於風險比重。把波幅換成主動風險，便可用來分配主動風險預算。', 'Capital weight isn’t risk weight. Use active risk in place of volatility to budget active risk.']
+    });
+  };
+
+  /* immun: closing a duration gap against a liability. */
+  W.immun = function (el, p, h) {
+    tool(el, p, h, {
+      in: [['a', ['資產市值（百萬）', 'Assets (m)'], 400, '10', 'min="0"'], ['da', ['資產修正存續期', 'Asset modified duration'], 6, '0.5'], ['l', ['負債現值（百萬）', 'Liabilities, present value (m)'], 500, '10', 'min="0"'], ['dl', ['負債修正存續期', 'Liability modified duration'], 12, '0.5'], ['h', ['目標對沖比率（%）', 'Target hedging ratio (%)'], 50, '10'], ['s', ['掉期每百萬名義額 BPV', 'Swap BPV per 1m notional'], 1500, '50', 'min="1"'], ['y', ['孳息率變化（%）', 'Change in yields (%)'], -0.5, '0.25']],
+      out: (v) => { const ba = v.a * v.da * 100, bl = v.l * v.dl * 100, g = bl - ba, x = g * v.h / 100, ch = -(ba + x - bl) * v.y * 100 / 1e6, un = -(ba - bl) * v.y * 100 / 1e6; return [[['資產 BPV', 'Asset BPV'], fmt(ba, 0)], [['負債 BPV', 'Liability BPV'], fmt(bl, 0)], [['存續期差距', 'Duration gap (BPV)'], fmt(g, 0)], [x >= 0 ? ['收取固定掉期名義額（百萬）', 'Receive-fixed swap notional (m)'] : ['支付固定掉期名義額（百萬）', 'Pay-fixed swap notional (m)'], fmt(Math.abs(x) / Math.max(1, v.s), 1)], [['盈餘變化：不對沖（百萬）', 'Surplus change, unhedged (m)'], sgn(un, 1), tone(un)], [['盈餘變化：對沖後（百萬）', 'Surplus change, hedged (m)'], sgn(ch, 1), tone(ch)]]; },
+      note: () => ['只計存續期，未計凸性，並假設資產和負債孳息率同步變動。', 'Duration only: convexity is ignored and asset and liability yields are assumed to move together.']
+    });
+  };
+
+  /* krd: key rate durations of portfolio against benchmark. */
+  W.krd = function (el, p, h) {
+    const { L } = h, { inp, val, fig, head } = IF.wk, id = 'kr' + (++uid), T = [2, 5, 10, 30], P = [0.4, 1, 2.5, 1.1], B = [0.6, 1.5, 1.9, 1], Y = [20, 10, -15, -10];
+    el.innerHTML = head(L, p) + `<div class="wf">${T.map((t, i) => inp(L, `${id}-p${i}`, [`組合：${t} 年`, `Portfolio: ${t}-year`], P[i], '0.1') + inp(L, `${id}-b${i}`, [`基準：${t} 年`, `Benchmark: ${t}-year`], B[i], '0.1') + inp(L, `${id}-y${i}`, [`${t} 年孳息變化（基點）`, `${t}-year yield change (bp)`], Y[i], '5')).join('')}</div><div class="wr" aria-live="polite"></div><p class="note2">${L(['相對回報 ≈ −Σ（組合 KRD − 基準 KRD）× 孳息率變化。', 'Relative return ≈ −Σ (portfolio KRD − benchmark KRD) × yield change.'])}</p>`;
+    const calc = () => {
+      let a = 0, b = 0, da = 0, db = 0;
+      T.forEach((t, i) => { const y = val(el, `${id}-y${i}`) / 100, u = val(el, `${id}-p${i}`), v = val(el, `${id}-b${i}`); a -= u * y; b -= v * y; da += u; db += v; });
+      el.querySelector('.wr').innerHTML = fig(L, ['組合存續期', 'Portfolio duration'], fmt(da, 2), '') + fig(L, ['基準存續期', 'Benchmark duration'], fmt(db, 2), '') + fig(L, ['組合價格回報', 'Portfolio price return'], sgn(a, 2) + '%', tone(a)) + fig(L, ['基準價格回報', 'Benchmark price return'], sgn(b, 2) + '%', tone(b)) + fig(L, ['相對回報', 'Relative return'], sgn(a - b, 2) + '%', tone(a - b));
+      h.tag(el);
+    };
+    el.addEventListener('input', calc);
+    calc();
+  };
+
+  /* xspread: expected excess spread return. */
+  W.xspread = function (el, p, h) {
+    tool(el, p, h, {
+      in: [['s', ['期初息差（%）', 'Starting spread (%)'], 2, '0.1'], ['d', ['息差存續期', 'Effective spread duration'], 5, '0.5'], ['c', ['息差變化（%）', 'Change in spread (%)'], 0.3, '0.1'], ['p', ['每年違約概率（%）', 'Yearly probability of default (%)'], 1, '0.25', 'min="0"'], ['l', ['違約損失率（%）', 'Loss given default (%)'], 60, '5', 'min="0" max="100"'], ['t', ['持有期（年）', 'Holding period (years)'], 0.5, '0.25', 'min="0"']],
+      out: (v) => { const k = v.s * v.t, q = v.d * v.c, e = v.p * v.l / 100 * v.t, x = k - q - e; return [[['息差收入', 'Spread earned'], sgn(k, 2) + '%', tone(k)], [['息差變化影響', 'Effect of spread change'], sgn(-q, 2) + '%', tone(-q)], [['預期信用損失', 'Expected credit loss'], sgn(-e, 2) + '%', tone(-e)], [['預期超額息差回報', 'Expected excess spread return'], sgn(x, 2) + '%', tone(x)], [['打和的息差擴闊（%）', 'Break-even spread widening (%)'], v.d ? fmt((k - e) / v.d, 2) : '—']]; },
+      note: () => ['E[超額息差] ≈ 息差 × t − 息差存續期 × 息差變化 − 違約概率 × 損失率 × t。', 'E[excess spread] ≈ spread × t − spread duration × change − POD × LGD × t.']
+    });
+  };
+
+  /* tca: trade cost against several benchmarks, with market adjustment. */
+  W.tca = function (el, p, h) {
+    tool(el, p, h, {
+      in: [['d', ['方向：1 買入，−1 沽出', 'Side: 1 buy, −1 sell'], 1, '2', 'min="-1" max="1"'], ['f', ['平均成交價', 'Average fill price'], 30.24, '0.01', 'min="0"'], ['a', ['到達價', 'Arrival price'], 30, '0.01', 'min="0.01"'], ['v', ['VWAP', 'VWAP'], 30.2, '0.01', 'min="0.01"'], ['c', ['收市價', 'Closing price'], 30.35, '0.01', 'min="0.01"'], ['m', ['指數變化（%）', 'Index move (%)'], 0.5, '0.1'], ['b', ['貝他', 'Beta'], 1.2, '0.1']],
+      out: (v) => { const s = v.d < 0 ? -1 : 1, g = (r) => s * (v.f - r) / Math.max(0.01, r) * 1e4, bp = (x) => [sgn(x, 1) + ' bp', tone(-x)], A = g(v.a); return [[['到達價成本', 'Arrival cost'], ...bp(A)], [['VWAP 成本', 'VWAP cost'], ...bp(g(v.v))], [['收市價成本', 'Closing price cost'], ...bp(g(v.c))], [['市場調整後成本', 'Market-adjusted cost'], ...bp(A - s * v.b * v.m * 100)]]; },
+      note: () => ['正數是成本，負數是節省。市場調整扣除整體市況的影響。', 'Positive is a cost, negative a saving. The market adjustment strips out the general market move.']
+    });
+  };
 })();
