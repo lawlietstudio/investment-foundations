@@ -224,6 +224,14 @@
     return `<a class="mrow${mod ? '' : ' off'}" href="${base(c, m)}"><span class="mn">${mBadge(c, m)}</span><span><b>${L(m.title)}</b><small>${info}</small></span>${mod ? bar(d, n) : ''}</a>`;
   }
 
+  // Lesson video of a module, when there is one (content/videos.js). Loads only when played.
+  function video(m) {
+    const len = (window.IF_VIDEOS || {})[m.id];
+    if (!len) return '';
+    const f = `videos/l1/${m.id}`;
+    return `<figure class="vid"><video controls playsinline preload="none" poster="${f}.jpg" src="${f}.mp4" aria-label="${m.title[1]}"></video><figcaption>${L([`單元影片 · ${len} · 英語旁白（AI 語音），中英字幕`, `Module video · ${len} · English narration (AI voice), Chinese and English subtitles`])}</figcaption></figure>`;
+  }
+
   function modulePage({ c, m }) {
     const mod = IF.mods[m.id];
     let h = crumbs([[`#/${c.id}`, c.title], [null, m.title]]) + `<p class="tag">${mLabel(c, m)}</p><h1>${L(m.title)}</h1>`;
@@ -231,6 +239,7 @@
     const q = S.quiz[m.id];
     const start = (mod.lessons.find((l) => !S.done[lk(m.id, l.id)]) || mod.lessons[0]).id;
     h += mod.intro ? B(mod.intro[0], mod.intro[1]) : '';
+    h += video(m);
     h += `<h2>${L([unit(c)[1] + '內容', 'In this ' + unit(c)[2]])}</h2><ol class="llist">${mod.lessons.map((l) => `<li><a href="${base(c, m)}/${l.id}"><i class="dot${S.done[lk(m.id, l.id)] ? ' on' : ''}"></i><span>${L(l.title)}</span></a></li>`).join('')}<li><a href="${base(c, m)}/quiz"><i class="dot${q != null ? ' on' : ''}"></i><span>${L(quizName(c))}${q != null ? ` <small>(${q} / ${mod.quiz.length})</small>` : ''}</span></a></li></ol>`;
     h += `<p class="acts"><a class="btn" href="${base(c, m)}/${start}">${L(['開始', 'Start'])} →</a></p>`;
     if (mod.terms && mod.terms.length) h += `<h2>${L([unit(c)[1] + '詞彙', 'Key terms'])}</h2><dl class="gl">${mod.terms.map((t) => term(t)).join('')}</dl>`;
