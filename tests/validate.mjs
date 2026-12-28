@@ -128,6 +128,11 @@ for (const c of COURSES) {
       (l.blocks || []).forEach((b, j) => {
         if (!Array.isArray(b) || !BLOCKS.has(b[0])) return fail(`${lw} block ${j}: unknown block type ${b && b[0]}`);
         if (b[0] === 'w' && !widgetNames.has(b[1])) fail(`${lw} block ${j}: unknown widget ${b[1]}`);
+        // sorting exercise: { t, c, x } or [text, category index, reason]
+        if (b[0] === 'w' && b[1] === 'sort') (b[2].items || [0]).forEach((it, q) => {
+          const [t, cat, x] = Array.isArray(it) ? it : [it.t, it.c, it.x];
+          if (!pair(t) || !Number.isInteger(cat) || !b[2].cats[cat] || (x != null && !pair(x))) fail(`${lw} block ${j}: sorting item ${q + 1} is not valid`);
+        });
         checkAll(`${lw} block ${j}`, b);
       });
       lessons += 1;

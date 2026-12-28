@@ -45,6 +45,8 @@
      params: { title, cats: [[zh,en]...], items: [{ t:[zh,en], c: index, x:[zh,en] }] } */
   W.sort = function (el, p, h) {
     const { L } = h;
+    // An item may be written { t, c, x } or as an array [text, category index, reason].
+    p = { ...p, items: p.items.map((it) => (Array.isArray(it) ? { t: it[0], c: it[1], x: it[2] } : it)) };
     const ans = {};
     function draw() {
       const keys = Object.keys(ans);

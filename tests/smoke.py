@@ -56,7 +56,8 @@ OVERFLOW_JS = """() => {
 
 RENDER_JS = """() => {
   const m = document.querySelector('#main'), h1 = m.querySelector('h1');
-  const empty = [...m.querySelectorAll('.w')].filter((w) => !w.children.length).length;
+  const empty = [...m.querySelectorAll('.w')].filter((w) => !w.children.length).length
+    + [...m.querySelectorAll('.sorti > div:first-child')].filter((d) => !d.innerText.trim()).length;
   return { h1: h1 ? h1.innerText : '', empty, bad: /Widget error|undefined|NaN|Infinity/.test(m.innerText) };
 }"""
 
