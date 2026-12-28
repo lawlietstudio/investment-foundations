@@ -295,4 +295,22 @@
       note: () => ['N(d₂) 是到期時價內的風險中性機率。', 'N(d₂) is the risk-neutral probability of finishing in the money.']
     });
   };
+
+  /* reitval: REIT share value by NAV, P/FFO and P/AFFO. */
+  W.reitval = function (el, p, h) {
+    tool(el, p, h, {
+      in: [['noi', ['下年現金 NOI（百萬）', 'Next-year cash NOI (m)'], 278, '1'], ['cap', ['資本化率（%）', 'Cap rate (%)'], 6, '0.25'], ['oth', ['其他資產（百萬）', 'Other assets (m)'], 165, '5'], ['debt', ['債務及其他負債（百萬）', 'Debt and other liabilities (m)'], 1500, '50'], ['sh', ['股數（百萬）', 'Shares (m)'], 100, '1', 'min="1"'], ['ffo', ['每股 FFO', 'FFO per share'], 1.85, '0.05'], ['m1', ['P/FFO 倍數', 'P/FFO multiple'], 17, '0.5'], ['affo', ['每股 AFFO', 'AFFO per share'], 1.4, '0.05'], ['m2', ['P/AFFO 倍數', 'P/AFFO multiple'], 22, '0.5']],
+      out: (v) => { const nav = v.cap > 0 && v.sh > 0 ? (v.noi / (v.cap / 100) + v.oth - v.debt) / v.sh : NaN; return [[['物業價值（百萬）', 'Property value (m)'], v.cap > 0 ? fmt(v.noi / (v.cap / 100), 0) : '—'], [['每股資產淨值', 'NAV per share'], Number.isFinite(nav) ? fmt(nav, 2) : '—'], [['按 P/FFO', 'On P/FFO'], fmt(v.ffo * v.m1, 2)], [['按 P/AFFO', 'On P/AFFO'], fmt(v.affo * v.m2, 2)]]; },
+      note: () => ['資本化率輕微改變，資產淨值會大幅改變，因為有槓桿。', 'A small change in the cap rate moves NAV a lot, because of leverage.']
+    });
+  };
+
+  /* mergerarb: spread, annualised return and break-even probability. */
+  W.mergerarb = function (el, p, h) {
+    tool(el, p, h, {
+      in: [['offer', ['收購價（每股）', 'Offer value per share'], 50, '1'], ['px', ['目標公司現價', 'Target’s price now'], 47, '0.5'], ['fail', ['交易失敗時的股價', 'Price if the deal fails'], 35, '1'], ['m', ['預計完成月數', 'Months to completion'], 6, '1', 'min="1"'], ['prob', ['你估計的成功機率（%）', 'Your probability of success (%)'], 90, '1', 'min="0" max="100"']],
+      out: (v) => { const u = v.offer - v.px, d = v.px - v.fail, be = d / (u + d) * 100, e = v.prob / 100 * u - (1 - v.prob / 100) * d, r = v.px > 0 ? u / v.px * 100 : 0; return [[['套利差價', 'Spread'], fmt(u, 2)], [['成功時的回報', 'Return if it succeeds'], pc(r, 1)], [['年化（單利）', 'Annualised (simple)'], pc(r * 12 / Math.max(1, v.m), 1)], [['損益平衡成功機率', 'Break-even probability'], u + d > 0 ? pc(be, 1) : '—'], [['每股預期損益', 'Expected gain per share'], sgn(e, 2), tone(e)]]; },
+      note: () => ['賺少蝕多：與沽出認沽期權相似。', 'Small gains, large losses: much like selling a put.']
+    });
+  };
 })();
