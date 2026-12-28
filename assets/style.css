@@ -232,6 +232,12 @@ td:first-child{font-weight:600}
 .sorti:first-child{border-top:0;padding-top:0}
 .cats{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .fbk{margin-top:6px;font-size:15px}
+.essay{padding:14px 0;border-top:1px solid var(--line)}
+.essay>label{display:block;margin-bottom:8px}
+.essay textarea{display:block;width:100%;min-height:104px;margin-bottom:10px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:inherit;font:inherit;resize:vertical}
+.essay .model{margin-top:10px}
+.essay .pt{display:flex;gap:10px;align-items:flex-start;padding:8px 0;cursor:pointer}
+.essay .pt input{flex:none;width:20px;height:20px;margin:3px 0 0;accent-color:var(--g)}
 .score{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:14px 0 0;font-weight:600}
 .score button{min-height:40px;padding:6px 14px;border-radius:999px;border:1.5px solid var(--ink);background:transparent}
 .scn{padding:14px 16px;border-radius:12px;background:var(--card);margin-bottom:14px}

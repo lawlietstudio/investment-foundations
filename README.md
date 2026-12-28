@@ -4,7 +4,8 @@
 
 - **Investment Foundations**：按 CFA Institute Investment Foundations® 證書公開的課程大綱編排，5 個課程、23 個單元、118 課。
 - **CFA Level I**：按 CFA® Program Level I 2027 年課程大綱（適用於 2027 年 2 月起的考試）編排，10 個科目、102 個 learning modules、311 課，已全部完成。
-- **CFA Level II**：按 CFA® Program Level II 2027 年課程大綱編排，10 個科目、51 個 learning modules；按科目陸續加入，現況見網站「關於」頁。模擬考以個案題組出題。
+- **CFA Level II**：按 CFA® Program Level II 2027 年課程大綱編排，10 個科目、51 個 learning modules；10 個科目全部完成。模擬考以個案題組出題。
+- **CFA Level III**：按 2027 年課程大綱編排，5 個核心科目 28 個 learning modules，另加三條專修路徑（投資組合管理、私人市場、私人財富）共 22 個；按科目陸續加入，現況見網站「關於」頁。每個 LM 有書寫題練習和參考答案，模擬考以個案題組出題。
 - **CSC 加拿大證券課程**：按 CSI 舊版 Canadian Securities Course® 的公開大綱編排，8 個部分、27 章、94 課，全部完成。CSI 在 2026 年 11 月以新版 Canadian Securities Certificate 取代舊版；CSC 分頁有新版 CSC1 各課的對照表。
 
 所有講解、例子、互動練習和測驗題目都是原創內容，並非 CFA Institute 或 CSI 的教材，與兩者都沒有任何關係。CFA® 和 Chartered Financial Analyst® 是 CFA Institute 擁有的商標；CSC® 和 Canadian Securities Course 是 Canadian Securities Institute 的商標。
@@ -92,6 +93,7 @@ assets/widgets-dr.js  CFA Level I 衍生工具的計算器（持有成本和套�
 assets/widgets-ai.js  CFA Level I 另類投資的計算器（全基金分配次序、商品期貨回報拆解、估值平滑）
 assets/widgets-pc.js  CFA Level I 投資組合建構的計算器（有效前緣與最佳組合、資本市場線、貝他與 CAPM）
 assets/widgets-l2.js  CFA Level II 的計算器（多元迴歸配適、邏輯迴歸、AR(1)、混淆矩陣等）；共用 `IF.tool` 小工具
+assets/widgets-l3.js  CFA Level III 的書寫題練習（`essay`：作答、看參考答案、自評）和計算器
 assets/widgets-csc.js CSC 的計算器（勞動力調查比率、CPI 通脹、加元匯率對進出口商的影響、加拿大銀行操作範圍和浮息按揭、國庫券價格、應計利息、兩隻債券的利率衝擊、孳息曲線形狀、利率重設優先股、加拿大保證金戶口、供股的認股權價值、包銷和代理發行的比較、移動平均線交叉、流動性和風險比率、營運表現和價值比率、三個情境的預期回報、組合偏離和重新平衡、互惠基金 NAVPS、調整成本基礎、ETF 溢價和交易成本、槓桿 ETF 的每日重設、好淡倉持倉、最大跌幅、封閉式基金折讓、獨立基金保證、指數掛鈎票據、投資收入的聯邦稅、RRSP 和 TFSA 比較、收費制和佣金制戶口比較、VWAP）
 assets/exam.js        模擬考：抽題、計時、作答、成績分析和紀錄
 content/courses.js    Investment Foundations：5 個課程、23 個單元的大綱
@@ -103,6 +105,7 @@ content/exam/csc-1.js … CSC 模擬考專用題庫，四個檔案（csc-1 至 c
 content/l1/topics.js  CFA Level I：10 個科目、102 個 learning modules 的大綱和考試比重
 content/l1/qm/m1.js … CFA Level I 每個 learning module 一個檔案，格式和上面相同
 content/l2/topics.js  CFA Level II：10 個科目、51 個 learning modules 的大綱；寫好的 LM 在 `WRITTEN` 登記課數
+content/l3/topics.js  CFA Level III：5 個核心科目和 3 條專修路徑（`path: true`）的大綱，做法和 Level II 相同
 content/csc/sections.js CSC：8 個部分、27 章的大綱，以及 CSI 公佈的第一、二試比重
 content/csc/ch1.js …  CSC 每一章一個檔案；選項有四個（A–D），與 CSC 考試相同
 extras/trs.html       延伸專題：TRS 由淺入深
@@ -214,6 +217,7 @@ IF.addModule({
 - Investment Foundations 題庫 = 各單元測驗的 184 題 + `content/exam/c1.js` 至 `c5.js` 的 115 題模擬考專用題，共 299 題。
 - CFA Level I 題庫 = 各 LM 測驗的 816 題 + `content/exam/l1-*.js` 的 306 題模擬考專用題（每個 LM 3 題），共 1,122 題。
 - CFA Level II 題庫 = `content/exam/l2-*.js` 的個案題組。`IF.addCase('l2qm1', { title, v: [課文區塊], qs: [4 題] })`；抽題以整組為單位，按科目比重分配，可選 20、44（一節）或 88 題（完整），計時每題 180 秒。
+- CFA Level III 題庫 = `content/exam/l3-*.js`，格式和 Level II 相同；預設範圍是核心科目加投資組合管理路徑。書寫題不在模擬考內，在各 LM 最後一課的 `essay` 元件。
 - CSC 題庫 = 各章測驗的 220 題 + `content/exam/csc-*.js` 的 166 題模擬考專用題（每章 6 至 8 題，比重高的第 6–8 章較多），共 386 題。
 - 題目 id 是 `c3m2.q5`（單元測驗第 6 題）或 `c3m2.x0`（模擬考專用第 1 題）；Level I 例如 `fi7.q2`、`fi7.x0`。
 - 專用題庫的格式和單元測驗相同，每個檔案按單元呼叫 `IF.addExam('c3m2', [ ... ])`。

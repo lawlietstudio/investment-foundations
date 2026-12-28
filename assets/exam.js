@@ -22,7 +22,7 @@
     IF.cases[id] = { id, mid, title: cs.title, v: cs.v, ids: cs.qs.map((q, i) => `${mid}.x${bank.length + i}`) };
     cs.qs.forEach((q) => bank.push(q.concat(id)));
   };
-  IF.examFiles = ['content/exam/c1.js', 'content/exam/c2.js', 'content/exam/c3.js', 'content/exam/c4.js', 'content/exam/c5.js', 'content/exam/l1-qm.js', 'content/exam/l1-ec.js', 'content/exam/l1-cf.js', 'content/exam/l1-fsa.js', 'content/exam/l1-eq.js', 'content/exam/l1-fi.js', 'content/exam/l1-dr.js', 'content/exam/l1-ai.js', 'content/exam/l1-pc.js', 'content/exam/l1-et.js', 'content/exam/l2-qm.js', 'content/exam/l2-ec.js', 'content/exam/l2-fsa.js', 'content/exam/l2-cf.js', 'content/exam/l2-eq.js', 'content/exam/l2-fi.js', 'content/exam/l2-dr.js', 'content/exam/l2-ai.js', 'content/exam/l2-pc.js', 'content/exam/l2-et.js', 'content/exam/csc-1.js', 'content/exam/csc-2.js', 'content/exam/csc-3.js', 'content/exam/csc-4.js'];
+  IF.examFiles = ['content/exam/c1.js', 'content/exam/c2.js', 'content/exam/c3.js', 'content/exam/c4.js', 'content/exam/c5.js', 'content/exam/l1-qm.js', 'content/exam/l1-ec.js', 'content/exam/l1-cf.js', 'content/exam/l1-fsa.js', 'content/exam/l1-eq.js', 'content/exam/l1-fi.js', 'content/exam/l1-dr.js', 'content/exam/l1-ai.js', 'content/exam/l1-pc.js', 'content/exam/l1-et.js', 'content/exam/l2-qm.js', 'content/exam/l2-ec.js', 'content/exam/l2-fsa.js', 'content/exam/l2-cf.js', 'content/exam/l2-eq.js', 'content/exam/l2-fi.js', 'content/exam/l2-dr.js', 'content/exam/l2-ai.js', 'content/exam/l2-pc.js', 'content/exam/l2-et.js', 'content/exam/l3-aa.js', 'content/exam/csc-1.js', 'content/exam/csc-2.js', 'content/exam/csc-3.js', 'content/exam/csc-4.js'];
 
   const KEY = 'if-exam-v1';
   const CUR = 'if-exam-cur-v1';
@@ -37,9 +37,10 @@
     if: { sizes: [20, 50, 100], full: 100, secs: 84 },
     l1: { sizes: [30, 90, 180], full: 180, secs: 90 },
     l2: { sizes: [20, 44, 88], full: 88, secs: 180, sets: 4 },
+    l3: { sizes: [20, 44, 88], full: 88, secs: 180, sets: 4 },
     csc: { sizes: [25, 50, 100], full: 100, secs: 72, pass: 60 }
   };
-  const SHORT = { if: 'IF', l1: 'CFA L1', l2: 'CFA L2', csc: 'CSC' };
+  const SHORT = { if: 'IF', l1: 'CFA L1', l2: 'CFA L2', l3: 'CFA L3', csc: 'CSC' };
   const targetOf = (p) => (PRESET[p] && PRESET[p].pass) || TARGET;
   const progName = (p) => (IF.app.PROGS.find((x) => x.id === p) || IF.app.PROGS[0]).name;
 
@@ -242,8 +243,8 @@
     const P = PRESET[prog];
     const all = IF.app.coursesOf(prog).map((x) => x.id);
     const scope = Array.isArray(raw.scope) ? all.filter((id) => raw.scope.includes(id)) : [];
-    // the CSC starts on Exam 1 (sections 1–4), the others on everything
-    const first = prog === 'csc' ? IF.app.coursesOf('csc').filter((x) => x.vol === 1).map((x) => x.id) : all;
+    // the CSC starts on Exam 1 (sections 1–4), Level III on the core and one pathway, the others on everything
+    const first = prog === 'csc' ? IF.app.coursesOf('csc').filter((x) => x.vol === 1).map((x) => x.id) : prog === 'l3' ? IF.app.coursesOf('l3').filter((x) => !x.path || x.id === 'l3xp').map((x) => x.id) : all;
     return { prog, n: P.sizes.includes(raw.n) ? raw.n : P.full, scope: scope.length ? scope : first, timed: raw.timed !== false };
   }
   function saveSettings(s) {
@@ -259,7 +260,9 @@
   // how Levels II and III are examined
   const LV = {
     l2: ['CFA Level II 有 22 組題目，每組先閱讀一個個案，再答 4 條選擇題，合共 88 題；分兩節，每節 132 分鐘，每題三個選項，答錯不扣分。',
-      'CFA Level II has 22 item sets, each a case followed by 4 multiple-choice questions, 88 in all, in two sessions of 132 minutes, with three options a question and no penalty for wrong answers.']
+      'CFA Level II has 22 item sets, each a case followed by 4 multiple-choice questions, 88 in all, in two sessions of 132 minutes, with three options a question and no penalty for wrong answers.'],
+    l3: ['CFA Level III 分兩節，每節 132 分鐘，有 11 組個案選擇題和 11 組書寫題。這裏的模擬考只有選擇題組，題數和時間按全卷計算；書寫題可以在每個 LM 的最後一課練習，並有參考答案。範圍請選全部核心科目，再加一條專修路徑。',
+      'CFA Level III has two sessions of 132 minutes, with 11 multiple-choice item sets and 11 constructed-response sets. The mock exam here uses multiple-choice sets only, at the length and timing of the whole exam; practise written answers in the last lesson of each LM, which has model answers. Choose every core topic plus one pathway.']
   };
   const hasContent = (c) => c.modules.some((m) => IF.mods[m.id]);
 

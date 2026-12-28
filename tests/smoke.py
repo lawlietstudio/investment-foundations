@@ -121,6 +121,13 @@ def rest_checks(pg, go, info):
     pg.wait_for_timeout(80)
     check("Level II review", len(pg.query_selector_all(".xr summary")) == 5, "cases missing from the review")
 
+    # CFA Level III: written-answer practice shows the model answer and adds up the ticked points
+    go(pg, "#/l3aa/m1/l3", 200)
+    pg.fill(".essay textarea", "test")
+    pg.click(".essay [data-show='0']")
+    pg.check(".essay .pt input >> nth=0")
+    check("written answer practice", "3" in pg.inner_text("[data-sum]") and pg.input_value(".essay textarea") == "test", pg.inner_text("[data-sum]"))
+
     # CSC: the Exam 2 button switches the scope, and a 25-question draw stays within chapters 13–27
     go(pg, "#/exam", 80)
     pg.click("[data-x=prog][data-v=csc]")
@@ -170,7 +177,7 @@ def run(part):
           quizzes: IF_COURSES.flatMap((c) => c.modules.filter((m) => m.file).map((m) => ['#/' + c.id + '/m' + m.n + '/quiz', IF.mods[m.id].quiz.map((q) => q[3])])),
           terms: Object.values(IF.mods).reduce((s, m) => s + m.terms.length, 0)
         })""")
-        routes = ["#/", "#/if", "#/l1", "#/l2", "#/csc", "#/glossary", "#/about", "#/exam"] + info["routes"]
+        routes = ["#/", "#/if", "#/l1", "#/l2", "#/l3", "#/csc", "#/glossary", "#/about", "#/exam"] + info["routes"]
 
         # every page renders
         for r in routes[i0::step] if kind == "pages" else []:

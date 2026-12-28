@@ -133,6 +133,13 @@ for (const c of COURSES) {
           const [t, cat, x] = Array.isArray(it) ? it : [it.t, it.c, it.x];
           if (!pair(t) || !Number.isInteger(cat) || !b[2].cats[cat] || (x != null && !pair(x))) fail(`${lw} block ${j}: sorting item ${q + 1} is not valid`);
         });
+        // written-answer practice: each question has a model answer in points
+        if (b[0] === 'w' && b[1] === 'essay') {
+          if (b[2].s != null && !pair(b[2].s)) fail(`${lw} block ${j}: scenario is not valid`);
+          (b[2].qs || [0]).forEach((q, k2) => {
+            if (!pair(q.q) || !Array.isArray(q.a) || !q.a.length || !q.a.every((x) => pair([x[0], x[1]]) && x[2] > 0)) fail(`${lw} block ${j}: written question ${k2 + 1} is not valid`);
+          });
+        }
         checkAll(`${lw} block ${j}`, b);
       });
       lessons += 1;
