@@ -313,4 +313,31 @@
       note: () => ['賺少蝕多：與沽出認沽期權相似。', 'Small gains, large losses: much like selling a put.']
     });
   };
+
+  /* fundlaw: fundamental law of active management and optimal active risk. */
+  W.fundlaw = function (el, p, h) {
+    tool(el, p, h, {
+      in: [['ic', ['資訊係數 IC', 'Information coefficient IC'], 0.05, '0.01'], ['br', ['廣度 BR（每年獨立決定）', 'Breadth BR (independent bets a year)'], 100, '10', 'min="0"'], ['tc', ['轉移係數 TC', 'Transfer coefficient TC'], 0.6, '0.05', 'min="0" max="1"'], ['ar', ['主動風險（%）', 'Active risk (%)'], 6, '0.5', 'min="0"'], ['srb', ['基準夏普比率', 'Benchmark Sharpe ratio'], 0.4, '0.05'], ['sb', ['基準波幅（%）', 'Benchmark volatility (%)'], 16, '1']],
+      out: (v) => { const tc = Math.min(1, Math.max(0, v.tc)), ir = tc * v.ic * Math.sqrt(Math.max(0, v.br)); return [[['資訊比率', 'Information ratio'], fmt(ir, 2)], [['預期主動回報', 'Expected active return'], pc(ir * v.ar)], [['最佳主動風險', 'Optimal active risk'], v.srb ? pc(ir / v.srb * v.sb, 1) : '—'], [['可達到的最高夏普比率', 'Highest Sharpe ratio attainable'], fmt(Math.sqrt(v.srb * v.srb + ir * ir), 2)]]; },
+      note: () => ['廣度增加四倍，資訊比率才增加一倍。', 'Breadth must quadruple to double the information ratio.']
+    });
+  };
+
+  /* etfcost: holding-period cost of an ETF. */
+  W.etfcost = function (el, p, h) {
+    tool(el, p, h, {
+      in: [['com', ['買賣佣金（來回，%）', 'Commission (round trip, %)'], 0.1, '0.01'], ['sp', ['買賣差價（%）', 'Bid–ask spread (%)'], 0.15, '0.01'], ['fee', ['每年費用（%）', 'Annual expense (%)'], 0.2, '0.01'], ['t', ['持有年期', 'Holding period (years)'], 3, '0.25', 'min="0.05"']],
+      out: (v) => { const t = Math.max(0.05, v.t), tr = v.com + v.sp, tot = tr + v.fee * t; return [[['交易成本（一次）', 'Trading cost (once)'], pc(tr, 3)], [['持有期總成本', 'Total over the period'], pc(tot, 3)], [['每年平均成本', 'Average cost a year'], pc(tot / t, 3)], [['交易成本佔比', 'Trading share of cost'], pc(tot ? tr / tot * 100 : 0, 0)]]; },
+      note: () => ['來回交易付出一次完整差價（買入付一半、賣出付一半）。短期持有看差價和佣金，長期持有看每年費用。', 'A round trip pays one full spread (half on each side). Spread and commission matter for short holdings, the annual fee for long ones.']
+    });
+  };
+
+  /* varp: parametric VaR of a two-asset portfolio. */
+  W.varp = function (el, p, h) {
+    tool(el, p, h, {
+      in: [['v', ['組合價值（百萬）', 'Portfolio value (m)'], 100, '10'], ['w', ['股票比重（%）', 'Equity weight (%)'], 60, '5', 'min="0" max="100"'], ['m1', ['股票預期回報（%）', 'Equity expected return (%)'], 9, '0.5'], ['s1', ['股票波幅（%）', 'Equity volatility (%)'], 18, '1'], ['m2', ['債券預期回報（%）', 'Bond expected return (%)'], 4, '0.5'], ['s2', ['債券波幅（%）', 'Bond volatility (%)'], 6, '0.5'], ['r', ['相關系數', 'Correlation'], 0.2, '0.1', 'min="-1" max="1"'], ['d', ['期限（交易日）', 'Horizon (trading days)'], 1, '1', 'min="1" max="250"']],
+      out: (o) => { const a = Math.min(100, Math.max(0, o.w)) / 100, b = 1 - a, m = a * o.m1 + b * o.m2, s = Math.sqrt(Math.max(0, (a * o.s1) ** 2 + (b * o.s2) ** 2 + 2 * a * b * o.s1 * o.s2 * Math.min(1, Math.max(-1, o.r)))), t = Math.max(1, o.d) / 250, q = (z) => Math.max(0, z * s * Math.sqrt(t) - m * t), g = (z) => `${fmt(q(z) / 100 * o.v, 2)} (${pc(q(z))})`; return [[['每年預期回報', 'Expected return a year'], pc(m)], [['每年波幅', 'Volatility a year'], pc(s)], [['5% VaR（百萬）', '5% VaR (m)'], g(1.65)], [['1% VaR（百萬）', '1% VaR (m)'], g(2.33)]]; },
+      note: () => ['參數法假設常態分佈。5% VaR 是每 20 期約有一期會超過的「最少」虧損，不是最大虧損。', 'The parametric method assumes normality. A 5% VaR is the minimum loss expected in about one period in 20, not the maximum.']
+    });
+  };
 })();

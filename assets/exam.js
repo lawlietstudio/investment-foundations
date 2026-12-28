@@ -22,7 +22,7 @@
     IF.cases[id] = { id, mid, title: cs.title, v: cs.v, ids: cs.qs.map((q, i) => `${mid}.x${bank.length + i}`) };
     cs.qs.forEach((q) => bank.push(q.concat(id)));
   };
-  IF.examFiles = ['content/exam/c1.js', 'content/exam/c2.js', 'content/exam/c3.js', 'content/exam/c4.js', 'content/exam/c5.js', 'content/exam/l1-qm.js', 'content/exam/l1-ec.js', 'content/exam/l1-cf.js', 'content/exam/l1-fsa.js', 'content/exam/l1-eq.js', 'content/exam/l1-fi.js', 'content/exam/l1-dr.js', 'content/exam/l1-ai.js', 'content/exam/l1-pc.js', 'content/exam/l1-et.js', 'content/exam/l2-qm.js', 'content/exam/l2-ec.js', 'content/exam/l2-fsa.js', 'content/exam/l2-cf.js', 'content/exam/l2-eq.js', 'content/exam/l2-fi.js', 'content/exam/l2-dr.js', 'content/exam/l2-ai.js', 'content/exam/csc-1.js', 'content/exam/csc-2.js', 'content/exam/csc-3.js', 'content/exam/csc-4.js'];
+  IF.examFiles = ['content/exam/c1.js', 'content/exam/c2.js', 'content/exam/c3.js', 'content/exam/c4.js', 'content/exam/c5.js', 'content/exam/l1-qm.js', 'content/exam/l1-ec.js', 'content/exam/l1-cf.js', 'content/exam/l1-fsa.js', 'content/exam/l1-eq.js', 'content/exam/l1-fi.js', 'content/exam/l1-dr.js', 'content/exam/l1-ai.js', 'content/exam/l1-pc.js', 'content/exam/l1-et.js', 'content/exam/l2-qm.js', 'content/exam/l2-ec.js', 'content/exam/l2-fsa.js', 'content/exam/l2-cf.js', 'content/exam/l2-eq.js', 'content/exam/l2-fi.js', 'content/exam/l2-dr.js', 'content/exam/l2-ai.js', 'content/exam/l2-pc.js', 'content/exam/csc-1.js', 'content/exam/csc-2.js', 'content/exam/csc-3.js', 'content/exam/csc-4.js'];
 
   const KEY = 'if-exam-v1';
   const CUR = 'if-exam-cur-v1';
