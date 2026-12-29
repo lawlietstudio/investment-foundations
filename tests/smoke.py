@@ -35,7 +35,8 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 
 def serve():
     handler = functools.partial(Quiet, directory=ROOT)
-    httpd = socketserver.TCPServer(("127.0.0.1", 0), handler)
+    httpd = socketserver.ThreadingTCPServer(("127.0.0.1", 0), handler)
+    httpd.daemon_threads = True  # one idle browser connection must not block the rest
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     return httpd, f"http://127.0.0.1:{httpd.server_address[1]}/"
 
@@ -196,7 +197,7 @@ def run(part):
             pg.on("pageerror", lambda e: errors.append(f"{width}px: {e}"))
             pg.on("console", lambda m: errors.append(f"{width}px console: {m.text}")
                   if m.type == "error" and "net::ERR_FAILED" not in m.text else None)
-            pg.goto(url)
+            pg.goto(url, timeout=90000)  # the first load can be slow on a busy computer
             pg.wait_for_function("document.querySelector('#main h1') !== null")
             return pg
 
@@ -242,8 +243,9 @@ def run(part):
 
 
 def main():
-    n = max(1, min(4, (os.cpu_count() or 2) // 2))
-    parts = [("rest", 0, 1)] + [(k, i, n) for k in ("phone", "quiz", "pages") for i in range(n)]
+    big = (os.cpu_count() or 2) >= 12  # shares sized so that they finish at about the same time
+    share = {"phone": 7, "quiz": 3, "pages": 2} if big else {"phone": 2, "quiz": 1, "pages": 1}
+    parts = [("rest", 0, 1)] + [(k, i, n) for k, n in share.items() for i in range(n)]
     with ProcessPoolExecutor(max_workers=min(len(parts), max(2, min(13, os.cpu_count() or 2)))) as pool:
         done = list(pool.map(run, parts))
     found = [p for d in done for p in d[0]]
