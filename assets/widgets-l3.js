@@ -251,4 +251,68 @@
       note: () => ['正數是成本，負數是節省。市場調整扣除整體市況的影響。', 'Positive is a cost, negative a saving. The market adjustment strips out the general market move.']
     });
   };
+
+  /* pemult: private fund multiples. */
+  W.pemult = function (el, p, h) {
+    tool(el, p, h, {
+      in: [['c', ['承諾資本', 'Committed capital'], 100, '5', 'min="0"'], ['p', ['已繳資本', 'Paid-in capital'], 80, '5', 'min="0.1"'], ['d', ['累計分派', 'Distributions to date'], 60, '5', 'min="0"'], ['n', ['剩餘資產淨值', 'Remaining NAV'], 70, '5', 'min="0"']],
+      out: (v) => { const q = Math.max(0.1, v.p); return [[['已繳比率', 'Paid-in ratio'], v.c ? pc(v.p / v.c * 100, 0) : '—'], [['DPI', 'DPI'], fmt(v.d / q, 2) + 'x'], [['RVPI', 'RVPI'], fmt(v.n / q, 2) + 'x'], [['TVPI', 'TVPI'], fmt((v.d + v.n) / q, 2) + 'x', tone(v.d + v.n - v.p)]]; },
+      note: () => ['TVPI = DPI + RVPI。RVPI 靠估值，DPI 是已收現金。倍數沒有計算時間。', 'TVPI = DPI + RVPI. RVPI rests on appraisal; DPI is cash received. Multiples ignore time.']
+    });
+  };
+
+  /* vcval: venture capital method with dilution. */
+  W.vcval = function (el, p, h) {
+    tool(el, p, h, {
+      in: [['e', ['退出價值（百萬）', 'Exit value (m)'], 500, '10', 'min="0"'], ['r', ['要求回報（%）', 'Required return (%)'], 45, '5', 'min="0"'], ['t', ['年期', 'Years'], 5, '1', 'min="0"'], ['i', ['投資額（百萬）', 'Investment (m)'], 10, '1', 'min="0"'], ['d', ['日後攤薄（%）', 'Later dilution (%)'], 25, '5', 'min="0" max="95"']],
+      out: (v) => { const post = v.e / Math.pow(1 + v.r / 100, v.t), own = post > 0 ? v.i / post * 100 : 0, k = Math.max(0.05, 1 - v.d / 100); return [[['投資後估值（未計攤薄）', 'Post-money value before dilution'], fmt(post, 1)], [['退出時所需股權', 'Ownership needed at exit'], pc(own, 1)], [['現時所需股權', 'Ownership needed today'], pc(own / k, 1), own / k > 100 ? 'bad' : ''], [['相應投資前估值', 'Implied pre-money value'], own > 0 ? fmt(post * k - v.i, 1) : '—']]; },
+      note: () => ['投資後估值 = 退出價值 ÷（1 + 要求回報）^年期。日後集資的攤薄愈大，現時便要取得愈多股權。', 'Post-money = exit value ÷ (1 + required return)^years. The more dilution to come, the more ownership is needed now.']
+    });
+  };
+
+  /* lbo: buyout return and value creation bridge. */
+  W.lbo = function (el, p, h) {
+    tool(el, p, h, {
+      in: [['e0', ['買入時 EBITDA', 'EBITDA at entry'], 60, '5', 'min="0.1"'], ['m0', ['買入倍數', 'Entry multiple'], 10, '0.5', 'min="0"'], ['l', ['負債 ÷ EBITDA', 'Debt ÷ EBITDA'], 5.5, '0.5', 'min="0"'], ['e1', ['退出時 EBITDA', 'EBITDA at exit'], 84, '5', 'min="0"'], ['m1', ['退出倍數', 'Exit multiple'], 10, '0.5', 'min="0"'], ['d1', ['退出時淨負債', 'Net debt at exit'], 180, '10', 'min="0"'], ['t', ['年期', 'Years'], 5, '1', 'min="1"']],
+      out: (v) => { const d0 = v.e0 * v.l, q0 = v.e0 * v.m0 - d0, q1 = Math.max(0, v.e1 * v.m1 - v.d1), x = q0 > 0 ? q1 / q0 : NaN; return [[['投入股本', 'Equity invested'], fmt(q0, 0)], [['退出股本', 'Equity at exit'], fmt(q1, 0)], [['MOIC', 'MOIC'], x >= 0 ? fmt(x, 2) + 'x' : '—'], [['IRR', 'IRR'], x > 0 ? pc((Math.pow(x, 1 / Math.max(1, v.t)) - 1) * 100, 1) : '—'], [['來自 EBITDA 增長', 'From EBITDA growth'], sgn((v.e1 - v.e0) * v.m0, 0)], [['來自倍數改變', 'From multiple change'], sgn((v.m1 - v.m0) * v.e1, 0)], [['來自減債', 'From debt paydown'], sgn(d0 - v.d1, 0)]]; },
+      note: () => ['未計交易費用和期內分派。三項價值來源相加等於股本增值。', 'Ignores deal fees and interim payouts. The three sources add up to the gain in equity.']
+    });
+  };
+
+  /* credstat: private credit ratios. */
+  W.credstat = function (el, p, h) {
+    tool(el, p, h, {
+      in: [['e', ['EBITDA', 'EBITDA'], 40, '5', 'min="0"'], ['m', ['企業價值倍數', 'EV multiple'], 8, '0.5', 'min="0"'], ['s', ['優先債', 'Senior debt'], 140, '10', 'min="0"'], ['rs', ['優先債利率（%）', 'Senior rate (%)'], 9, '0.5', 'min="0"'], ['z', ['夾層債', 'Mezzanine debt'], 40, '10', 'min="0"'], ['rz', ['夾層現金利率（%）', 'Mezzanine cash rate (%)'], 10, '0.5', 'min="0"'], ['x', ['資本開支和稅', 'Capex and tax'], 11, '1', 'min="0"']],
+      out: (v) => { const d = v.s + v.z, i = v.s * v.rs / 100 + v.z * v.rz / 100, ev = v.e * v.m; return [[['優先債 ÷ EBITDA', 'Senior debt ÷ EBITDA'], v.e ? fmt(v.s / v.e, 2) + 'x' : '—'], [['總債 ÷ EBITDA', 'Total debt ÷ EBITDA'], v.e ? fmt(d / v.e, 2) + 'x' : '—'], [['利息覆蓋', 'Interest cover'], i ? fmt(v.e / i, 2) + 'x' : '—'], [['固定費用覆蓋', 'Fixed-charge cover'], i ? fmt((v.e - v.x) / i, 2) + 'x' : '—'], [['貸款 ÷ 價值', 'Loan to value'], ev ? pc(d / ev * 100, 0) : '—'], [['還息後現金流', 'Cash flow after interest'], sgn(v.e - v.x - i, 1), tone(v.e - v.x - i)]]; },
+      note: () => ['固定費用覆蓋 =（EBITDA − 資本開支 − 稅）÷ 現金利息。', 'Fixed-charge cover = (EBITDA − capex − tax) ÷ cash interest.']
+    });
+  };
+
+  /* recov: recoveries in a restructuring. */
+  W.recov = function (el, p, h) {
+    tool(el, p, h, {
+      in: [['v', ['重組後企業價值', 'Enterprise value'], 240, '10', 'min="0"'], ['a', ['DIP／超級優先', 'DIP / super senior'], 40, '10', 'min="0"'], ['b', ['有抵押優先債', 'Senior secured'], 150, '10', 'min="0"'], ['c', ['無抵押債', 'Unsecured'], 100, '10', 'min="0"'], ['p', ['無抵押債買入價（每 100）', 'Price paid for unsecured (per 100)'], 30, '1', 'min="0.1"'], ['t', ['收回年期', 'Years to recovery'], 2, '0.5', 'min="0.25"']],
+      out: (v) => { let r = v.v; const g = (x) => { const y = Math.min(r, x); r -= y; return y; }, A = g(v.a), B = g(v.b), C = g(v.c), pct = (x, y) => (y ? pc(x / y * 100, 0) : '—'), rc = v.c ? C / v.c * 100 : 0, m = rc / Math.max(0.1, v.p); return [[['超級優先收回', 'Super senior recovery'], pct(A, v.a)], [['有抵押債收回', 'Secured recovery'], pct(B, v.b)], [['無抵押債收回', 'Unsecured recovery'], pct(C, v.c)], [['股東所得', 'Left for equity'], fmt(r, 0)], [['無抵押債投資 IRR', 'IRR on the unsecured debt'], m > 0 ? pc((Math.pow(m, 1 / Math.max(0.25, v.t)) - 1) * 100, 1) : '−100%', tone(m - 1)]]; },
+      note: () => ['支點證券是價值「用盡」的一層：它只得部分償還，多數轉為重組後的股權。', 'The fulcrum security is the layer where value runs out: it is only partly repaid and usually becomes the new equity.']
+    });
+  };
+
+  /* recap: property value, leverage and development spread. */
+  W.recap = function (el, p, h) {
+    tool(el, p, h, {
+      in: [['n', ['淨營運收入 NOI', 'Net operating income'], 6, '0.5', 'min="0"'], ['c', ['資本化率（%）', 'Cap rate (%)'], 5, '0.25', 'min="0.5"'], ['l', ['貸款 ÷ 價值（%）', 'Loan to value (%)'], 50, '5', 'min="0" max="95"'], ['r', ['利率（%）', 'Interest rate (%)'], 4.5, '0.25', 'min="0"'], ['x', ['新資本化率（%）', 'New cap rate (%)'], 6, '0.25', 'min="0.5"'], ['k', ['發展總成本', 'Total development cost'], 100, '5', 'min="0.1"']],
+      out: (v) => { const a = v.n / Math.max(0.5, v.c) * 100, d = a * v.l / 100, q = a - d, b = v.n / Math.max(0.5, v.x) * 100, y = v.n / Math.max(0.1, v.k) * 100; return [[['物業價值', 'Property value'], fmt(a, 1)], [['股本現金回報', 'Cash-on-cash return'], q > 0 ? pc((v.n - d * v.r / 100) / q * 100) : '—'], [['新價值', 'New value'], fmt(b, 1)], [['股本變化', 'Change in equity'], q > 0 ? sgn((b - a) / q * 100, 1) + '%' : '—', tone(b - a)], [['成本收益率', 'Yield on cost'], pc(y)], [['發展利差', 'Development spread'], sgn(y - v.c, 2) + '%', tone(y - v.c)]]; },
+      note: () => ['發展利差 = 成本收益率 − 市場資本化率，是承擔建築和出租風險的報酬。', 'Development spread = yield on cost − market cap rate: the reward for construction and leasing risk.']
+    });
+  };
+
+  /* projfin: project debt sizing and concession value. */
+  W.projfin = function (el, p, h) {
+    const an = (r, n) => (r > 0 ? (1 - Math.pow(1 + r, -n)) / r : n);
+    tool(el, p, h, {
+      in: [['c', ['可用於償債的現金流 CFADS', 'Cash flow for debt service (CFADS)'], 30, '1', 'min="0"'], ['s', ['最低 DSCR', 'Minimum DSCR'], 1.3, '0.05', 'min="1"'], ['r', ['債務利率（%）', 'Debt rate (%)'], 6, '0.25', 'min="0"'], ['n', ['債務年期', 'Debt term (years)'], 20, '1', 'min="1"'], ['k', ['股本要求回報（%）', 'Required return on equity (%)'], 10, '0.5', 'min="0"'], ['m', ['特許經營餘下年期', 'Years left in concession'], 25, '1', 'min="1"']],
+      out: (v) => { const ds = v.c / Math.max(1, v.s), D = ds * an(v.r / 100, v.n), k = v.k / 100, n = Math.min(v.n, v.m), eq = (v.c - ds) * an(k, n) + (v.m > n ? v.c * (an(k, v.m) - an(k, n)) : 0); return [[['每年最高償債額', 'Maximum yearly debt service'], fmt(ds, 1)], [['可承擔債務', 'Debt capacity'], fmt(D, 1)], [['股本價值', 'Value of equity'], fmt(eq, 1)], [['債務比重', 'Debt share'], D + eq > 0 ? pc(D / (D + eq) * 100, 0) : '—']]; },
+      note: () => ['假設現金流每年相同，特許期滿後沒有剩餘價值，未計稅。', 'Level cash flow, no value after the concession ends, tax ignored.']
+    });
+  };
 })();
