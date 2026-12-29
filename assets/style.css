@@ -65,10 +65,12 @@ input[type=search],input[type=number],input[type=text],select{width:100%;min-hei
 @media(max-width:640px){.tabs a{padding:8px 14px}.tabs .tl{display:none}.tabs .ts{display:inline}.tabs .tx .e{display:none}.tabs .tx .z{display:inline}body[data-l=en] .tabs .tx .z{display:none}body[data-l=en] .tabs .tx .e{display:inline}body[data-l=both] .tabs .tx span.z+span.e::before{content:none}}
 @media(max-width:520px){.tabs{justify-content:space-between}.tabs a{padding:8px 9px;font-size:15px}.tabs .th+a+a+a+.tx{margin-left:0}body[data-l=en] .tabs a{padding:8px 6px;font-size:14px}}
 .lv{display:flex;gap:4px;margin:0 0 14px;padding:4px;border-radius:12px;background:var(--mist)}
-.lv a{flex:1;text-align:center;padding:8px 10px;border-radius:9px;text-decoration:none;font-weight:600;font-size:15px;white-space:nowrap}
-.lv a:hover{background:var(--line)}
-.lv a[aria-current]{background:var(--g);color:#0b0b10}
+.lv a,.lv button{flex:1;text-align:center;padding:8px 10px;border-radius:9px;text-decoration:none;font-weight:600;font-size:15px;white-space:nowrap}
+.lv a:hover,.lv button:hover{background:var(--line)}
+.lv a[aria-current],.lv button[aria-pressed=true]{background:var(--g);color:#0b0b10}
 main .lv{max-width:420px}
+.lv button{border:0;background:none;color:inherit;font-family:inherit;cursor:pointer}
+.vhead .lv{max-width:none;margin:0 0 10px;padding:3px;border:1px solid var(--line);background:var(--bg)}
 
 /* layout */
 .layout{display:grid;grid-template-columns:300px minmax(0,1fr)}

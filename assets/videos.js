@@ -1,7 +1,7 @@
 /*
-  投資基礎學堂 — video playlist (#/videos, or #/videos/<module id> to start at one video).
+  投資基礎學堂 — video playlist (#/videos; #/videos/<module id> starts at one video, #/videos/l2 at one CFA level).
   Every module with an entry in content/videos.js is in the list, in curriculum order. One <video>
-  element plays them all (small pictures: videos/l1/thumb/, 240 px wide copies of the posters), so full screen, volume and speed carry over from one video to the next.
+  element plays them all (small pictures: videos/<level>/thumb/, 240 px wide copies of the posters), so full screen, volume and speed carry over from one video to the next.
   Saved in this browser only, under 'if-vid-v1': the last video and position, which videos were
   watched, the autoplay setting and the speed.
 */
@@ -32,7 +32,10 @@
     LIST = A.flat().filter(({ m }) => LEN[m.id]);
   }
   const secs = (s) => s.split(':').reduce((a, x) => a * 60 + +x, 0);
-  const file = (id) => `videos/l1/${id}`;
+  const file = (id) => IF.videoFile(id);
+  const LV = [['l1', 'Level I'], ['l2', 'Level II'], ['l3', 'Level III']];
+  const lvOf = (id) => file(id).split('/')[1];
+  const inLv = (l) => LIST.filter(({ m }) => lvOf(m.id) === l);
   const icon = (d) => `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="${d}"/></svg>`;
   const PREV = icon('M6 5h2.500v14H6zM20 5v14l-10-7z');
   const NEXT = icon('M15.500 5H18v14h-2.500zM4 5v14l10-7z');
@@ -45,12 +48,15 @@
 
   function rows() {
     let n = 0;
+    let lv = '';
     return A.COURSES.map((c) => {
       const mine = LIST.filter((x) => x.c === c);
       if (!mine.length) return '';
-      return `<section data-topic="${c.id}"><h3>${L(c.title)}<small>${L([`${mine.length} 條 · ${total(mine)[0]}`, `${mine.length} videos · ${total(mine)[1]}`])}</small></h3><ol>${mine.map(({ m }) => {
+      const l = lvOf(mine[0].m.id);
+      if (l !== lv) { lv = l; n = 0; }
+      return `<section data-topic="${c.id}" data-lv="${l}"><h3>${L(c.title)}<small>${L([`${mine.length} 條 · ${total(mine)[0]}`, `${mine.length} videos · ${total(mine)[1]}`])}</small></h3><ol>${mine.map(({ m }) => {
         n += 1;
-        return `<li><a href="#/videos/${m.id}" data-vid="${m.id}"><span class="vn">${n}</span><span class="vt"><img src="videos/l1/thumb/${m.id}.jpg" alt="" width="120" height="68" loading="lazy"><i>${LEN[m.id]}</i></span><span class="vm"><b>${L(m.title)}</b><small class="vs">${L(['✓ 已看', '✓ Watched'])}</small></span></a></li>`;
+        return `<li><a href="#/videos/${m.id}" data-vid="${m.id}"><span class="vn">${n}</span><span class="vt"><img src="videos/${l}/thumb/${m.id}.jpg" alt="" width="120" height="68" loading="lazy"><i>${LEN[m.id]}</i></span><span class="vm"><b>${L(m.title)}</b><small class="vs">${L(['✓ 已看', '✓ Watched'])}</small></span></a></li>`;
       }).join('')}</ol></section>`;
     }).join('');
   }
@@ -58,10 +64,15 @@
   IF.videosPage = function (parts) {
     init();
     const has = (id) => LIST.some(({ m }) => m.id === id);
-    if (!LIST.length || (parts[1] && !has(parts[1]))) return { html: A.notFound() };
-    const first = parts[1] || (has(V.last) ? V.last : LIST[0].m.id);
+    const levels = LV.filter(([l]) => inLv(l).length);
+    const want = levels.some(([l]) => l === parts[1]) ? parts[1] : '';
+    if (!LIST.length || (parts[1] && !want && !has(parts[1]))) return { html: A.notFound() };
+    // one level asked for: the last video if it is in that level, else the first one not watched yet
+    const pick = (l) => (has(V.last) && lvOf(V.last) === l ? V.last : (inLv(l).find(({ m }) => !V.seen[m.id]) || inLv(l)[0]).m.id);
+    const first = want ? pick(want) : parts[1] || (has(V.last) ? V.last : LIST[0].m.id);
+    const names = levels.map(([, x]) => x);
     const html = A.crumbs([[null, ['影片', 'Videos']]]) + `<h1>${L(['影片播放清單', 'Video playlist'])}</h1>
-      ${B(`CFA Level I 全部 ${LIST.length} 條影片，合共約 ${total(LIST)[0]}。播完一條會自動播下一條。`, `All ${LIST.length} CFA Level I videos, about ${total(LIST)[1]} in total. When one ends, the next one starts.`)}
+      ${B(`CFA ${names.join('、')} 共 ${LIST.length} 條影片，合共約 ${total(LIST)[0]}。播完一條會自動播下一條。`, `${LIST.length} videos for CFA ${names.join(', ')}, about ${total(LIST)[1]} in total. When one ends, the next one starts.`)}
       <div class="vp">
         <div class="vmain">
           <video id="vv" controls playsinline preload="none"></video>
@@ -75,7 +86,7 @@
           <p class="muted vnote">${L(['英語旁白（AI 語音），中英字幕。', 'English narration (AI voice) with Chinese and English subtitles.'])}</p>
         </div>
         <section class="vlist" aria-label="播放清單 Playlist">
-          <div class="vhead"><p><b id="vpos"></b><span id="vseen"></span></p><select id="vjump" aria-label="跳到科目 Jump to topic"></select></div>
+          <div class="vhead">${levels.length > 1 ? `<div class="lv" role="group" aria-label="CFA Level">${levels.map(([l, x]) => `<button type="button" data-l="${l}">${x}</button>`).join('')}</div>` : ''}<p><b id="vpos"></b><span id="vseen"></span></p><select id="vjump" aria-label="跳到科目 Jump to topic"></select></div>
           <div class="vscroll" id="vscroll" tabindex="-1">${rows()}</div>
         </section>
       </div>`;
@@ -87,11 +98,12 @@
     const v = $('#vv');
     const box = $('#vscroll');
     let i = -1;
+    let lv = ''; // the level shown in the list
     let saved = 0;
 
     const marks = () => {
       main.querySelectorAll('[data-vid]').forEach((a) => a.classList.toggle('seen', !!V.seen[a.dataset.vid]));
-      const k = LIST.filter(({ m }) => V.seen[m.id]).length;
+      const k = inLv(lv).filter(({ m }) => V.seen[m.id]).length;
       $('#vseen').innerHTML = L([`已看 ${k} 條`, `${k} watched`]);
       tag($('#vseen'));
     };
@@ -99,9 +111,19 @@
     const scrollTo = (el, gap) => { box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - gap; };
     const jump = () => {
       const had = $('#vjump').value;
-      $('#vjump').innerHTML = `<option value="">${T(['跳到科目…', 'Jump to topic…'])}</option>` + A.COURSES.filter((c) => LIST.some((x) => x.c === c)).map((c) => `<option value="${c.id}">${T(c.title)}</option>`).join('');
+      $('#vjump').innerHTML = `<option value="">${T(['跳到科目…', 'Jump to topic…'])}</option>` + A.COURSES.filter((c) => inLv(lv).some((x) => x.c === c)).map((c) => `<option value="${c.id}">${T(c.title)}</option>`).join('');
       $('#vjump').value = had;
+      if ($('#vjump').selectedIndex < 0) $('#vjump').value = '';
     };
+    // List one level; the video that is playing stays as it is
+    function level(l) {
+      lv = l;
+      main.querySelectorAll('[data-lv]').forEach((s) => { s.hidden = s.dataset.lv !== l; });
+      main.querySelectorAll('[data-l]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.l === l));
+      box.scrollTop = 0;
+      jump();
+      marks();
+    }
     const play = () => { const r = v.play(); if (r) r.catch(() => { /* blocked or failed: the player's own button, or the message below, takes over */ }); };
 
     // Show video k; at = start position in seconds
@@ -118,7 +140,9 @@
       save();
       $('#vinfo').innerHTML = `<p class="tag">${A.mLabel(c, m)} · ${L(c.title)}</p><h2>${L(m.title)}</h2><p><a href="${A.base(c, m)}">${L(['閱讀這個單元', 'Read this module'])} →</a></p>`;
       tag($('#vinfo'));
-      $('#vpos').textContent = `${i + 1} / ${LIST.length}`;
+      if (lvOf(id) !== lv) level(lvOf(id));
+      const mine = inLv(lv);
+      $('#vpos').textContent = `${mine.indexOf(LIST[i]) + 1} / ${mine.length}`;
       $('[data-go="-1"]').disabled = i === 0;
       $('[data-go="1"]').disabled = i === LIST.length - 1;
       main.querySelectorAll('[data-vid]').forEach((a) => {
@@ -127,7 +151,7 @@
       // the address follows the video without a new page load, so full screen and playback go on
       history.replaceState(null, '', '#/videos/' + id);
       if ('mediaSession' in navigator && window.MediaMetadata) {
-        navigator.mediaSession.metadata = new MediaMetadata({ title: T(m.title), artist: 'CFA Level I · ' + T(c.title), artwork: [{ src: new URL(file(id) + '.jpg', location.href.split('#')[0]).href, type: 'image/jpeg' }] });
+        navigator.mediaSession.metadata = new MediaMetadata({ title: T(m.title), artist: `CFA ${LV.find(([l]) => l === lv)[1]} · ` + T(c.title), artwork: [{ src: new URL(file(id) + '.jpg', location.href.split('#')[0]).href, type: 'image/jpeg' }] });
       }
       if (go) play();
     }
@@ -165,6 +189,11 @@
       show(LIST.findIndex(({ m }) => m.id === a.dataset.vid), true);
       if (v.getBoundingClientRect().top < 0) v.scrollIntoView({ block: 'center' });
     });
+    main.querySelectorAll('[data-l]').forEach((b) => b.addEventListener('click', () => {
+      level(b.dataset.l);
+      const a = $('.vscroll [aria-current]');
+      if (a && lvOf(a.dataset.vid) === lv) scrollTo(a, 60);
+    }));
     $('#vauto').addEventListener('change', (e) => { V.auto = e.target.checked; save(); });
     $('#vjump').addEventListener('change', (e) => { const s = $(`[data-topic="${e.target.value}"]`); if (s) scrollTo(s, 0); });
     if ('mediaSession' in navigator) {
@@ -174,8 +203,6 @@
     }
 
     onLang(jump);
-    jump();
-    marks();
     show(LIST.findIndex(({ m }) => m.id === first), false, first === V.last ? V.t : 0);
   }
 })();

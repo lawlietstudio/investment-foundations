@@ -94,6 +94,20 @@ def rest_checks(pg, go, info):
     check("playlist autoplay off", now() == [order[2]] * 3, now())
     go(pg, f"#/videos/{order[-1]}", 200)
     check("playlist link to one video", now() == [order[-1]] * 3 and pg.is_disabled("[data-go='1']"), now())
+    # one level at a time; the last video of a level leads on to the next level
+    lv = lambda v: v[:2] if v[:2] in ("l2", "l3") else "l1"
+    shown = lambda: pg.evaluate("[...document.querySelectorAll('[data-vid]')].filter((a) => a.offsetParent).map((a) => a.dataset.vid)")
+    pg.check("#vauto")
+    levels = list(dict.fromkeys(map(lv, order)))
+    for l in levels:
+        mine = [v for v in order if lv(v) == l]
+        go(pg, f"#/videos/{l}", 200)
+        check(f"playlist {l}", shown() == mine and lv(now()[0]) == l, f"{len(shown())} shown, at {now()}")
+        go(pg, f"#/videos/{mine[-1]}", 200)
+        check(f"playlist {l} position", pg.inner_text("#vpos") == f"{len(mine)} / {len(mine)}", pg.inner_text("#vpos"))
+        if l != levels[-1]:
+            pg.evaluate(ended)
+            check(f"playlist after {l}", now()[0] == order[order.index(mine[-1]) + 1] and shown()[0] == now()[0], now())
 
     # glossary
     go(pg, "#/glossary")

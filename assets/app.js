@@ -186,7 +186,7 @@
     </div>
     <h2>${L(['其他', 'Also here'])}</h2>
     <div class="more">
-      <a href="#/videos"><b>${L(['影片播放清單', 'Video playlist'])}</b><span>${L(['CFA Level I 全部影片，一條接一條自動播放。', 'Every CFA Level I video, playing one after another.'])}</span></a>
+      <a href="#/videos"><b>${L(['影片播放清單', 'Video playlist'])}</b><span>${L(['CFA 課程的影片，一條接一條自動播放。', 'The CFA videos, playing one after another.'])}</span></a>
       <a href="#/exam"><b>${L(['模擬考', 'Mock exam'])}</b><span>${L(['按課程選擇的計時練習，交卷後有成績分析。', 'Timed practice for each programme, with a breakdown of your results.'])}</span></a>
       <a href="#/glossary"><b>${L(['詞彙表', 'Glossary'])}</b><span>${L(['所有單元的關鍵詞，可以用中文或英文搜尋。', 'Key terms from every module, searchable in Chinese or English.'])}</span></a>
       <a href="extras/trs.html"><b>${L(['延伸專題：TRS 由淺入深', 'Extra: total return swaps'])}</b><span>${L(['衍生工具的深入專題，附現金流計算器。', 'A derivatives deep dive with a cash-flow calculator.'])}</span></a>
@@ -200,7 +200,7 @@
     const x = INFO[p];
     const go = S.lasts[p] || `#/${cs[0].id}/m${cs[0].modules[0].n}`;
     return crumbs([[null, x.h]]) + (tabOf(p).id === 'cfa' ? levelSeg(p) : '') + `<h1>${L(x.h)}</h1>${p === 'csc' ? cscIntro() : B(x.text[0], x.text[1])}
-      ${doneLine(d, n)}<p class="acts"><a class="btn" href="${go}">${S.lasts[p] ? L(['繼續上次進度', 'Continue where you left off']) : L(['開始', 'Start'])} →</a> <a class="btn ghost" href="#/exam/${p}">${L(['模擬考', 'Mock exam'])}</a>${p === 'l1' ? ` <a class="btn ghost" href="#/videos">${L(['連續播放影片', 'Play all videos'])}</a>` : ''}</p>
+      ${doneLine(d, n)}<p class="acts"><a class="btn" href="${go}">${S.lasts[p] ? L(['繼續上次進度', 'Continue where you left off']) : L(['開始', 'Start'])} →</a> <a class="btn ghost" href="#/exam/${p}">${L(['模擬考', 'Mock exam'])}</a>${cs.some((c) => c.modules.some((m) => (window.IF_VIDEOS || {})[m.id])) ? ` <a class="btn ghost" href="#/videos/${p}">${L(['連續播放影片', 'Play all videos'])}</a>` : ''}</p>
       <div class="courses">${cs.map(courseRow).join('')}</div>`;
   }
 
@@ -265,10 +265,11 @@
   }
 
   // Lesson video of a module, when there is one (content/videos.js). Loads only when played.
+  IF.videoFile = (id) => `videos/${/^l[23]/.test(id) ? id.slice(0, 2) : 'l1'}/${id}`;
   function video(m) {
     const len = (window.IF_VIDEOS || {})[m.id];
     if (!len) return '';
-    const f = `videos/l1/${m.id}`;
+    const f = IF.videoFile(m.id);
     return `<figure class="vid"><video controls playsinline preload="none" poster="${f}.jpg" src="${f}.mp4" aria-label="${m.title[1]}"></video><figcaption>${L([`單元影片 · ${len} · 英語旁白（AI 語音），中英字幕`, `Module video · ${len} · English narration (AI voice), Chinese and English subtitles`])} · <a href="#/videos/${m.id}">${L(['在播放清單連續播放', 'Play in the playlist'])}</a></figcaption></figure>`;
   }
 

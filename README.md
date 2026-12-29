@@ -95,7 +95,7 @@ assets/widgets-pc.js  CFA Level I 投資組合建構的計算器（有效前緣�
 assets/widgets-l2.js  CFA Level II 的計算器（多元迴歸配適、邏輯迴歸、AR(1)、混淆矩陣等）；共用 `IF.tool` 小工具
 assets/widgets-l3.js  CFA Level III 的書寫題練習（`essay`：作答、看參考答案、自評）和計算器
 assets/widgets-csc.js CSC 的計算器（勞動力調查比率、CPI 通脹、加元匯率對進出口商的影響、加拿大銀行操作範圍和浮息按揭、國庫券價格、應計利息、兩隻債券的利率衝擊、孳息曲線形狀、利率重設優先股、加拿大保證金戶口、供股的認股權價值、包銷和代理發行的比較、移動平均線交叉、流動性和風險比率、營運表現和價值比率、三個情境的預期回報、組合偏離和重新平衡、互惠基金 NAVPS、調整成本基礎、ETF 溢價和交易成本、槓桿 ETF 的每日重設、好淡倉持倉、最大跌幅、封閉式基金折讓、獨立基金保證、指數掛鈎票據、投資收入的聯邦稅、RRSP 和 TFSA 比較、收費制和佣金制戶口比較、VWAP）
-assets/videos.js      影片播放清單（`#/videos`）：連續播放、記住上次位置和看過的影片；新增影片時，封面另存一張 240 px 闊的縮圖到 `videos/l1/thumb/`
+assets/videos.js      影片播放清單（`#/videos`）：連續播放、記住上次位置和看過的影片；新增影片時，封面另存一張 240 px 闊的縮圖到 `videos/l1/thumb/`（Level II、III 用 `videos/l2/`、`videos/l3/`）
 assets/exam.js        模擬考：抽題、計時、作答、成績分析和紀錄
 content/courses.js    Investment Foundations：5 個課程、23 個單元的大綱
 content/c1/m1.js …    每個單元一個檔案（講解、測驗、詞彙）

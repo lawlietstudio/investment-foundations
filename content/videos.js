@@ -1,4 +1,4 @@
-/* Modules that have a video: module id -> length. Files: videos/l1/<id>.mp4 and <id>.jpg (poster). */
+/* Modules that have a video: module id -> length. Files: videos/l1/<id>.mp4 and <id>.jpg (poster); ids that start with l2 or l3 are in videos/l2 and videos/l3. */
 window.IF_VIDEOS = {
   qm1: '4:47',
   qm2: '4:37',
@@ -101,5 +101,13 @@ window.IF_VIDEOS = {
   et7: '2:18',
   et8: '2:13',
   et9: '2:11',
-  et10: '2:22'
+  et10: '2:22',
+  l2qm1: '3:10',
+  l2qm2: '3:02',
+  l2qm3: '2:47',
+  l2qm4: '3:11',
+  l2qm5: '3:05',
+  l2qm6: '2:56',
+  l2qm7: '3:03',
+  l2ec1: '3:58'
 };
