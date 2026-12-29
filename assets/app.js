@@ -155,7 +155,7 @@
       text: ['按 2027 年課程大綱，重點由認識工具轉為應用和估值。正式考試有 22 組題目，每組先閱讀個案，再答 4 條選擇題；分兩節，每節 132 分鐘。每個 LM 都有影片。', 'Follows the 2027 curriculum, moving from knowing the tools to applying them and valuing assets. The exam has 22 item sets, each a case with 4 multiple-choice questions, in two sessions of 132 minutes. Every LM has a video.'] },
     l3: { h: ['CFA Level III', 'CFA Level III'],
       sub: ['核心 28 個 LM · 三條專修路徑 22 個 LM', '28 core LMs · 22 LMs in three pathways'],
-      text: ['按 2027 年課程大綱，重點是資產配置和組合管理。考生修讀全部核心科目，再由投資組合管理、私人市場和私人財富三條專修路徑中選一條。正式考試一半是個案選擇題，一半是書寫題，分兩節，每節 132 分鐘；每個 LM 都有書寫題練習和參考答案。', 'Follows the 2027 curriculum, centred on asset allocation and portfolio management. Candidates take every core topic plus one of three pathways: portfolio management, private markets or private wealth. Half the exam is case-based multiple choice and half written answers, in two sessions of 132 minutes; every LM has written-answer practice with model answers.'] },
+      text: ['按 2027 年課程大綱，重點是資產配置和組合管理。考生修讀全部核心科目，再由投資組合管理、私人市場和私人財富三條專修路徑中選一條。正式考試一半是個案選擇題，一半是書寫題，分兩節，每節 132 分鐘；每個 LM 都有影片、書寫題練習和參考答案。', 'Follows the 2027 curriculum, centred on asset allocation and portfolio management. Candidates take every core topic plus one of three pathways: portfolio management, private markets or private wealth. Half the exam is case-based multiple choice and half written answers, in two sessions of 132 minutes; every LM has a video and written-answer practice with model answers.'] },
     csc: { h: ['加拿大證券課程（CSC）', 'Canadian Securities Course (CSC)'],
       sub: ['8 個部分 · 27 章', '8 sections · 27 chapters'] }
   };
@@ -181,7 +181,7 @@
     </section>
     <div class="pcards">
       ${card(TABS[0], INFO.if.sub, INFO.if.text)}
-      ${card(TABS[1], [`${levels().map((p) => PROGS.find((x) => x.id === p).name[0].replace('CFA ', '')).join('、')}`, levels().map((p) => PROGS.find((x) => x.id === p).name[0].replace('CFA ', '')).join(', ')], ['按 CFA® Program 2027 年課程大綱編排，附計算器、測驗和模擬考；Level I 和 Level II 每個 LM 都有影片。', 'Follows the CFA® Program 2027 curriculum outline, with calculators, quizzes and mock exams; every Level I and Level II LM has a video.'])}
+      ${card(TABS[1], [`${levels().map((p) => PROGS.find((x) => x.id === p).name[0].replace('CFA ', '')).join('、')}`, levels().map((p) => PROGS.find((x) => x.id === p).name[0].replace('CFA ', '')).join(', ')], ['按 CFA® Program 2027 年課程大綱編排，附計算器、測驗和模擬考；每個 LM 都有影片。', 'Follows the CFA® Program 2027 curriculum outline, with calculators, quizzes and mock exams; every LM has a video.'])}
       ${card(TABS[2], INFO.csc.sub, ['按 CSI 舊版加拿大證券課程的公開大綱編排，附新版 CSC1 的對照表。', 'Follows the public outline of CSI’s legacy Canadian Securities Course, with a map to the new CSC1.'])}
     </div>
     <h2>${L(['其他', 'Also here'])}</h2>
