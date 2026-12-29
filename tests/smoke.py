@@ -76,6 +76,25 @@ def rest_checks(pg, go, info):
         check(f"tab {tab}", ids and ids[0] == first and len(progs) == 1, ids)
         check(f"tab {tab} highlighted", pg.inner_text(".tabs a[aria-current]").strip() != "", "none")
 
+    # video playlist: lists every video, "next" and the end of a video move on, autoplay can be turned off
+    go(pg, "#/videos", 200)
+    vids = pg.evaluate("Object.keys(IF_VIDEOS)")
+    now = lambda: pg.evaluate("[document.querySelector('.vscroll [aria-current]').dataset.vid, location.hash.split('/')[2], document.querySelector('#vv').src.split('/').pop().split('.')[0]]")
+    order = pg.evaluate("[...document.querySelectorAll('[data-vid]')].map((a) => a.dataset.vid)")
+    check("playlist lists every video", sorted(order) == sorted(vids), f"{len(order)} of {len(vids)}")
+    check("playlist starts at the first video", now() == [order[0]] * 3, now())
+    pg.click("[data-go='1']")
+    check("playlist next", now() == [order[1]] * 3, now())
+    ended = "document.querySelector('#vv').dispatchEvent(new Event('ended'))"
+    pg.evaluate(ended)
+    check("playlist autoplay", now() == [order[2]] * 3, now())
+    check("playlist watched mark", pg.evaluate("[...document.querySelectorAll('.seen')].map((a) => a.dataset.vid)") == [order[1]], "wrong marks")
+    pg.uncheck("#vauto")
+    pg.evaluate(ended)
+    check("playlist autoplay off", now() == [order[2]] * 3, now())
+    go(pg, f"#/videos/{order[-1]}", 200)
+    check("playlist link to one video", now() == [order[-1]] * 3 and pg.is_disabled("[data-go='1']"), now())
+
     # glossary
     go(pg, "#/glossary")
     check("glossary count", f"{info['terms']} / {info['terms']}" in pg.inner_text("#gn"), pg.inner_text("#gn"))
@@ -179,7 +198,7 @@ def run(part):
           quizzes: IF_COURSES.flatMap((c) => c.modules.filter((m) => m.file).map((m) => ['#/' + c.id + '/m' + m.n + '/quiz', IF.mods[m.id].quiz.map((q) => q[3])])),
           terms: Object.values(IF.mods).reduce((s, m) => s + m.terms.length, 0)
         })""")
-        routes = ["#/", "#/if", "#/l1", "#/l2", "#/l3", "#/csc", "#/glossary", "#/about", "#/exam"] + info["routes"]
+        routes = ["#/", "#/if", "#/l1", "#/l2", "#/l3", "#/csc", "#/glossary", "#/about", "#/exam", "#/videos"] + info["routes"]
 
         # every page renders
         for r in routes[i0::step] if kind == "pages" else []:
@@ -211,7 +230,7 @@ def run(part):
 def main():
     n = max(1, min(4, (os.cpu_count() or 2) // 2))
     parts = [("rest", 0, 1)] + [(k, i, n) for k in ("phone", "quiz", "pages") for i in range(n)]
-    with ProcessPoolExecutor(max_workers=min(len(parts), max(2, min(9, os.cpu_count() or 2)))) as pool:
+    with ProcessPoolExecutor(max_workers=min(len(parts), max(2, min(13, os.cpu_count() or 2)))) as pool:
         done = list(pool.map(run, parts))
     found = [p for d in done for p in d[0]]
     _, pages, quizzes, terms = done[0]

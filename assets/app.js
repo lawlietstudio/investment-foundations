@@ -186,6 +186,7 @@
     </div>
     <h2>${L(['其他', 'Also here'])}</h2>
     <div class="more">
+      <a href="#/videos"><b>${L(['影片播放清單', 'Video playlist'])}</b><span>${L(['CFA Level I 全部影片，一條接一條自動播放。', 'Every CFA Level I video, playing one after another.'])}</span></a>
       <a href="#/exam"><b>${L(['模擬考', 'Mock exam'])}</b><span>${L(['按課程選擇的計時練習，交卷後有成績分析。', 'Timed practice for each programme, with a breakdown of your results.'])}</span></a>
       <a href="#/glossary"><b>${L(['詞彙表', 'Glossary'])}</b><span>${L(['所有單元的關鍵詞，可以用中文或英文搜尋。', 'Key terms from every module, searchable in Chinese or English.'])}</span></a>
       <a href="extras/trs.html"><b>${L(['延伸專題：TRS 由淺入深', 'Extra: total return swaps'])}</b><span>${L(['衍生工具的深入專題，附現金流計算器。', 'A derivatives deep dive with a cash-flow calculator.'])}</span></a>
@@ -199,7 +200,7 @@
     const x = INFO[p];
     const go = S.lasts[p] || `#/${cs[0].id}/m${cs[0].modules[0].n}`;
     return crumbs([[null, x.h]]) + (tabOf(p).id === 'cfa' ? levelSeg(p) : '') + `<h1>${L(x.h)}</h1>${p === 'csc' ? cscIntro() : B(x.text[0], x.text[1])}
-      ${doneLine(d, n)}<p class="acts"><a class="btn" href="${go}">${S.lasts[p] ? L(['繼續上次進度', 'Continue where you left off']) : L(['開始', 'Start'])} →</a> <a class="btn ghost" href="#/exam/${p}">${L(['模擬考', 'Mock exam'])}</a></p>
+      ${doneLine(d, n)}<p class="acts"><a class="btn" href="${go}">${S.lasts[p] ? L(['繼續上次進度', 'Continue where you left off']) : L(['開始', 'Start'])} →</a> <a class="btn ghost" href="#/exam/${p}">${L(['模擬考', 'Mock exam'])}</a>${p === 'l1' ? ` <a class="btn ghost" href="#/videos">${L(['連續播放影片', 'Play all videos'])}</a>` : ''}</p>
       <div class="courses">${cs.map(courseRow).join('')}</div>`;
   }
 
@@ -268,7 +269,7 @@
     const len = (window.IF_VIDEOS || {})[m.id];
     if (!len) return '';
     const f = `videos/l1/${m.id}`;
-    return `<figure class="vid"><video controls playsinline preload="none" poster="${f}.jpg" src="${f}.mp4" aria-label="${m.title[1]}"></video><figcaption>${L([`單元影片 · ${len} · 英語旁白（AI 語音），中英字幕`, `Module video · ${len} · English narration (AI voice), Chinese and English subtitles`])}</figcaption></figure>`;
+    return `<figure class="vid"><video controls playsinline preload="none" poster="${f}.jpg" src="${f}.mp4" aria-label="${m.title[1]}"></video><figcaption>${L([`單元影片 · ${len} · 英語旁白（AI 語音），中英字幕`, `Module video · ${len} · English narration (AI voice), Chinese and English subtitles`])} · <a href="#/videos/${m.id}">${L(['在播放清單連續播放', 'Play in the playlist'])}</a></figcaption></figure>`;
   }
 
   function modulePage({ c, m }) {
@@ -435,7 +436,7 @@
     const on = (id) => (own === id ? ' aria-current="true"' : '');
     $('#tabs').innerHTML = `<a class="th" href="#/"${a ? '' : ' aria-current="true"'} title="${T(['首頁', 'Home'])}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 3 2.5 11.2l1.300 1.500L5 11.700V20a1 1 0 0 0 1 1h4.500v-6h3v6H18a1 1 0 0 0 1-1v-8.300l1.200 1 1.300-1.500z"/></svg><span class="vh">${L(['首頁', 'Home'])}</span></a>` +
       TABS.map((t) => `<a href="#/${tabProg(t)}"${on(t.id)}><span class="tl">${L(t.name)}</span><span class="ts" aria-hidden="true">${t.short}</span></a>`).join('') +
-      `<a class="tx" href="#/exam"${on('exam')}>${L(['模擬考', 'Mock exam'])}</a><a class="tx" href="#/glossary"${on('glossary')}>${L(['詞彙表', 'Glossary'])}</a>`;
+      `<a class="tx" href="#/videos"${on('videos')}>${L(['影片', 'Videos'])}</a><a class="tx" href="#/exam"${on('exam')}>${L(['模擬考', 'Mock exam'])}</a><a class="tx" href="#/glossary"${on('glossary')}>${L(['詞彙表', 'Glossary'])}</a>`;
     tag($('#tabs'));
   }
   function renderSide() {
@@ -460,7 +461,7 @@
       }
       return s + '</div>';
     }).join('');
-    h += `<div class="sx"><a href="#/exam"${cid === 'exam' ? ' aria-current="page"' : ''}>${L(['模擬考', 'Mock exam'])}</a><a href="#/glossary">${L(['詞彙表', 'Glossary'])}</a><a href="extras/trs.html">${L(['延伸專題：TRS', 'Extra: TRS deep dive'])}</a><a href="#/about">${L(['關於本網站', 'About this site'])}</a></div>`;
+    h += `<div class="sx"><a href="#/videos"${cid === 'videos' ? ' aria-current="page"' : ''}>${L(['影片播放清單', 'Video playlist'])}</a><a href="#/exam"${cid === 'exam' ? ' aria-current="page"' : ''}>${L(['模擬考', 'Mock exam'])}</a><a href="#/glossary">${L(['詞彙表', 'Glossary'])}</a><a href="extras/trs.html">${L(['延伸專題：TRS', 'Extra: TRS deep dive'])}</a><a href="#/about">${L(['關於本網站', 'About this site'])}</a></div>`;
     const side = $('#side');
     side.innerHTML = h;
     tag(side);
@@ -495,6 +496,7 @@
     let page = 'other';
     if (!parts.length) { html = home(); page = 'home'; }
     else if (parts[0] === 'exam' && IF.examPage) { const r = IF.examPage(parts); html = r.html; after = r.after; page = 'exam'; }
+    else if (parts[0] === 'videos' && IF.videosPage) { const r = IF.videosPage(parts); html = r.html; after = r.after; page = 'videos'; }
     else if (parts[0] === 'glossary') html = glossaryPage();
     else if (parts[0] === 'about') html = aboutPage();
     else if (parts.length === 1 && coursesOf(parts[0]).length) { html = progPage(parts[0]); page = 'prog'; }
@@ -579,7 +581,7 @@
   const ro = new ResizeObserver(() => document.documentElement.style.setProperty('--hdr', hdr.offsetHeight + 'px'));
   ro.observe(hdr);
 
-  /* helpers for assets/exam.js */
+  /* helpers for assets/exam.js and assets/videos.js */
   IF.app = { COURSES, PROGS, progOf, coursesOf, block, cLabel, mLabel, flat, base, bar, crumbs, list, notFound, courseById, route, loadAll: () => loadAll() };
 
   /* ---------- start ---------- */
