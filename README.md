@@ -5,7 +5,7 @@
 - **Investment Foundations**：按 CFA Institute Investment Foundations® 證書公開的課程大綱編排，5 個課程、23 個單元、118 課。
 - **CFA Level I**：按 CFA® Program Level I 2027 年課程大綱（適用於 2027 年 2 月起的考試）編排，10 個科目、102 個 learning modules、311 課，已全部完成。
 - **CFA Level II**：按 CFA® Program Level II 2027 年課程大綱編排，10 個科目、51 個 learning modules；10 個科目全部完成。模擬考以個案題組出題。
-- **CFA Level III**：按 2027 年課程大綱編排，5 個核心科目 28 個 learning modules，另加三條專修路徑（投資組合管理、私人市場、私人財富）共 22 個；按科目陸續加入，現況見網站「關於」頁。每個 LM 有書寫題練習和參考答案，模擬考以個案題組出題。
+- **CFA Level III**：按 2027 年課程大綱編排，5 個核心科目 28 個 learning modules，另加三條專修路徑（投資組合管理、私人市場、私人財富）共 22 個；全部完成。每個 LM 有書寫題練習和參考答案，模擬考以個案題組出題。
 - **CSC 加拿大證券課程**：按 CSI 舊版 Canadian Securities Course® 的公開大綱編排，8 個部分、27 章、94 課，全部完成。CSI 在 2026 年 11 月以新版 Canadian Securities Certificate 取代舊版；CSC 分頁有新版 CSC1 各課的對照表。
 
 所有講解、例子、互動練習和測驗題目都是原創內容，並非 CFA Institute 或 CSI 的教材，與兩者都沒有任何關係。CFA® 和 Chartered Financial Analyst® 是 CFA Institute 擁有的商標；CSC® 和 Canadian Securities Course 是 Canadian Securities Institute 的商標。

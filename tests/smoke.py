@@ -76,14 +76,6 @@ def rest_checks(pg, go, info):
         check(f"tab {tab}", ids and ids[0] == first and len(progs) == 1, ids)
         check(f"tab {tab} highlighted", pg.inner_text(".tabs a[aria-current]").strip() != "", "none")
 
-    # every module quiz
-    for r, answers in info["quizzes"]:
-        go(pg, r)
-        for i, a in enumerate(answers):
-            pg.click(f".opt[data-q='{i}'][data-o='{a}']")
-        n = len(answers)
-        check(f"quiz {r}", f"{n} / {n}" in pg.inner_text("#qs"), pg.inner_text("#qs"))
-
     # glossary
     go(pg, "#/glossary")
     check("glossary count", f"{info['terms']} / {info['terms']}" in pg.inner_text("#gn"), pg.inner_text("#gn"))
@@ -143,9 +135,19 @@ def rest_checks(pg, go, info):
     check("CSC four options", len(pg.query_selector_all("#xq .xo")) == 4, "not four options")
 
 
+def quiz_checks(pg, go, quizzes):
+    for r, answers in quizzes:
+        go(pg, r)
+        for i, a in enumerate(answers):
+            pg.click(f".opt[data-q='{i}'][data-o='{a}']")
+        n = len(answers)
+        check(f"quiz {r}", f"{n} / {n}" in pg.inner_text("#qs"), pg.inner_text("#qs"))
+
+
 def run(part):
-    """One share of the checks, in its own process and browser: ("pages", i, n) and ("phone", i, n) take
-    every n-th page, "rest" does the tabs, quizzes, glossary and mock exams. Returns (problems, info)."""
+    """One share of the checks, in its own process and browser: ("pages", i, n), ("phone", i, n) and
+    ("quiz", i, n) take every n-th page or quiz, "rest" does the tabs, glossary and mock exams.
+    Returns (problems, info)."""
     kind, i0, step = part
     problems.clear()
     errors.clear()
@@ -186,6 +188,8 @@ def run(part):
             check(f"render {r}", res["h1"] and "找不到" not in res["h1"] and not res["empty"] and not res["bad"], res)
         if kind == "rest":
             rest_checks(pg, go, info)
+        if kind == "quiz":
+            quiz_checks(pg, go, info["quizzes"][i0::step])
         pg.close()
 
         # phones: nothing scrolls sideways, in any language
@@ -206,7 +210,7 @@ def run(part):
 
 def main():
     n = max(1, min(4, (os.cpu_count() or 2) // 2))
-    parts = [("rest", 0, 1)] + [(k, i, n) for k in ("pages", "phone") for i in range(n)]
+    parts = [("rest", 0, 1)] + [(k, i, n) for k in ("phone", "quiz", "pages") for i in range(n)]
     with ProcessPoolExecutor(max_workers=min(len(parts), max(2, min(9, os.cpu_count() or 2)))) as pool:
         done = list(pool.map(run, parts))
     found = [p for d in done for p in d[0]]

@@ -315,4 +315,60 @@
       note: () => ['假設現金流每年相同，特許期滿後沒有剩餘價值，未計稅。', 'Level cash flow, no value after the concession ends, tax ignored.']
     });
   };
+
+  const annu = (r, n) => (Math.abs(r) > 1e-9 ? (1 - Math.pow(1 + r, -n)) / r : n);
+
+  /* pwmecon: adviser economics by client segment. */
+  W.pwmecon = function (el, p, h) {
+    tool(el, p, h, {
+      in: [['a', ['每位客戶資產（百萬）', 'Assets per client (m)'], 3, '0.5', 'min="0"'], ['n', ['客戶數目', 'Number of clients'], 80, '5', 'min="1"'], ['f', ['費率（%）', 'Fee rate (%)'], 0.9, '0.05', 'min="0"'], ['p', ['顧問分成（%）', 'Adviser payout (%)'], 40, '5', 'min="0" max="100"'], ['c', ['每位客戶服務成本（千）', 'Service cost per client (k)'], 9, '1', 'min="0"']],
+      out: (v) => { const rev = v.a * v.n * v.f / 100, pay = rev * v.p / 100, cost = v.c * v.n / 1000, m = rev - pay - cost; return [[['管理資產（百萬）', 'Assets managed (m)'], fmt(v.a * v.n, 0)], [['收入（百萬）', 'Revenue (m)'], fmt(rev, 2)], [['顧問報酬（百萬）', 'Adviser pay (m)'], fmt(pay, 2)], [['利潤（百萬）', 'Margin (m)'], sgn(m, 2), tone(m)], [['利潤率', 'Margin rate'], rev ? pc(m / rev * 100, 0) : '—'], [['每位客戶打和資產（百萬）', 'Break-even assets per client (m)'], v.f * (100 - v.p) > 0 ? fmt(v.c / 1000 / (v.f / 100 * (1 - v.p / 100)), 2) : '—']]; },
+      note: () => ['客戶資產低於打和點，便要用數碼或小組服務，而非專屬顧問。', 'Clients below break-even need digital or team service, not a dedicated adviser.']
+    });
+  };
+
+  /* hbs: economic (holistic) balance sheet. */
+  W.hbs = function (el, p, h) {
+    tool(el, p, h, {
+      in: [['f', ['金融資產（千）', 'Financial assets (k)'], 800, '50', 'min="0"'], ['h', ['物業（千）', 'Property (k)'], 900, '50', 'min="0"'], ['d', ['負債（千）', 'Debts (k)'], 500, '50', 'min="0"'], ['w', ['稅後年薪（千）', 'After-tax salary (k)'], 120, '10', 'min="0"'], ['g', ['加薪（%）', 'Pay growth (%)'], 2, '0.5', ''], ['r', ['人力資本折現率（%）', 'Discount rate on salary (%)'], 6, '0.5', 'min="0"'], ['n', ['工作年期', 'Working years left'], 25, '1', 'min="0"'], ['s', ['每年支出（千）', 'Yearly spending (k)'], 90, '5', 'min="0"'], ['m', ['支出年期', 'Spending years'], 50, '1', 'min="1"'], ['q', ['支出實質折現率（%）', 'Real rate on spending (%)'], 3, '0.5', 'min="0"']],
+      out: (v) => { const j = (1 + v.r / 100) / (1 + v.g / 100) - 1, hc = v.w * annu(j, v.n), sp = v.s * annu(v.q / 100, v.m), net = v.f + v.h - v.d, e = net + hc - sp; return [[['傳統淨值', 'Traditional net worth'], fmt(net, 0)], [['人力資本', 'Human capital'], fmt(hc, 0)], [['終生支出現值', 'PV of lifetime spending'], fmt(sp, 0)], [['經濟淨值', 'Economic net worth'], sgn(e, 0), tone(e)], [['人力資本佔總資產', 'Human capital as share of assets'], pc(hc / Math.max(1, v.f + v.h + hc) * 100, 0)]]; },
+      note: (v) => ['經濟淨值大於零，表示現有資源足夠支付計劃支出。加薪和支出以同一口徑（實質）輸入。', 'Economic net worth above zero means resources cover planned spending. Enter pay growth and rates on the same (real) basis.']
+    });
+  };
+
+  /* taxacct: after-tax value by account type. */
+  W.taxacct = function (el, p, h) {
+    tool(el, p, h, {
+      in: [['a', ['稅前投入', 'Pre-tax contribution'], 10000, '1000', 'min="0"'], ['r', ['回報（%）', 'Return (%)'], 6, '0.5', ''], ['n', ['年期', 'Years'], 25, '1', 'min="1"'], ['t0', ['現時稅率（%）', 'Tax rate now (%)'], 40, '5', 'min="0" max="90"'], ['t1', ['提取時稅率（%）', 'Tax rate at withdrawal (%)'], 25, '5', 'min="0" max="90"'], ['ti', ['投資收益稅率（%）', 'Tax on investment return (%)'], 25, '5', 'min="0" max="90"']],
+      out: (v) => { const g = (x) => Math.pow(1 + x / 100, v.n), k = v.a * (1 - v.t0 / 100), A = v.a * g(v.r) * (1 - v.t1 / 100), B = k * g(v.r), C = k * g(v.r * (1 - v.ti / 100)), D = k * (g(v.r) * (1 - v.ti / 100) + v.ti / 100), best = Math.max(A, B, C, D), o = (z, e, x) => [[z, e], fmt(x, 0), x === best ? 'ok' : '']; return [o('遞延稅戶口（提取時交稅）', 'Tax-deferred (taxed on withdrawal)', A), o('免稅戶口（投入前交稅）', 'Tax-exempt (taxed before)', B), o('應稅，每年交稅', 'Taxable, taxed yearly', C), o('應稅，出售時交稅', 'Taxable, taxed on sale', D)]; },
+      note: (v) => (v.t1 < v.t0 ? ['提取時稅率較低：遞延稅戶口佔優。', 'A lower rate at withdrawal favours the tax-deferred account.'] : v.t1 > v.t0 ? ['提取時稅率較高：先交稅的免稅戶口佔優。', 'A higher rate later favours paying tax now in the tax-exempt account.'] : ['兩個時期稅率相同：遞延稅和免稅戶口結果一樣。', 'With equal rates, tax-deferred and tax-exempt accounts tie.'])
+    });
+  };
+
+  /* insneed: life insurance by two methods. */
+  W.insneed = function (el, p, h) {
+    tool(el, p, h, {
+      in: [['w', ['稅後年薪（千）', 'After-tax salary (k)'], 120, '10', 'min="0"'], ['x', ['本人開支（千）', 'Own expenses (k)'], 30, '5', 'min="0"'], ['n', ['工作年期', 'Working years left'], 20, '1', 'min="0"'], ['r', ['實質折現率（%）', 'Real discount rate (%)'], 3, '0.5', 'min="0"'], ['f', ['家庭每年需要（千）', 'Family need per year (k)'], 80, '5', 'min="0"'], ['m', ['需要年期', 'Years of need'], 35, '1', 'min="0"'], ['s', ['配偶收入（千）', "Spouse's income (k)"], 40, '5', 'min="0"'], ['k', ['配偶工作年期', "Spouse's working years"], 20, '1', 'min="0"'], ['d', ['即時需要和還債（千）', 'Immediate needs and debts (k)'], 400, '50', 'min="0"'], ['a', ['現有資產和保險（千）', 'Assets and cover now (k)'], 700, '50', 'min="0"']],
+      out: (v) => { const r = v.r / 100, hl = Math.max(0, v.w - v.x) * annu(r, v.n), need = v.f * annu(r, v.m) - v.s * annu(r, v.k) + v.d, gap = Math.max(0, need - v.a); return [[['人命價值法', 'Human life value method'], fmt(hl, 0)], [['家庭需要現值', "Present value of family's needs"], fmt(need, 0)], [['需要分析法：需加買', 'Needs analysis: extra cover'], fmt(gap, 0), gap > 0 ? 'bad' : 'ok']]; },
+      note: () => ['人命價值法取代收入；需要分析法填補家庭缺口。現金流以年底計，未計稅和通脹差異。', 'Human life value replaces income; needs analysis fills the family gap. Year-end cash flows, tax and inflation differences ignored.']
+    });
+  };
+
+  /* concpos: ways to handle a concentrated stock. */
+  W.concpos = function (el, p, h) {
+    tool(el, p, h, {
+      in: [['v', ['持股市值（千）', 'Value of shares (k)'], 5000, '500', 'min="0"'], ['b', ['成本（千）', 'Cost basis (k)'], 500, '100', 'min="0"'], ['t', ['增值稅率（%）', 'Capital gains tax (%)'], 20, '1', 'min="0" max="90"'], ['l', ['貸款佔持股（%）', 'Loan to value (%)'], 75, '5', 'min="0" max="95"'], ['r', ['貸款利率（%）', 'Loan rate (%)'], 5, '0.5', 'min="0"'], ['x', ['股價變動（%）', 'Change in stock price (%)'], -40, '10', 'min="-100"'], ['m', ['分散組合回報（%）', 'Diversified return (%)'], 7, '1', '']],
+      out: (v) => { const tax = Math.max(0, v.v - v.b) * v.t / 100, s = (v.v - tax) * (1 + v.m / 100), hold = v.v * (1 + v.x / 100), L = v.v * v.l / 100, mon = v.v + L * (v.m - v.r) / 100; return [[['即時出售：稅款', 'Sell now: tax due'], fmt(tax, 0)], [['出售再分散：一年後', 'Sell and diversify: after a year'], fmt(s, 0)], [['不作為：一年後（稅前）', 'Do nothing: after a year, pre-tax'], fmt(hold, 0), tone(hold - v.v)], [['領口加借貸：一年後（稅前）', 'Collar and borrow: after a year, pre-tax'], fmt(mon, 0)]]; },
+      note: () => ['領口假設完全鎖定股價、零成本。借貸方案遞延稅項，但稅務待遇按地區而定。', 'The collar is assumed to lock the price fully at no cost. Borrowing defers tax, but treatment varies by country.']
+    });
+  };
+
+  /* giftbeq: relative value of a gift versus a bequest. */
+  W.giftbeq = function (el, p, h) {
+    tool(el, p, h, {
+      in: [['r', ['回報（%）', 'Return (%)'], 6, '0.5', ''], ['n', ['距離離世年期', 'Years to death'], 20, '1', 'min="0"'], ['tg', ['受贈人投資稅率（%）', "Recipient's tax on returns (%)"], 20, '5', 'min="0" max="90"'], ['te', ['贈與人投資稅率（%）', "Giver's tax on returns (%)"], 35, '5', 'min="0" max="90"'], ['G', ['贈與稅率（%）', 'Gift tax (%)'], 0, '5', 'min="0" max="90"'], ['E', ['遺產稅率（%）', 'Estate tax (%)'], 40, '5', 'min="0" max="90"']],
+      out: (v) => { const a = Math.pow(1 + v.r / 100 * (1 - v.tg / 100), v.n) * (1 - v.G / 100), b = Math.pow(1 + v.r / 100 * (1 - v.te / 100), v.n) * (1 - v.E / 100); return [[['每 1 元贈與的終值', 'Final value per 1 given'], fmt(a, 2)], [['每 1 元遺贈的終值', 'Final value per 1 bequeathed'], fmt(b, 2)], [['相對價值', 'Relative value'], fmt(a / b, 2), tone(a / b - 1)]]; },
+      note: () => ['相對價值大於 1，稅務上贈與較佳。未計資產稅基在離世時重訂的好處。', 'Above 1, a gift is better for tax. Any step-up in cost basis at death is ignored.']
+    });
+  };
 })();

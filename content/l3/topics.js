@@ -5,7 +5,7 @@
 */
 (function () {
   // Lesson counts of the modules written so far
-  const WRITTEN = { aa1: 3, aa2: 3, aa3: 3, aa4: 3, aa5: 3, pc1: 3, pc2: 3, pc3: 3, pc4: 3, pc5: 3, pc6: 3, pc7: 3, pm1: 3, pm2: 3, pm3: 3, dr1: 3, dr2: 3, dr3: 3, et1: 2, et2: 2, et3: 2, et4: 2, et5: 2, et6: 2, et7: 2, et8: 2, et9: 2, et10: 2, xp1: 3, xp2: 3, xp3: 3, xp4: 3, xp5: 3, xp6: 3, xp7: 3, xp8: 3, xm1: 3, xm2: 3, xm3: 3, xm4: 3, xm5: 3, xm6: 3, xm7: 3 };
+  const WRITTEN = { aa1: 3, aa2: 3, aa3: 3, aa4: 3, aa5: 3, pc1: 3, pc2: 3, pc3: 3, pc4: 3, pc5: 3, pc6: 3, pc7: 3, pm1: 3, pm2: 3, pm3: 3, dr1: 3, dr2: 3, dr3: 3, et1: 2, et2: 2, et3: 2, et4: 2, et5: 2, et6: 2, et7: 2, et8: 2, et9: 2, et10: 2, xp1: 3, xp2: 3, xp3: 3, xp4: 3, xp5: 3, xp6: 3, xp7: 3, xp8: 3, xm1: 3, xm2: 3, xm3: 3, xm4: 3, xm5: 3, xm6: 3, xm7: 3, xw1: 3, xw2: 3, xw3: 3, xw4: 3, xw5: 3, xw6: 3, xw7: 3 };
   const topic = (n, key, code, title, weight, blurb, lms, path) => ({
     id: 'l3' + key, n, code, prog: 'l3', title, weight, blurb, path: !!path,
     modules: lms.map((t, i) => {
