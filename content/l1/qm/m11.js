@@ -10,6 +10,18 @@ IF.addModule({
       id: 'l1',
       title: [`大數據與另類數據`, `Big data and alternative data`],
       blocks: [
+        ['say', [
+          [`小賣部阿姨用一本簿記錄每日賣了甚麼。這是「小數據」，一個人看得完。`,
+           `The tuck-shop lady writes down each day's sales in a notebook. That is small data: one person can read it all.`],
+          [`如果是全城一百萬人每一次拍卡、每一張照片、每一句留言呢？沒有人看得完，一張試算表也裝不下。這就是<b>大數據</b>。`,
+           `What about every card tap, photo and message from a million people? No one could read it and no spreadsheet could hold it. That is <b>big data</b>.`],
+          [`用三個問題就可以記住它的特點：有<b>幾多</b>？（數量）來得<b>幾快</b>？（速度）有<b>幾多種</b>？（多樣性）`,
+           `Three questions sum it up: <b>how much</b> is there (volume), <b>how fast</b> does it come (velocity), and <b>how many kinds</b> (variety)?`],
+          [`為甚麼投資者有興趣？想知道一間快餐店生意好不好，不用等三個月後的業績報告，數一數門外停了多少部車，今天就知道大概。這種「不是來自財務報表」的線索，就是<b>另類數據</b>。`,
+           `Why do investors care? To see whether a burger chain is doing well, you need not wait three months for its results: count the cars outside and you have an idea today. Clues like this, not from financial statements, are <b>alternative data</b>.`],
+          [`電腦喜歡整齊的表格（結構化）。照片和文字是亂的（非結構化），要先變成數字，例如「停車場有 85 部車」，才可以計算。`,
+           `Computers like neat tables, which are structured. Photos and text are messy, or unstructured, and must be turned into numbers first, such as "85 cars in the car park".`]
+        ]],
         ['p', `金融科技（fintech）泛指以科技推動的金融服務創新，例如網上銀行、流動支付、智能投顧和數據分析。它的核心燃料是大數據（big data）：規模和複雜程度超出傳統工具處理能力的數據。大數據通常用三個 V 描述，另加兩個常見的考慮：`,
               `Fintech broadly means technology-driven innovation in financial services, such as online banking, mobile payments, robo-advisers and data analytics. Its core fuel is big data: data too large and complex for traditional tools. Big data is usually described by three Vs, with two more often added:`],
         ['ul', [`<b>數量</b>（volume）：數據的規模，由 GB 到 TB 甚至更大。`,
@@ -34,6 +46,21 @@ IF.addModule({
         ['ex', `例子：在業績公佈前估計銷售額`, `Example: estimating sales before results come out`,
               `分析員用衛星圖片數算大型零售商停車場的車輛，再配合匿名的信用卡交易數據，在公司公佈季度業績前估計銷售額。如果估計明顯高於市場預期，就可能提早發現投資機會。`,
               `An analyst counts cars in a big retailer's parking lots from satellite images and combines this with anonymised card transaction data to estimate sales before the company reports its quarter. An estimate well above market expectations could flag an opportunity early.`],
+        ['st', `逐步計：由停車場照片估計銷售額`, `Step by step: from car-park photos to sales`,
+          `數字是簡化的示例。衛星圖片顯示，一間商店今季平均每日有 460 部車，去年同季是 400 部。去年同季銷售額是 2,000 萬元。`,
+          `Simplified numbers. Satellite photos show a store with an average of 460 cars a day this quarter against 400 in the same quarter last year, when sales were $20 million.`, [
+          [`車輛多了百分之幾？`,
+           `By what percentage did the number of cars grow?`,
+           `(460 − 400) ÷ 400 = 15%`],
+          [`假設每部車帶來的消費不變，銷售額也會多 15%（以萬元計）。`,
+           `If each car brings the same spending, sales should be 15% higher too (in units of $10,000).`,
+           `2,000 × 1.15 = 2,300`],
+          [`市場預期是 2,150 萬元。你的估計高出多少？`,
+           `The market expects $21.5 million. How much higher is your estimate?`,
+           `2,300 ÷ 2,150 − 1 = 7.0%`]
+          ],
+          `你的估計比市場高約 7%，可能是機會。但要記住當中的假設：車多了不一定代表買多了，所以要用其他數據（例如信用卡紀錄）核對。`,
+          `Your estimate is about 7% above the market's, which may be an opportunity. But remember the assumption: more cars need not mean more spending, so check it against other data such as card records.`],
         ['dev', `把數據變成可用的資料，通常要經過收集、清理（處理缺失值、錯誤和重複）、儲存、搜尋和傳送幾個步驟，真正建模所佔的時間往往最少。另類數據還要查清來源是否合法、有沒有涉及個人私隱，以及會否包含重大非公開資料。`,
                `Turning raw data into something usable means capturing, cleaning (handling missing values, errors and duplicates), storing, searching and transferring it, and the modelling itself often takes the least time. With alternative data you must also confirm that the source is lawful, that no personal privacy is breached, and that no material non-public information is involved.`],
         ['key', `大數據的特點是數量、速度和多樣性；另類數據來自個人、商業程序和感應器，非結構化數據要先處理才可以使用。`,
@@ -44,6 +71,18 @@ IF.addModule({
       id: 'l2',
       title: [`機器學習`, `Machine learning`],
       blocks: [
+        ['say', [
+          [`教小朋友認貓狗有兩種方法。方法一：寫規則，「有鬚、耳朵尖的是貓」。但例外太多，寫不完。`,
+           `There are two ways to teach a child cats from dogs. One: write rules, such as "whiskers and pointed ears mean cat". But there are too many exceptions to list.`],
+          [`方法二：給他看幾百張照片，每張告訴他是貓還是狗，他自己會找出分別。機器學習就是用第二種方法教電腦。`,
+           `Two: show hundreds of photos, each with the answer, and let the child work out the difference. Machine learning teaches computers the second way.`],
+          [`<b>監督式</b>：照片有答案（標籤）。<b>非監督式</b>：沒有答案，只叫電腦「把相似的放在一起」。<b>強化</b>：好像訓練小狗，做對了給獎勵，慢慢學會。`,
+           `<b>Supervised</b>: the photos come with answers, or labels. <b>Unsupervised</b>: no answers; just "put similar ones together". <b>Reinforcement</b>: like training a puppy, with a treat for getting it right.`],
+          [`最大的陷阱是<b>死記硬背</b>。同學把舊試卷的答案全部背熟，做舊卷 100 分，但新卷題目一改就不會做。這叫<b>過度擬合</b>。`,
+           `The biggest trap is <b>learning by heart</b>. A pupil memorises every answer in the past papers and gets 100 on those, but is lost when the questions change. That is <b>overfitting</b>.`],
+          [`所以要留一份從未看過的試卷，到最後才考一次（測試集）。這份的成績，才是真本事。`,
+           `So keep one paper unseen and use it only once, at the very end: the test set. That score shows real ability.`]
+        ]],
         ['p', `機器學習（machine learning，ML）是讓電腦從數據中自行找出規律，而不是由人寫下每一條規則。與傳統統計方法比較，機器學習對數據分佈的假設較少，可以處理大量變數和複雜的非線性關係，但結果往往較難解釋。`,
               `Machine learning (ML) lets a computer find patterns in data by itself instead of following rules a person writes down. Compared with traditional statistics, it makes fewer assumptions about the data's distribution and can handle many variables and complex nonlinear relations, but its results are often harder to explain.`],
         ['tbl', {
@@ -60,6 +99,24 @@ IF.addModule({
               `Machine learning's most common trap is overfitting: a model so complex that it also learns the random noise in its training data, performing superbly there and badly on new data. The opposite, a model too simple to capture even the real pattern, is underfitting.`],
         ['p', `為了檢查模型能否應用於新數據，通常把數據分成三份：訓練集（training set）用來估計模型，驗證集（validation set）用來調校和選擇模型，測試集（test set）只在最後用一次，評估模型在未見過的數據上的表現。數據不多時，可以用交叉驗證（cross-validation）輪流把不同部分留作驗證。`,
               `To check that a model will work on new data, the data are usually split three ways: a training set to fit the model, a validation set to tune and choose it, and a test set, used only once at the end, to judge performance on unseen data. With little data, cross-validation takes turns holding out different parts for validation.`],
+        ['st', `逐步計：為甚麼試得多，一定會「中」？`, `Step by step: why does trying often always "work"?`,
+          `你有 20 個完全沒有用的投資策略。每個用 5% 顯著性水平檢驗，即每個有 5% 機會純粹靠運氣「過關」。`,
+          `You have 20 investment strategies that are all useless. Each is tested at the 5% level, so each has a 5% chance of passing by pure luck.`, [
+          [`平均會有多少個「過關」？`,
+           `How many pass on average?`,
+           `20 × 5% = 1`],
+          [`一個策略<b>不過關</b>的機會。`,
+           `The chance that one strategy <b>fails</b>.`,
+           `1 − 5% = 95%`],
+          [`20 個全部不過關的機會：相乘 20 次。`,
+           `The chance that all 20 fail: multiply 20 times.`,
+           `0.95^20 = 35.8%`],
+          [`最少有一個「過關」的機會。`,
+           `The chance that at least one passes.`,
+           `1 − 35.8% = 64.2%`]
+          ],
+          `有約 64% 機會，你會「發現」一個其實沒有用的策略。所以看到漂亮的回測結果，要先問：「你試了多少個？」`,
+          `There is a 64% chance of "discovering" a strategy that is in fact useless. So when you see a beautiful back-test, first ask, "How many did you try?"`],
         ['w', 'sort', {
           cats: [[`監督式學習`, `Supervised`], [`非監督式學習`, `Unsupervised`], [`強化學習`, `Reinforcement`]],
           items: [
@@ -80,6 +137,16 @@ IF.addModule({
       id: 'l3',
       title: [`人工智能在投資管理上的應用`, `Artificial intelligence in investment management`],
       blocks: [
+        ['say', [
+          [`把 AI 想像成一位新來的實習生：閱讀速度極快，從不疲倦，但沒有常識，有時還會很有自信地說錯話。`,
+           `Think of AI as a new intern: reads incredibly fast, never tires, but has no common sense and is sometimes confidently wrong.`],
+          [`適合交給他的工作：一晚讀完 1,000 份年報，找出哪幾份的語氣變差了；24 小時監察有沒有可疑交易。`,
+           `Good jobs for it: read 1,000 annual reports overnight and find the ones whose tone got worse; watch for suspicious trades around the clock.`],
+          [`不適合不加檢查就照用的：他寫的報告、他的投資建議。你要核對，因為<b>簽名負責的是你</b>。`,
+           `What not to use unchecked: reports it writes and advice it gives. You must verify them, because <b>you are the one who signs</b>.`],
+          [`他從舊資料學習，所以也會學到舊資料的壞習慣。如果過去的銀行對某些人不公平，他會以為這樣做是對的。`,
+           `It learns from old data, bad habits included. If banks treated some people unfairly in the past, it will think that is the right way.`]
+        ]],
         ['p', `人工智能（artificial intelligence，AI）是指電腦系統執行通常需要人類智能的工作，例如理解語言、辨認圖像和作出判斷。近年的生成式人工智能（generative AI），例如大型語言模型，更可以撰寫文字、總結文件和編寫程式。`,
               `Artificial intelligence (AI) is computer systems doing work that normally needs human intelligence, such as understanding language, recognising images and making judgments. Recent generative AI, such as large language models, can also write text, summarise documents and write code.`],
         ['tbl', {
@@ -93,6 +160,24 @@ IF.addModule({
             [[`研究與編程輔助`, `Research and coding help`], [`總結研究報告、草擬分析、編寫和檢查程式碼`, `Summarises research, drafts analysis, writes and reviews code`]]
           ]
         }],
+        ['st', `逐步計：電腦怎樣量度一篇新聞的語氣？`, `Step by step: how does a computer measure the tone of a news story?`,
+          `最簡單的方法是數字詞。一篇業績新聞有 200 個詞，其中 12 個是正面詞（例如「增長」），4 個是負面詞（例如「虧損」）。`,
+          `The simplest way is to count words. An earnings story has 200 words, 12 of them positive, such as "growth", and 4 negative, such as "loss".`, [
+          [`正面詞比負面詞多幾個？`,
+           `How many more positive words than negative?`,
+           `12 − 4 = 8`],
+          [`除以總字數，長短不同的文章才可以比較。`,
+           `Divide by the total so that stories of different lengths can be compared.`,
+           `8 ÷ 200 = 4%`],
+          [`上季同一間公司的文章：180 個詞，15 個正面，3 個負面。`,
+           `Last quarter's story on the same company had 180 words, 15 positive and 3 negative.`,
+           `(15 − 3) ÷ 180 = 6.7%`],
+          [`比較兩季。`,
+           `Compare the two quarters.`,
+           `4% − 6.7% = −2.7%`]
+          ],
+          `語氣仍然正面，但比上季差了，值得留意。現代的語言模型會理解整句意思，例如「不再虧損」其實是好消息，比數字詞聰明得多。`,
+          `The tone is still positive but weaker than last quarter, which is worth a look. Modern language models read whole sentences and know that "no longer making a loss" is good news, so they do far better than counting words.`],
         ['h3', `限制與風險`, `Limits and risks`],
         ['ul', [`<b>數據質素</b>：模型只會和數據一樣好；有偏差或錯誤的數據會產生有偏差或錯誤的結果。`,
                 `<b>難以解釋</b>：複雜模型像「黑盒」，難以向客戶和監管機構解釋決定的理由。`,

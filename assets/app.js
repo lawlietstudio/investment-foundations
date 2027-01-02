@@ -116,6 +116,10 @@
       case 'dev': return box('dev', ['開發者角度', 'Developer’s angle'], b[1], b[2]);
       case 'now': return box('now', ['截至 2026 年底', 'As of late 2026'], b[1], b[2]);
       case 'ex': return box('ex', [b[1], b[2]], b[3], b[4]);
+      // step-by-step blocks: say = an idea from zero, sym = what each symbol means, st = a calculation one line at a time
+      case 'say': return `<aside class="box say"><b class="bl">${L(['由零開始，逐步想', 'From zero, one step at a time'])}</b><ol class="steps">${b[1].map((x) => `<li>${B(x[0], x[1])}</li>`).join('')}</ol></aside>`;
+      case 'sym': return `<div class="sym"><b class="bl">${L(['公式中每個符號的意思', 'What each symbol means'])}</b><dl>${b[1].map((x) => `<div><dt><code>${cell(x[0])}</code></dt><dd>${B(x[1], x[2])}</dd></div>`).join('')}</dl></div>`;
+      case 'st': return `<aside class="box ex st"><b class="bl">${L([b[1], b[2]])}</b>${B(b[3], b[4])}<ol class="steps">${b[5].map((x) => `<li>${B(x[0], x[1])}${x[2] ? `<code class="calc">${cell(x[2])}</code>` : ''}</li>`).join('')}</ol><div class="ans"><b class="bl">${L(['答案', 'Answer'])}</b>${B(b[6], b[7])}</div></aside>`;
       case 'f': return `<div class="fm"><code>${Array.isArray(b[1]) ? L(b[1]) : b[1]}</code>${b[2] ? `<span class="fl">${L([b[2], b[3]])}</span>` : ''}</div>`;
       case 'tbl': return table(b[1]);
       case 'w': W.push(b); return `<div class="w" data-wi="${W.length - 1}"></div>`;

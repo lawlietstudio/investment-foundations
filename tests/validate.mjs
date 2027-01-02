@@ -2,10 +2,10 @@
 // quiz, glossary and mock-exam bank shapes, HTML in text, and option-length balance.
 // Usage: node tests/validate.mjs        (exit code 1 when anything fails)
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
 import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
+import { checkCalc } from './calc.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const errors = [];
@@ -19,8 +19,9 @@ const walk = (dir) => readdirSync(join(root, dir)).flatMap((f) => {
 // 1. syntax of every script
 const scripts = [...walk('assets'), ...walk('content')].filter((f) => f.endsWith('.js'));
 for (const f of scripts) {
-  try { execFileSync(process.execPath, ['--check', join(root, f)], { stdio: 'pipe' }); }
-  catch (e) { fail(`${f}: syntax error\n${String(e.stderr).trim()}`); }
+  // compiled but not run; much faster than starting node --check once per file
+  try { new vm.Script(readFileSync(join(root, f), 'utf8'), { filename: f }); }
+  catch (e) { fail(`${f}: syntax error\n${String(e.stack).split('\n').slice(0, 5).join('\n')}`); }
 }
 
 // 2. load the outline and all content in a sandbox, the way the browser does
@@ -55,7 +56,7 @@ const examFiles = [...(examSrc.match(/IF\.examFiles = \[([^\]]*)\]/) || ['', '']
 const widgetNames = new Set(readdirSync(join(root, 'assets')).filter((f) => /^widgets.*\.js$/.test(f)).flatMap((f) => [...readFileSync(join(root, 'assets', f), 'utf8').matchAll(/^\s*W\.([a-zA-Z0-9]+) = function/gm)].map((m) => m[1])));
 
 const pair = (p) => Array.isArray(p) && p.length === 2 && typeof p[0] === 'string' && typeof p[1] === 'string' && p[0].trim() && p[1].trim();
-const BLOCKS = new Set(['p', 'h3', 'ul', 'ol', 'key', 'warn', 'ca', 'dev', 'now', 'ex', 'f', 'tbl', 'w']);
+const BLOCKS = new Set(['p', 'h3', 'ul', 'ol', 'key', 'warn', 'ca', 'dev', 'now', 'ex', 'f', 'tbl', 'w', 'say', 'sym', 'st']);
 const strip = (s) => s.replace(/&amp;/g, '&').replace(/<[^>]+>/g, '');
 
 // HTML allowed inside text: <b>, <sup>, <sub>, <a href="#/...">; & must be written &amp;
@@ -93,6 +94,8 @@ function checkQuestion(where, q, nOpt) {
 
 const modIds = new Set();
 const optsOf = {};  // module id -> options a question must have
+const skipped = [];  // calculation lines with words in them, which are not re-computed
+let calcs = 0;
 let lessons = 0, quiz = 0, terms = 0, bank = 0, lastCh = 0;
 const volW = {};
 for (const c of COURSES) {
@@ -140,6 +143,17 @@ for (const c of COURSES) {
             if (!pair(q.q) || !Array.isArray(q.a) || !q.a.length || !q.a.every((x) => pair([x[0], x[1]]) && x[2] > 0)) fail(`${lw} block ${j}: written question ${k2 + 1} is not valid`);
           });
         }
+        if (b[0] === 'say' && !(Array.isArray(b[1]) && b[1].length > 1 && b[1].every(pair))) fail(`${lw} block ${j}: steps must be [zh, en] pairs`);
+        if (b[0] === 'sym' && !(Array.isArray(b[1]) && b[1].every((x) => x.length === 3 && (pair(x[0]) || typeof x[0] === 'string') && pair([x[1], x[2]])))) fail(`${lw} block ${j}: symbols must be [symbol, zh, en]`);
+        if (b[0] === 'st') {
+          if (b.length !== 8 || ![1, 3, 6].every((k2) => pair([b[k2], b[k2 + 1]])) || !Array.isArray(b[5]) || b[5].length < 2 || !b[5].every((x) => pair([x[0], x[1]]) && (x[2] == null || typeof x[2] === 'string' || pair(x[2])))) fail(`${lw} block ${j}: worked calculation is not valid`);
+          else b[5].forEach((x, k2) => [].concat(x[2] || []).forEach((line) => {
+            const r = checkCalc(line);
+            if (r === 'skip') skipped.push(`${lw} step ${k2 + 1}: ${line}`);
+            else if (r) fail(`${lw} block ${j} step ${k2 + 1}: ${r}`);
+            else calcs += 1;
+          }));
+        }
         checkAll(`${lw} block ${j}`, b);
       });
       lessons += 1;
@@ -181,6 +195,7 @@ function report() {
     console.error(`\n${errors.length} problem(s). ${summary}`);
     process.exit(1);
   }
-  console.log(`✓ All checks passed: ${summary}`);
+  console.log(`✓ All checks passed: ${summary}, ${calcs} calculations re-computed`);
+  if (process.argv.includes("--skipped")) console.log(skipped.join("\n"));
   process.exit(0);
 }

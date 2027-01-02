@@ -26,7 +26,7 @@ Double-click `index.html`, or serve the folder (`npx serve .`). No build step.
 
 `.github/workflows/pages.yml` 在每次 push 和 pull request 時執行：
 
-1. `node tests/validate.mjs`：檢查所有 JavaScript 語法、課程大綱、每個內容檔案、測驗和模擬考題目的格式、文字中的 HTML，以及正確選項是否明顯比其他選項長。
+1. `node tests/validate.mjs`：檢查所有 JavaScript 語法、課程大綱、每個內容檔案、測驗和模擬考題目的格式、文字中的 HTML，以及正確選項是否明顯比其他選項長；並用 `tests/calc.mjs` 重新計算「逐步計」中的每一行算式。
 2. `python tests/smoke.py`：用 Chromium 打開每一頁，確認沒有程式錯誤、所有單元測驗都可以作答、詞彙表完整、模擬考可以完成，以及 390 px 手機闊度下三種語言都沒有左右爆版。
 
 `main` 分支的測試通過後，`build` job 把網站檔案打包上載，`deploy` job 再部署到 GitHub Pages（repo 的 Settings → Pages → Source 要選 GitHub Actions）。
@@ -52,7 +52,7 @@ python tests/smoke.py
 
 | CFA Level I 科目（2027） | LM | 考試比重 | 狀態 |
 |---|---|---|---|
-| QM 數量方法 Quantitative Methods | 11 | 11–14% | 已完成（43 課） |
+| QM 數量方法 Quantitative Methods | 11 | 11–14% | 已完成（43 課，已加入由零開始的逐步講解） |
 | EC 經濟學 Economics | 8 | 6–9% | 已完成（28 課） |
 | CF 公司金融 Corporate Finance | 7 | 6–9% | 已完成（22 課） |
 | FSA 財務報表分析 Financial Statement Analysis | 12 | 11–14% | 已完成（39 課） |
